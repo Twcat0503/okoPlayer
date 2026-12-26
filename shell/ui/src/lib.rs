@@ -86,7 +86,10 @@ style! {
     // and Android tablets the full-bleed playing sheet reaches under the
     // status bar and top multitasking/menu chrome, so the controls sit clearly
     // below the system bar rather than inside its non-interactive safe-area strip.
+    // On Windows they sit under the window's own buttons, 32pt high.
     Row.close_now { padding_x: 24, padding_y: 18 }
+    #[target(windows)]
+    Row.close_now { padding_x: 24, padding_y: 40 }
     #[target(ios)]
     Row.close_now { padding_x: 24, padding_y: 44 }
     #[target(android)]

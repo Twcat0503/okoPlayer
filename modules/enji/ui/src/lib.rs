@@ -3154,15 +3154,22 @@ pub fn now_playing(
                     }
                 }
                 // Clear of the window's own buttons, which stay over the layer,
-                // and on iOS of the status bar (see `Row.close_now`).
+                // and on iOS of the status bar (see `Row.close_now`). Their
+                // tips open downwards, off the window's buttons.
                 Column(gap: 0) {
                     Row(variant: close_now, gap: 6, align: center) {
                         Spacer
-                        sleep_timer_button(app: app)
-                        if app.panel == Panel::Lyrics {
-                            lyric_display_button(app: app)
+                        Tooltip(content: tr! { "zh-Hans" => "定时关闭", "zh-Hant" => "睡眠計時器", "en" => "Sleep Timer" }, placement: below) {
+                            sleep_timer_button(app: app)
                         }
-                        IconButton(id: close_now, icon: "chevron.down", height: 36, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Close" }) => draft.now.set(false)
+                        if app.panel == Panel::Lyrics {
+                            Tooltip(content: tr! { "zh-Hans" => "歌词显示", "zh-Hant" => "歌詞顯示", "en" => "Lyrics Display" }, placement: below) {
+                                lyric_display_button(app: app)
+                            }
+                        }
+                        Tooltip(content: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Close" }, placement: below) {
+                            IconButton(id: close_now, icon: "chevron.down", height: 36, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Close" }) => draft.now.set(false)
+                        }
                     }
                     Spacer
                 }
