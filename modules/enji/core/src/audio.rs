@@ -5,7 +5,6 @@
 #[path = "loudness.rs"]
 pub(crate) mod loudness;
 
-use crate::beats::{Beat, Beats};
 #[cfg(target_os = "android")]
 use crate::android_audio;
 #[cfg(target_os = "ios")]
@@ -31,7 +30,7 @@ use std::{
     io::{self, Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+        atomic::{AtomicU64, Ordering},
         mpsc, Arc, Condvar, Mutex,
     },
     time::{Duration, Instant},
@@ -39,43 +38,6 @@ use std::{
 
 /// How often a USB DAC is looked for, while one is wanted.
 const LOOK_AGAIN: Duration = Duration::from_secs(2);
-
-/// How loud the music being played is: the RMS of the samples decoded
-/// last, from 0 to about 1, and of their low end (below about 150 Hz,
-/// where the drums are). Kept as the bits of an `f32`, read by plugins.
-static LEVEL: AtomicU32 = AtomicU32::new(0);
-static BASS: AtomicU32 = AtomicU32::new(0);
-
-/// Whether anything listens for the beat: finding it takes some work.
-static FOLLOW_BEAT: AtomicBool = AtomicBool::new(false);
-/// Beats told so far, and the last one's strength and tempo as the bits of
-/// an `f32`.
-static BEATS: AtomicU32 = AtomicU32::new(0);
-static BEAT_STRENGTH: AtomicU32 = AtomicU32::new(0);
-static BEAT_BPM: AtomicU32 = AtomicU32::new(0);
-/// How long before the beat lands it is told: for a pulse to rise to its
-/// peak on the beat, after the way through a plugin to the screen.
-const BEAT_LEAD: f64 = 0.12;
-
-/// Find the beat of what plays, or stop.
-pub fn follow_beat(on: bool) {
-    FOLLOW_BEAT.store(on, Ordering::Relaxed);
-}
-
-/// How many beats were told so far, and the last one.
-pub fn beat() -> (u32, Beat) {
-    let beat = Beat {
-        strength: f32::from_bits(BEAT_STRENGTH.load(Ordering::Relaxed)),
-        bpm: f32::from_bits(BEAT_BPM.load(Ordering::Relaxed)),
-    };
-    (BEATS.load(Ordering::Relaxed), beat)
-}
-
-/// The loudness of the music being played and of its low end, before the
-/// volume.
-pub fn levels() -> (f32, f32) {
-    (f32::from_bits(LEVEL.load(Ordering::Relaxed)), f32::from_bits(BASS.load(Ordering::Relaxed)))
-}
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod desktop {
@@ -680,7 +642,6 @@ impl Output {
     fn set_exclusive(&mut self, _: bool) -> bool {
         false
     }
-    fn bit_perfect(&self) -> bool { false }
     fn report(&self, _: &mut Status, _: bool) {}
 }
 
@@ -791,10 +752,6 @@ impl Output {
             self.exclusive = None;
         }
         moved
-    }
-
-    fn bit_perfect(&self) -> bool {
-        self.exclusive.as_ref().is_some_and(Exclusive::bit_perfect)
     }
 
     fn rest(&self) {
@@ -1346,10 +1303,6 @@ struct Decoded {
     at: usize,
     /// Samples to drop after a seek, to land where it was asked.
     skip: usize,
-    /// The low-pass filter of the low end, as it was after the last sample.
-    low: f32,
-    /// What follows the beat, while something listens for it.
-    beats: Option<Beats>,
 }
 
 impl Decoded {
@@ -1366,8 +1319,6 @@ impl Decoded {
             samples: Vec::new(),
             at: 0,
             skip: 0,
-            low: 0.0,
-            beats: None,
         };
         // The first packet tells the real layout, which a stream may not
         // have said in its header.
@@ -1376,35 +1327,6 @@ impl Decoded {
     }
 
     /// The next packet of the track decoded; false at the end.
-    /// The loudness of the samples just decoded, and of their low end.
-    fn meter(&mut self) {
-        let channels = self.channels.max(1) as usize;
-        let frames = self.samples.len() / channels;
-        if frames == 0 {
-            return;
-        }
-        let alpha = 1.0 - (-2.0 * std::f32::consts::PI * 150.0 / self.rate.max(1) as f32).exp();
-        if !FOLLOW_BEAT.load(Ordering::Relaxed) {
-            self.beats = None;
-        } else if self.beats.is_none() {
-            self.beats = Some(Beats::new(self.rate, BEAT_LEAD));
-        }
-        let (mut all, mut low) = (0.0f32, 0.0f32);
-        for frame in self.samples.chunks_exact(channels) {
-            let mono = frame.iter().sum::<f32>() / channels as f32;
-            self.low += alpha * (mono - self.low);
-            all += mono * mono;
-            low += self.low * self.low;
-            if let Some(beat) = self.beats.as_mut().and_then(|beats| beats.hear(mono)) {
-                BEAT_STRENGTH.store(beat.strength.to_bits(), Ordering::Relaxed);
-                BEAT_BPM.store(beat.bpm.to_bits(), Ordering::Relaxed);
-                BEATS.fetch_add(1, Ordering::Relaxed);
-            }
-        }
-        LEVEL.store((all / frames as f32).sqrt().to_bits(), Ordering::Relaxed);
-        BASS.store((low / frames as f32).sqrt().to_bits(), Ordering::Relaxed);
-    }
-
     fn refill(&mut self) -> bool {
         let mut failures = 0;
         loop {
@@ -1426,7 +1348,6 @@ impl Decoded {
                     self.channels = spec.channels.count() as u16;
                     self.rate = spec.rate;
                     self.samples = buffer.samples().to_vec();
-                    self.meter();
                     self.at = self.skip.min(self.samples.len());
                     self.skip -= self.at;
                     if self.at < self.samples.len() {
@@ -1478,8 +1399,6 @@ impl Source for Decoded {
             .map_err(|e| rodio::source::SeekError::Other(Box::new(e)))?;
         self.input.codec.reset();
         self.samples.clear();
-        // The beat is found again from where it lands.
-        self.beats = None;
         self.at = 0;
         self.skip = seeked.required_ts.saturating_sub(seeked.actual_ts) as usize * usize::from(self.channels);
         Ok(())
@@ -1507,12 +1426,6 @@ pub struct Status {
     /// The song of this token has played to its end.
     pub ended: Option<u64>,
     pub error: Option<String>,
-    /// The track whose sink actually opened (including while paused).
-    pub gain_token: Option<u64>,
-    /// Track gain applied in the signal path, before the user's independent volume.
-    pub effective_gain_db: f32,
-    /// The active USB route negotiated bit-perfect mixing, not merely a requested DAC.
-    pub bit_perfect_bypass: bool,
     /// A USB output is plugged in, as far as anything wanted one.
     pub usb_plugged: bool,
     /// It is plugged in, and the song plays without it.
@@ -2235,9 +2148,6 @@ fn run(
                     now.playing = false;
                 }
             }
-            now.gain_token = current;
-            now.bit_perfect_bypass = current.is_some() && output.bit_perfect();
-            now.effective_gain_db = if current.is_some() { routed_gain(gain_db, now.bit_perfect_bypass) } else { 0.0 };
         }
         if ended {
             output.rest();

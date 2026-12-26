@@ -2,6 +2,30 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-26 移除外掛商店與網頁遠端
+
+- 移除外掛商店、外掛執行環境與區域網路的網頁遠端。程式不再包含 JavaScript 引擎，也不會連到外掛目錄。
+- 只給外掛用的部分一併移除：節拍偵測、封面隨節拍跳動、由外掛建議的單曲增益。內建的音量平衡不變。
+- 播放時不再對每段音訊計算響度與節拍。
+- 已安裝的外掛檔案留在資料夾裡，不會載入，也不會刪除。
+
+`enji` 協定的 `State` 移除 24 個欄位：
+
+`plugins_open`、`plugins`、`has_plugins`、`has_gain_plugins`、`has_track_actions`、`has_player_actions`、`plugin_action_song`、`plugin_action_player`、`plugin_action_token`、`offers`、`has_offers`、`offers_loading`、`cover_pulse_soft`、`cover_pulse`、`cover_pulse_strong`、`loudness_provider`、`web_ui_available`、`web_ui_enabled`、`web_ui_port`、`web_ui_running`、`web_ui_local_url`、`web_ui_lan_url`、`web_ui_can_open`、`web_ui_error`
+
+移除 18 個指令：
+
+`set_loudness_provider`、`set_plugin_enabled`、`set_plugin_bool`、`set_plugin_number_position`、`set_plugin_choice`、`open_plugin_actions`、`close_plugin_actions`、`run_plugin_action`、`remove_plugin`、`open_plugins`、`close_plugins`、`load_offers`、`install_plugin`、`import_plugin`、`set_web_ui_enabled`、`set_web_ui_port`、`open_web_ui`、`copy_web_ui_url`
+
+移除的紀錄型別：`PluginSwitch`、`PluginNumber`、`PluginOption`、`PluginChoice`、`PluginAction`、`Plugin`、`Offer`。沒有新增欄位、指令或列舉選項；其餘項目的順序不變，編號往前遞補。`AppProfile` 移除 `plugins`。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/protocol/src/lib.rs` | 移除上列欄位與指令 |
+| `modules/enji/core/src/net.rs`、`net/normalization.rs`、`audio.rs` | 移除外掛、網頁遠端與節拍偵測 |
+| `modules/enji/ui/src/lib.rs`、`shell/ui/src/lib.rs` | 移除相關頁面、按鈕與選單 |
+| `Bern.toml` | 不再包含 JavaScript 引擎，也不要求區域網路權限 |
+
 ## 2026-12-26 減少閒置負載
 
 - 正在播放頁的封面底下有一個看不見、也不會停止的載入動畫，暫停時仍讓視窗持續重繪。移除後改為只顯示灰底。

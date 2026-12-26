@@ -14,8 +14,6 @@ pub struct AppProfile {
     pub keychain_service: Option<&'static str>,
     /// Whether GitHub is asked for newer versions.
     pub update_check: bool,
-    /// Whether plugins are loaded, downloaded and installed.
-    pub plugins: bool,
 }
 
 impl Default for AppProfile {
@@ -31,14 +29,12 @@ const DEFAULT: AppProfile = AppProfile {
     data_folder: "okoPlayer",
     keychain_service: None,
     update_check: false,
-    plugins: true,
 };
 #[cfg(not(target_os = "windows"))]
 const DEFAULT: AppProfile = AppProfile {
     data_folder: "Enji",
     keychain_service: None,
     update_check: true,
-    plugins: true,
 };
 
 static PROFILE: OnceLock<AppProfile> = OnceLock::new();
@@ -65,7 +61,6 @@ mod tests {
             data_folder: if windows { "okoPlayer" } else { "Enji" },
             keychain_service: None,
             update_check: !windows,
-            plugins: true,
         };
         assert_eq!(AppProfile::default(), expected);
         assert_eq!(*current(), expected);

@@ -1,16 +1,15 @@
 //! Track measurements and policy decisions have different lifetimes: a measurement describes
-//! an encode, a plugin hint also depends on that plugin's version and settings, and the
-//! gain sent to the output is frozen for one play. None of them is the user's volume.
+//! an encode, and the gain sent to the output is frozen for one play. Neither is the
+//! user's volume.
 use super::Job;
-use crate::{audio::{loudness::{self, Cache, Info}, Stream}, store};
-use serde_json::{json, Value};
+use crate::audio::{loudness::{self, Cache, Info}, Stream};
+use serde_json::json;
 use sha1::{Digest, Sha1};
 use std::{
-    collections::{HashMap, VecDeque}, fs, io::Read,
     sync::{Arc, Condvar, Mutex, atomic::{AtomicBool, Ordering}, mpsc::{self, SyncSender}},
-    time::{Duration, Instant},
+    time::Duration,
 };
-use tokio::sync::{mpsc::UnboundedSender, watch};
+use tokio::sync::mpsc::UnboundedSender;
 
 pub(super) fn digest(value: &[u8]) -> String {
     Sha1::digest(value).iter().map(|byte| format!("{byte:02x}")).collect()
@@ -177,56 +176,18 @@ fn analyzer(mut cache: Cache, jobs: UnboundedSender<Job>, active: Arc<(Mutex<boo
     Some(tx)
 }
 
-const MAX_HINTS: usize = 512;
-type Hints = VecDeque<(String, String, f32)>;
-
-fn load_hints() -> Hints {
-    let Ok(file) = fs::File::open(store::dir().join("plugin-gains.json")) else { return Hints::new() };
-    let rows: Hints = serde_json::from_reader(file.take(256 * 1024)).unwrap_or_default();
-    rows.into_iter().filter(|(scope, key, db)| scope.len() == 40 && key.len() <= 256 && (-24.0..=12.0).contains(db))
-        .take(MAX_HINTS).collect()
-}
-
-/// One serial writer. A busy plugin can only replace the pending snapshot, not queue an
-/// unbounded series of file writes. Audio callbacks never access this file.
-fn hint_writer() -> watch::Sender<Hints> {
-    let (tx, mut rx) = watch::channel(Hints::new());
-    tokio::spawn(async move {
-        while rx.changed().await.is_ok() {
-            let entries = rx.borrow_and_update().clone();
-            let _ = tokio::task::spawn_blocking(move || -> std::io::Result<()> {
-                let dir = store::dir();
-                fs::create_dir_all(&dir)?;
-                let tmp = dir.join(format!("plugin-gains.{}.tmp", std::process::id()));
-                let data = serde_json::to_vec(&entries)?;
-                fs::write(&tmp, data)?;
-                fs::rename(tmp, dir.join("plugin-gains.json"))
-            }).await.map(|r| if let Err(err) = r { eprintln!("plugin gain cache: {err}"); });
-        }
-    });
-    tx
-}
-
 pub(super) struct Normalization {
     current: Option<SourceLevel>,
     cache: Cache,
     analysis: Option<SyncSender<Measure>>,
     cancel: Arc<AtomicBool>,
     active: Arc<(Mutex<bool>, Condvar)>,
-    /// Report the gain the output acknowledges, never the one we merely requested.
-    actual: Option<(f32, bool)>,
-    pub(super) scopes: HashMap<String, String>,
-    hints: Hints,
-    writer: Option<watch::Sender<Hints>>,
-    dirty: bool,
-    last_save: Option<Instant>,
 }
 
 impl Normalization {
     pub(super) fn load() -> Self {
         Self { current: None, cache: Cache::load(), analysis: None, cancel: Arc::new(AtomicBool::new(false)),
-            active: Arc::new((Mutex::new(false), Condvar::new())),
-            actual: None, scopes: HashMap::new(), hints: load_hints(), writer: None, dirty: false, last_save: None }
+            active: Arc::new((Mutex::new(false), Condvar::new())) }
     }
 
     #[cfg(test)]
@@ -237,16 +198,10 @@ impl Normalization {
             analysis: None,
             cancel: Arc::new(AtomicBool::new(false)),
             active: Arc::new((Mutex::new(false), Condvar::new())),
-            actual: None,
-            scopes: HashMap::new(),
-            hints: Hints::default(),
-            writer: None,
-            dirty: false,
-            last_save: None,
         }
     }
 
-    pub(super) fn reset_track(&mut self) { self.current = None; self.actual = None; }
+    pub(super) fn reset_track(&mut self) { self.current = None; }
 
     pub(super) fn prepare(&mut self, mut level: SourceLevel) {
         if level.partial {
@@ -345,51 +300,9 @@ impl Normalization {
         }
     }
 
-    pub(super) fn gain_for_play(&self, enabled: bool, provider: &str) -> f32 {
+    pub(super) fn gain_for_play(&self, enabled: bool) -> f32 {
         let Some(source) = self.current.as_ref().filter(|s| enabled && s.eligible) else { return 0.0 };
-        let Some(info) = source.info else { return 0.0 };
-        let hint = self.scopes.get(provider).zip(source.key.as_ref()).and_then(|(scope, key)| {
-            self.hints.iter().find(|(owner, src, _)| owner == scope && src == key).map(|(_, _, db)| *db)
-        });
-        hint.map_or_else(|| info.playback_gain_db(), |db| info.limit_playback_gain_db(db))
-    }
-
-    /// Accept only a hint for the selected plugin and the exact advertised encode. This
-    /// method intentionally has no access to Audio: a late result cannot alter this play.
-    pub(super) fn suggest(&mut self, provider: &str, key: &str, db: f64) {
-        let Some(scope) = self.scopes.get(provider) else { return };
-        if !(-24.0..=12.0).contains(&db) || !self.current.as_ref().is_some_and(|s| s.eligible && s.key.as_deref() == Some(key)) { return; }
-        if let Some(i) = self.hints.iter().position(|(owner, src, _)| owner == scope && src == key) {
-            if self.hints[i].2 == db as f32 { return; }
-            self.hints.remove(i);
-        }
-        self.hints.push_front((scope.clone(), key.to_owned(), db as f32));
-        self.hints.truncate(MAX_HINTS);
-        self.dirty = true;
-    }
-
-    pub(super) fn flush_hints(&mut self) {
-        if self.dirty && self.last_save.is_none_or(|last| last.elapsed() >= Duration::from_secs(1)) {
-            self.writer.get_or_insert_with(hint_writer).send_replace(self.hints.clone());
-            self.dirty = false;
-            self.last_save = Some(Instant::now());
-        }
-    }
-
-    pub(super) fn acknowledged(&mut self, db: f32, bypass: bool) -> bool {
-        if self.current.is_none() || self.actual == Some((db, bypass)) { return false; }
-        self.actual = Some((db, bypass));
-        true
-    }
-
-    pub(super) fn snapshot(&self, token: u64, enabled: bool, provider: &str) -> Value {
-        let Some(s) = &self.current else { return Value::Null };
-        json!({"playbackToken":token.to_string(), "sourceKey":s.key, "enabled":enabled,
-            "provider":(!provider.is_empty()).then_some(provider), "status": if enabled { s.status } else { "disabled" },
-            "source":s.info.map(|v| v.source()), "integratedLufs":s.info.and_then(|v| v.integrated_lufs()),
-            "truePeakDbtp":s.info.and_then(|v| v.true_peak_dbtp()), "samplePeakDbfs":s.info.and_then(|v| v.sample_peak_dbfs()),
-            "recommendedGainDb":s.info.map(|v| v.playback_gain_db()), "appliedGainDb":self.actual.map(|(db, _)| db),
-            "bitPerfectBypass":self.actual.is_some_and(|(_, bypass)| bypass)})
+        source.info.map_or(0.0, |info| info.playback_gain_db())
     }
 }
 
@@ -408,12 +321,6 @@ mod tests {
             analysis: None,
             cancel: Arc::new(AtomicBool::new(false)),
             active: Arc::new((Mutex::new(false), Condvar::new())),
-            actual: None,
-            scopes: HashMap::new(),
-            hints: Hints::new(),
-            writer: None,
-            dirty: false,
-            last_save: None,
         }
     }
 
@@ -464,23 +371,23 @@ mod tests {
                 .with_fallback(Some("netease-meta-v1:fb".into())),
         );
         norm.prepare(SourceLevel::partial());
-        assert!((norm.gain_for_play(true, "") - 3.0).abs() < 1e-5);
+        assert!((norm.gain_for_play(true) - 3.0).abs() < 1e-5);
         norm.analyze(1, Stream::new(None), 180.0, &jobs_tx);
         assert!(rx.try_recv().is_err());
 
         // Preview stays preview even if a partial notification arrives.
         norm.prepare(SourceLevel::new(None, None, true));
         norm.prepare(SourceLevel::partial());
-        assert_eq!(norm.snapshot(2, true, "")["status"], "preview");
-        assert_eq!(norm.gain_for_play(true, ""), 0.0);
+        assert_eq!(norm.current.as_ref().unwrap().status, "preview");
+        assert_eq!(norm.gain_for_play(true), 0.0);
 
         // Fallback-only cache without a strong hit is cleared on partial transfer.
         norm.cache.insert("netease-meta-v1:only".into(), info);
         norm.prepare(SourceLevel::new(None, None, false).with_fallback(Some("netease-meta-v1:only".into())));
-        assert!((norm.gain_for_play(true, "") - 3.0).abs() < 1e-5);
+        assert!((norm.gain_for_play(true) - 3.0).abs() < 1e-5);
         norm.prepare(SourceLevel::partial());
-        assert_eq!(norm.gain_for_play(true, ""), 0.0);
-        assert_eq!(norm.snapshot(3, true, "")["status"], "unavailable");
+        assert_eq!(norm.gain_for_play(true), 0.0);
+        assert_eq!(norm.current.as_ref().unwrap().status, "unavailable");
     }
 
     #[test]
@@ -496,7 +403,7 @@ mod tests {
 
         // Pre-play hits fallback_key immediately, but still schedules post-download strong-key check.
         norm.prepare(SourceLevel::new(None, None, false).with_fallback(Some("netease-meta-v1:meta".into())));
-        assert!((norm.gain_for_play(true, "") - 2.0).abs() < 1e-5);
+        assert!((norm.gain_for_play(true) - 2.0).abs() < 1e-5);
         norm.analyze(1, Stream::new(None), 180.0, &jobs_tx);
         assert!(rx.try_recv().is_ok());
 
@@ -509,7 +416,7 @@ mod tests {
         let hires = measured(-22.0, -3.0, None);
         norm.cache.insert("netease-v1:hires".into(), hires);
         norm.prepare(SourceLevel::new(Some("netease-v1:hires".into()), None, false));
-        assert!((norm.gain_for_play(true, "") - 4.0).abs() < 1e-5);
+        assert!((norm.gain_for_play(true) - 4.0).abs() < 1e-5);
         norm.analyze(2, Stream::new(None), 180.0, &jobs_tx);
         assert!(rx.try_recv().is_err());
     }

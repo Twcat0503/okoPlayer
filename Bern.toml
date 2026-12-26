@@ -16,9 +16,6 @@ overlays = true
 # A phone saves the sign-in QR code to its photos, for the NetEase app on it
 # to scan from the album (iOS asks the user to allow it).
 photos = true
-# Embedded WebUI can be accessed from other devices on the local network (iOS
-# asks the user to allow local network access).
-local_network = true
 
 # The equalizer (Fluent's device eq, MIT) in the accent: on macOS, iOS and
 # Apple Watch a Liquid Glass icon, white and black in the dark appearance; on
@@ -81,29 +78,24 @@ expanded_below = 1440
 
 [targets.macos]
 platform = "macos"
-javascript = true
 channels = ["ipc"]
 
 [targets.ios]
 platform = "ios"
-javascript = true
 channels = ["ipc"]
 # One package for iOS 16 and iOS 17 and later.
 frontends = ["swiftui", "swiftui-16"]
 
 [targets.tvos]
 platform = "tvos"
-javascript = true
 channels = ["ipc"]
 
 [targets.watchos]
 platform = "watchos"
-javascript = true
 channels = ["ipc"]
 
 [targets.android]
 platform = "android"
-javascript = true
 channels = ["ipc"]
 android = { audio_settings = true, all_files_access = true }
 # One APK for each, in a release.
@@ -111,17 +103,14 @@ abis = ["arm64-v8a", "armeabi-v7a", "x86_64"]
 
 [targets.wearos]
 platform = "wearos"
-javascript = true
 channels = ["ipc"]
 android = { audio_settings = true }
 abis = ["arm64-v8a", "armeabi-v7a", "x86_64"]
 
 [targets.windows]
 platform = "windows"
-javascript = true
 channels = ["ipc"]
 
 [targets.linux]
 platform = "linux"
-javascript = true
 channels = ["ipc"]

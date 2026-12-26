@@ -300,18 +300,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         cookie_domain,
         report_agent,
         report_close,
-        plugins_open,
-        plugins,
-        has_plugins,
-        has_gain_plugins,
-        has_track_actions,
-        has_player_actions,
-        plugin_action_song,
-        plugin_action_player,
-        plugin_action_token,
-        offers,
-        has_offers,
-        offers_loading,
         downloads,
         has_downloads,
         current_downloading,
@@ -329,9 +317,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         lyric_lit,
         lyric_clock,
         lyric_since,
-        cover_pulse_soft,
-        cover_pulse,
-        cover_pulse_strong,
         volume,
         lyrics,
         lyrics_near,
@@ -351,7 +336,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         details,
         details_loading,
         loudness_enabled,
-        loudness_provider,
         netease,
         online_info,
         report_listening,
@@ -404,16 +388,8 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         phone,
         theme,
         appearance,
-        web_ui_available,
         real_ip_enabled,
         real_ip,
-        web_ui_enabled,
-        web_ui_port,
-        web_ui_running,
-        web_ui_local_url,
-        web_ui_lan_url,
-        web_ui_can_open,
-        web_ui_error,
         notice,
         notice_key,
         has_notice,
@@ -473,9 +449,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         lyric_lit,
         lyric_clock,
         lyric_since,
-        cover_pulse_soft,
-        cover_pulse,
-        cover_pulse_strong,
         runtime_log_revision,
         runtime_log_level,
     );
@@ -619,16 +592,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(cookie_domain, &src.cookie_domain, F::COOKIE_DOMAIN, dirty);
     sync_eq(report_agent, &src.report_agent, F::REPORT_AGENT, dirty);
     sync_eq(report_close, &src.report_close, F::REPORT_CLOSE, dirty);
-    sync_copy(plugins_open, src.plugins_open, F::PLUGINS_OPEN, dirty);
-    sync_copy(has_plugins, src.has_plugins, F::HAS_PLUGINS, dirty);
-    sync_copy(has_gain_plugins, src.has_gain_plugins, F::HAS_GAIN_PLUGINS, dirty);
-    sync_copy(has_track_actions, src.has_track_actions, F::HAS_TRACK_ACTIONS, dirty);
-    sync_copy(has_player_actions, src.has_player_actions, F::HAS_PLAYER_ACTIONS, dirty);
-    sync_eq(plugin_action_song, &src.plugin_action_song, F::PLUGIN_ACTION_SONG, dirty);
-    sync_copy(plugin_action_player, src.plugin_action_player, F::PLUGIN_ACTION_PLAYER, dirty);
-    sync_copy(plugin_action_token, src.plugin_action_token, F::PLUGIN_ACTION_TOKEN, dirty);
-    sync_copy(has_offers, src.has_offers, F::HAS_OFFERS, dirty);
-    sync_copy(offers_loading, src.offers_loading, F::OFFERS_LOADING, dirty);
     sync_copy(has_downloads, src.has_downloads, F::HAS_DOWNLOADS, dirty);
     sync_copy(current_downloading, src.current_downloading, F::CURRENT_DOWNLOADING, dirty);
     sync_f64(current_download, src.current_download, F::CURRENT_DOWNLOAD, dirty);
@@ -656,7 +619,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(details, &src.details, F::DETAILS, dirty);
     sync_copy(details_loading, src.details_loading, F::DETAILS_LOADING, dirty);
     sync_copy(loudness_enabled, src.loudness_enabled, F::LOUDNESS_ENABLED, dirty);
-    sync_eq(loudness_provider, &src.loudness_provider, F::LOUDNESS_PROVIDER, dirty);
     sync_copy(netease, src.netease, F::NETEASE, dirty);
     sync_copy(online_info, src.online_info, F::ONLINE_INFO, dirty);
     sync_copy(report_listening, src.report_listening, F::REPORT_LISTENING, dirty);
@@ -723,16 +685,8 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_copy(phone, src.phone, F::PHONE, dirty);
     sync_eq(theme, &src.theme, F::THEME, dirty);
     sync_eq(appearance, &src.appearance, F::APPEARANCE, dirty);
-    sync_copy(web_ui_available, src.web_ui_available, F::WEB_UI_AVAILABLE, dirty);
     sync_copy(real_ip_enabled, src.real_ip_enabled, F::REAL_IP_ENABLED, dirty);
     sync_eq(real_ip, &src.real_ip, F::REAL_IP, dirty);
-    sync_copy(web_ui_enabled, src.web_ui_enabled, F::WEB_UI_ENABLED, dirty);
-    sync_eq(web_ui_port, &src.web_ui_port, F::WEB_UI_PORT, dirty);
-    sync_copy(web_ui_running, src.web_ui_running, F::WEB_UI_RUNNING, dirty);
-    sync_eq(web_ui_local_url, &src.web_ui_local_url, F::WEB_UI_LOCAL_URL, dirty);
-    sync_eq(web_ui_lan_url, &src.web_ui_lan_url, F::WEB_UI_LAN_URL, dirty);
-    sync_copy(web_ui_can_open, src.web_ui_can_open, F::WEB_UI_CAN_OPEN, dirty);
-    sync_eq(web_ui_error, &src.web_ui_error, F::WEB_UI_ERROR, dirty);
     sync_shown(notice, &src.notice, F::NOTICE, dirty);
     sync_copy(notice_key, src.notice_key, F::NOTICE_KEY, dirty);
     sync_copy(has_notice, src.has_notice, F::HAS_NOTICE, dirty);
@@ -861,8 +815,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(listen_years, &src.listen_years, F::LISTEN_YEARS, dirty);
     sync_eq(top_songs, &src.top_songs, F::TOP_SONGS, dirty);
     sync_eq(medals, &src.medals, F::MEDALS, dirty);
-    sync_eq(plugins, &src.plugins, F::PLUGINS, dirty);
-    sync_eq(offers, &src.offers, F::OFFERS, dirty);
     sync_eq(downloads, &src.downloads, F::DOWNLOADS, dirty);
     sync_eq(lyrics, &src.lyrics, F::LYRICS, dirty);
     sync_eq(lyrics_near, &src.lyrics_near, F::LYRICS_NEAR, dirty);

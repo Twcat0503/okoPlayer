@@ -42,14 +42,17 @@ impl Info {
         match self.level { Level::ReplayGain(_) => "replaygain", Level::Integrated(_) => "measured" }
     }
 
+    #[cfg(test)]
     pub fn integrated_lufs(&self) -> Option<f32> {
         match self.level { Level::Integrated(lufs) => Some(lufs), Level::ReplayGain(_) => None }
     }
 
+    #[cfg(test)]
     pub fn sample_peak_dbfs(&self) -> Option<f32> { self.sample_peak_dbfs }
+    #[cfg(test)]
     pub fn true_peak_dbtp(&self) -> Option<f32> { self.true_peak_dbtp }
 
-    /// Apply the same safety ceiling to built-in and plugin gain decisions. A
+    /// Apply the safety ceiling to a gain decision. A
     /// sample peak is a lower bound on the true peak, never permission to boost.
     #[cfg(test)]
     pub fn limit_gain_db(&self, requested: f32) -> f32 {
@@ -730,7 +733,7 @@ mod tests {
     }
 
     #[test]
-    fn replaygain_and_plugin_requests_never_promote_sample_peaks_to_dbtp() {
+    fn replaygain_never_promotes_sample_peaks_to_dbtp() {
         for peak in [None, Some("0.5"), Some("NaN")] {
             let info = Info::replaygain(" +8.0 dB ", peak).unwrap();
             assert_eq!(info.source(), "replaygain");
