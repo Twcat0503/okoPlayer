@@ -70,6 +70,9 @@ path = "modules/search"
 [[modules]]
 path = "modules/oko"
 
+[[modules]]
+path = "modules/discord"
+
 # The switches of the optional modules join the settings' features.
 [contributes]
 feature_switches = ["module_switches"]

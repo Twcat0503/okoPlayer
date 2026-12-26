@@ -21,7 +21,7 @@
 | okoPlayer 的封面環境光與粉色 | 有模糊封面背景 | Windows 已做成「oko」主題，和淺色、深色並列 |
 | okoPlayer 的逐行歌詞 | 已有 | 沿用 |
 | 首頁先放每日推薦 | 已有，登入後就在最前面 | 無 |
-| okoPlayer 的 Discord 狀態 | 沒有 | 新增，見下方 |
+| okoPlayer 的 Discord 狀態 | 沒有 | 已新增，見下方 |
 | okoPlayer 的清除快取 | 沒有找到 | 新增 |
 | okoPlayer 自己的介面，不做成網易雲音樂的樣子 | 採用紅色主色與自己的版面 | 換成 Windows 標準樣式與自己的版面，見 `UI_WINDOWS.md` |
 | 繁體中文介面 | 沒有，只有簡體中文與英文 | 已新增 `zh-Hant`，採台灣用語，見下方 |
@@ -52,11 +52,16 @@
 
 ### Discord 狀態
 
-- 接在核心的 `show_now_playing`，它已經彙整歌名、演出者、進度與播放狀態，不另外追蹤。
-- 只在狀態改變時傳送，不輪詢；沒有開啟時不連線。
-- 每個人使用自己的 Application ID，預設關閉。
-- 暫停或關閉程式時清除狀態。
-- 連線只在本機進行：Windows 用 named pipe，macOS 用 Unix socket。
+- 獨立的 `modules/discord`，預設關閉。關閉時不建立連線，也沒有背景工作。
+- 每個人使用自己的 Application ID，在設定的「選用功能」填寫。
+- 核心在播放狀態改變時告訴 `enji_kit::playing`，模組再轉給 Discord，不讀取播放進度。
+- 兩次更新至少間隔 4 秒，中間的變動只送最後一次。
+- 暫停、關閉功能或結束程式時清除狀態。
+- 播放時找不到 Discord，每 15 秒再找一次；沒有播放時不找。
+- 連線只在本機進行：Windows 用 named pipe，macOS 與 Linux 用 Unix socket。
+- 傳給 Discord 的內容：歌名、歌手、專輯、播放進度、封面網址，以及網易雲音樂的歌曲連結。本機歌曲沒有封面與連結，不會傳出檔案路徑。
+- 封面只有本機快取時，向網易雲音樂查一次網址，每首歌一次。
+- 環境變數 `OKOPLAYER_DISCORD_PIPE` 可以指定其他位置，用來在沒有 Discord 的情況下測試。
 
 ### 不加入
 

@@ -4659,12 +4659,17 @@ impl Worker {
         let current = self.shared.read(|s| {
             s.current.clone().map(|song| {
                 let liked = (s.login == Login::In && song.id > 0).then_some(s.current_liked);
-                (song, s.playing, liked)
+                (song, s.playing, s.buffering, liked)
             })
         });
-        let Some((song, playing, liked)) = current else {
+        let Some((song, playing, buffering, liked)) = current else {
+            enji_kit::playing::tell(None);
             return bern::now_playing::update(None);
         };
+        let at = position.unwrap_or(self.position);
+        // A song still loading counts: between two songs nothing stops.
+        let on = playing || buffering && !self.paused;
+        enji_kit::playing::tell(on.then(|| enji_kit::playing::Playing::at(&song, at)));
         let artwork = self.now_artwork.as_ref().filter(|(token, _)| *token == self.token).map(|(_, bytes)| bytes.clone());
         bern::now_playing::update(Some(&bern::now_playing::NowPlaying {
             title: song.name,
@@ -4672,7 +4677,7 @@ impl Worker {
             album: song.album,
             artwork,
             duration: song.seconds,
-            position: position.unwrap_or(self.position),
+            position: at,
             playing,
             liked,
         }));

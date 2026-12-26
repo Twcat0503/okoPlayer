@@ -8,6 +8,7 @@ pub mod copies;
 pub mod credentials;
 pub mod downloads;
 pub mod live;
+pub mod playing;
 pub mod plays;
 pub mod profile;
 pub mod store;

@@ -2,6 +2,32 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-26 Discord 狀態
+
+- 可以在 Discord 顯示正在聽的歌，預設關閉，使用自己的 Application ID。行為見 `okoPlayer.md`。
+- 測試使用假的 Discord，還沒有用真正的 Discord 與 Application ID 試過。
+- `modules/oko` 補上繁體中文。
+
+新的 `discord` 模組排在 `oko` 之後：
+
+| 種類 | 依序 |
+|---|---|
+| `State` 欄位 | `enabled`、`app_id`、`id_invalid`、`link` |
+| 指令 | `set_enabled`、`set_app_id`、`open_developer_page` |
+| `LinkStatus` 選項 | `Off`、`NeedsId`、`Ready`、`NoDiscord`、`Connected`、`Refused` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/discord/core/src/link.rs` | 和 Discord 的連線、限流與重試 |
+| `modules/discord/core/src/activity.rs` | 把歌曲轉成 Discord 顯示的內容 |
+| `modules/discord/core/src/lib.rs` | 設定與連線狀態 |
+| `modules/discord/ui/src/lib.rs` | 「選用功能」裡的設定 |
+| `modules/enji/kit/src/playing.rs` | 核心告訴其他模組目前播放的歌 |
+
+## 2026-12-26 設定裡的名稱
+
+- 設定最下方改為 okoPlayer，並註明以 Enji 為基礎。移除「檢查更新」，它檢查的是 Enji 的版本。
+
 ## 2026-12-26 移除外掛商店與網頁遠端
 
 - 移除外掛商店、外掛執行環境與區域網路的網頁遠端。程式不再包含 JavaScript 引擎，也不會連到外掛目錄。

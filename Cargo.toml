@@ -21,6 +21,9 @@ members = [
     "modules/search/ui",
     "modules/oko/protocol",
     "modules/oko/core",
+    "modules/discord/protocol",
+    "modules/discord/core",
+    "modules/discord/ui",
 ]
 
 [workspace.package]

@@ -1,0 +1,27 @@
+# Shows the playing song on Discord. Off until the user turns it on and
+# enters an Application ID of their own.
+
+[module]
+id = "discord"
+name = { "zh-Hans" = "Discord 状态", "zh-Hant" = "Discord 狀態", "en" = "Discord Status" }
+depends = ["enji"]
+
+[module.protocol]
+package = "discord-protocol"
+source = "protocol/src/lib.rs"
+
+[module.engine]
+package = "discord-core"
+type = "discord_core::DiscordEngine"
+path = "core"
+
+[module.ui]
+package = "discord-ui"
+sources = "ui/src"
+
+[languages]
+supported = ["zh-Hans", "zh-Hant", "en"]
+default = "zh-Hans"
+
+[contributes]
+feature_switches = ["discord_settings"]
