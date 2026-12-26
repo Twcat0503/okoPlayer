@@ -5023,6 +5023,7 @@ pub fn desktop_lyrics_settings(app: enji::Client) -> impl View {
                         }
                     }
                 }
+                Slot(id: desktop_lyrics_style)
                 if !window.tv && !window.watch && app.desktop_style_supported {
                     Stack(variant: card) {
                         Column(gap: 0) {

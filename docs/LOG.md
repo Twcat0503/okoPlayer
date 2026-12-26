@@ -2,6 +2,31 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-26 Windows 的桌面歌詞
+
+- 桌面歌詞改成沒有邊框的霧，滑過時出現控制，間奏時淡出，樣式在旁邊的卡片調整。行為見 `UI_FLOATING.md`。
+- 其他平台的桌面歌詞不變。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 列舉 | `LyricSecondLine`：`Translation`、`Next`、`None` |
+| `State` 欄位 | `mist_supported`、`lyric_second_line`、`lyric_by_word`、`lyric_breaks`、`lyric_density`、`lyric_own_look` |
+| 指令 | `set_lyric_second_line`、`set_lyric_by_word`、`set_lyric_breaks`、`set_lyric_density`、`set_lyric_own_look`、`set_floating_size` |
+
+| 檔案 | 用途 |
+|---|---|
+| `crates/oko-float/` | 在 Windows 繪製霧、歌詞、控制與細枝 |
+| `modules/enji/kit/src/floating.rs` | 儲存第二行、逐字亮起、間奏與霧的選項 |
+| `modules/enji/core/src/net/floating.rs` | 決定每一刻顯示的歌詞、間奏與封面的光 |
+| `modules/enji/core/src/net.rs`、`modules/enji/core/src/net/desktop_style.rs` | 播放、主題與設定改變時更新桌面歌詞 |
+| `modules/enji/ui/src/lib.rs` | 桌面歌詞設定裡的插槽 `desktop_lyrics_style` |
+| `modules/oko/core/src/lib.rs`、`modules/oko/ui/src/lib.rs` | 設定頁的選項與樣式卡片 |
+| `shell/ui/src/lib.rs` | 樣式卡片的視窗 |
+| `patches/bern-window-mist.patch` | 讓 Bern 的視窗可以站在霧上 |
+| `patches/bern-escape-close.patch` | 修正用 Esc 關閉視窗後，切換語言會當掉 |
+
 ## 2026-12-26 桌面歌詞與小視窗的規劃
 
 - 重新規劃 Windows 與 macOS 的桌面歌詞與小視窗，還沒實作。

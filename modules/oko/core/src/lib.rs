@@ -3,12 +3,16 @@
 //! hands them to the core, which plays a song of them by its place. It also
 //! changes the quality of downloads and how they are named and sorted, which
 //! the core reads from `enji_kit::downloads`, and the sound output, which the
-//! thread that plays reads from `enji_kit::output`.
+//! thread that plays reads from `enji_kit::output`. How the desktop lyrics
+//! float is kept in `enji_kit::floating`; the core changes it too, when the
+//! lyrics' own control is pressed.
 
 use bern::CommandError;
-use enji_kit::{convert, downloads, output};
-use enji_protocol::enji::{self, Song, Source};
-use oko_protocol::oko::{self, DownloadFolders, DownloadNaming, DownloadQuality, SoundOutput, State};
+use enji_kit::{convert, downloads, floating, output};
+use enji_protocol::enji::{self, DesktopLyricValue, Song, Source};
+use oko_protocol::oko::{
+    self, DownloadFolders, DownloadNaming, DownloadQuality, LyricSecondLine, SoundOutput, State,
+};
 use serde_json::Value;
 use std::{
     collections::HashSet,
@@ -17,6 +21,9 @@ use std::{
 
 /// How many songs are asked about at once.
 const SEEDS: usize = 4;
+
+/// The second line of the desktop lyrics, of the first one's size.
+const SECOND_SIZE: f64 = 16.0 / 28.0;
 
 /// What a load brought back: the songs, or nothing when NetEase answered for
 /// none of the seeds.
@@ -39,6 +46,8 @@ pub struct OkoEngine {
     listed: Arc<Mutex<Option<Vec<String>>>>,
     /// Lists the outputs again when they change, once they were asked for.
     outputs_watch: Option<bern::audio_output::Subscription>,
+    /// How the desktop lyrics float, as last shown.
+    floating: floating::Choices,
     /// The last `wake` changed nothing.
     quiet: bool,
 }
@@ -46,6 +55,7 @@ pub struct OkoEngine {
 impl Default for OkoEngine {
     fn default() -> Self {
         let choices = downloads::choices();
+        let lyrics = floating::choices();
         Self {
             state: State {
                 similar: Vec::new(),
@@ -58,6 +68,12 @@ impl Default for OkoEngine {
                 outputs: Vec::new(),
                 output: output::chosen().unwrap_or_default(),
                 output_missing: false,
+                mist_supported: floating::SUPPORTED,
+                lyric_second_line: second_line_of(lyrics.second),
+                lyric_by_word: lyrics.by_word,
+                lyric_breaks: lyrics.breaks,
+                lyric_density: lyrics.density,
+                lyric_own_look: lyrics.own_look,
             },
             inbox: Arc::default(),
             load: 0,
@@ -67,6 +83,7 @@ impl Default for OkoEngine {
             dressed: enji_kit::dressing(),
             listed: Arc::default(),
             outputs_watch: None,
+            floating: lyrics,
             quiet: false,
         }
     }
@@ -96,6 +113,14 @@ fn quality_of(quality: Option<downloads::Quality>) -> DownloadQuality {
         Some(downloads::Quality::Exhigh) => DownloadQuality::Exhigh,
         Some(downloads::Quality::Lossless) => DownloadQuality::Lossless,
         Some(downloads::Quality::Hires) => DownloadQuality::Hires,
+    }
+}
+
+fn second_line_of(second: floating::SecondLine) -> LyricSecondLine {
+    match second {
+        floating::SecondLine::Translation => LyricSecondLine::Translation,
+        floating::SecondLine::Next => LyricSecondLine::Next,
+        floating::SecondLine::None => LyricSecondLine::None,
     }
 }
 
@@ -186,6 +211,27 @@ impl OkoEngine {
         self.state.outputs = outputs_of(default_output_label(), names, &self.state.output);
         self.state.output_missing =
             !self.state.output.is_empty() && !names.iter().any(|name| *name == self.state.output);
+    }
+
+    /// Show how the desktop lyrics float; whether that changed.
+    fn show_floating(&mut self) -> bool {
+        let choices = floating::choices();
+        if choices == self.floating {
+            return false;
+        }
+        self.floating = choices;
+        self.state.lyric_second_line = second_line_of(choices.second);
+        self.state.lyric_by_word = choices.by_word;
+        self.state.lyric_breaks = choices.breaks;
+        self.state.lyric_density = choices.density;
+        self.state.lyric_own_look = choices.own_look;
+        true
+    }
+
+    fn choose_floating(&mut self, change: impl FnOnce(&mut floating::Choices)) -> Result<(), CommandError> {
+        floating::choose(change);
+        self.show_floating();
+        Ok(())
     }
 
     /// Take in what the loads brought back; whether any of it was current.
@@ -298,6 +344,41 @@ impl oko::Commands for OkoEngine {
         Ok(())
     }
 
+    fn set_lyric_second_line(&mut self, line: LyricSecondLine) -> Result<(), CommandError> {
+        self.choose_floating(|choices| {
+            choices.second = match line {
+                LyricSecondLine::Translation => floating::SecondLine::Translation,
+                LyricSecondLine::Next => floating::SecondLine::Next,
+                LyricSecondLine::None => floating::SecondLine::None,
+            }
+        })
+    }
+
+    fn set_lyric_by_word(&mut self, on: bool) -> Result<(), CommandError> {
+        self.choose_floating(|choices| choices.by_word = on)
+    }
+
+    fn set_lyric_breaks(&mut self, on: bool) -> Result<(), CommandError> {
+        self.choose_floating(|choices| choices.breaks = on)
+    }
+
+    fn set_lyric_density(&mut self, percent: f64) -> Result<(), CommandError> {
+        if !percent.is_finite() {
+            return Ok(());
+        }
+        self.choose_floating(|choices| choices.density = percent.round().clamp(0.0, 100.0))
+    }
+
+    fn set_lyric_own_look(&mut self, on: bool) -> Result<(), CommandError> {
+        self.choose_floating(|choices| choices.own_look = on)
+    }
+
+    fn set_floating_size(&mut self, points: f64) -> Result<(), CommandError> {
+        enji::calls::set_desktop_lyric_value(DesktopLyricValue::PrimarySize, points);
+        enji::calls::set_desktop_lyric_value(DesktopLyricValue::SecondarySize, (points * SECOND_SIZE).round());
+        Ok(())
+    }
+
     fn netease_changed(&mut self, on: bool) -> Result<(), CommandError> {
         self.netease = on;
         if !on {
@@ -327,8 +408,13 @@ impl oko::Engine for OkoEngine {
             } else if let Some(core) = enji::current_state() {
                 self.netease = core.netease;
             }
+            if let Some(waker) = bern::wake::waker() {
+                floating::listen(Box::new(move || {
+                    waker.wake();
+                }));
+            }
         }
-        self.quiet = !self.take_in() && !first;
+        self.quiet = !self.take_in() && !self.show_floating() && !first;
         let listed = self.listed.lock().unwrap_or_else(|e| e.into_inner()).take();
         if let Some(names) = listed {
             self.quiet = false;

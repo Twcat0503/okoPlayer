@@ -1,6 +1,6 @@
 # What okoPlayer adds to the engine: songs similar to the ones just heard,
 # the quality of downloads and how they are named and sorted into folders,
-# and the sound output to play on.
+# the sound output to play on, and how the desktop lyrics float on a mist.
 
 [module]
 id = "oko"
@@ -26,3 +26,5 @@ default = "zh-Hans"
 
 [contributes]
 playback_quality = ["sound_settings"]
+desktop_lyrics_style = ["floating_settings"]
+lyrics_style_card = ["lyrics_style"]

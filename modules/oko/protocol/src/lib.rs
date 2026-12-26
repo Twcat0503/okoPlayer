@@ -1,6 +1,7 @@
 //! The protocol of okoPlayer's own additions: songs similar to the ones
 //! just heard, the quality of downloads and how they are named and sorted
-//! into folders, and the sound output to play on.
+//! into folders, the sound output to play on, and how the desktop lyrics
+//! float on a mist.
 
 #[bern::protocol(namespace = "oko", version = 1)]
 pub mod oko {
@@ -55,6 +56,17 @@ pub mod oko {
         pub name: String,
     }
 
+    /// What the line below the sung one of the desktop lyrics says.
+    #[value]
+    pub enum LyricSecondLine {
+        #[label(tr! { "zh-Hans" => "翻译", "zh-Hant" => "翻譯", "en" => "Translation" })]
+        Translation,
+        #[label(tr! { "zh-Hans" => "下一句", "zh-Hant" => "下一句", "en" => "Next Line" })]
+        Next,
+        #[label(tr! { "zh-Hans" => "不显示", "zh-Hant" => "不顯示", "en" => "None" })]
+        None,
+    }
+
     #[state]
     pub struct State {
         /// Songs similar to the ones asked about.
@@ -75,6 +87,17 @@ pub mod oko {
         pub output: String,
         /// The output chosen is not plugged in; the system's default plays.
         pub output_missing: bool,
+        /// The desktop lyrics stand on a mist here; what follows is theirs.
+        pub mist_supported: bool,
+        pub lyric_second_line: LyricSecondLine,
+        /// Words light up as they are sung.
+        pub lyric_by_word: bool,
+        /// The lyrics dissolve where nothing is sung.
+        pub lyric_breaks: bool,
+        /// How thick the mist is, from 0 to 100.
+        pub lyric_density: f64,
+        /// In the colours and the effect of the core's style, not the theme's.
+        pub lyric_own_look: bool,
     }
 
     #[commands]
@@ -97,5 +120,13 @@ pub mod oko {
         fn set_output(&mut self, id: String) -> Result<(), CommandError>;
         /// List the outputs, and again whenever they change.
         fn load_outputs(&mut self) -> Result<(), CommandError>;
+        fn set_lyric_second_line(&mut self, line: LyricSecondLine) -> Result<(), CommandError>;
+        fn set_lyric_by_word(&mut self, on: bool) -> Result<(), CommandError>;
+        fn set_lyric_breaks(&mut self, on: bool) -> Result<(), CommandError>;
+        fn set_lyric_density(&mut self, percent: f64) -> Result<(), CommandError>;
+        fn set_lyric_own_look(&mut self, on: bool) -> Result<(), CommandError>;
+        /// The sung line of the desktop lyrics in points, and the second one
+        /// along with it.
+        fn set_floating_size(&mut self, points: f64) -> Result<(), CommandError>;
     }
 }

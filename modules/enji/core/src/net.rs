@@ -5,6 +5,8 @@
 
 mod accounts;
 mod desktop_style;
+#[cfg(windows)]
+mod floating;
 mod fonts;
 mod normalization;
 mod playlist;
@@ -148,6 +150,8 @@ pub enum Job {
     SetDesktopLyrics(bool),
     SetDesktopLyricsLocked(bool),
     EditDesktopStyle(DesktopEdit),
+    /// How the desktop lyrics float was chosen anew.
+    ShowDesktopLyrics,
     EnterMiniWindow,
     SetMiniWindow(bool),
     ToggleMiniWindow,
@@ -665,7 +669,7 @@ fn state_from_settings(saved: &Value) -> State {
         desktop_lyrics: saved["desktop_lyrics"].as_bool().unwrap_or(false),
         desktop_lyrics_locked: saved["desktop_lyrics_locked"].as_bool().unwrap_or(false),
         desktop_lyrics_supported: bern::overlay::supported(),
-        desktop_style_supported: bern::overlay::supported(),
+        desktop_style_supported: bern::overlay::supported() && !enji_kit::floating::SUPPORTED,
         desktop_style: desktop_style::load(&saved["desktop_style"]),
         bern_credit: saved["bern_credit"].as_bool().unwrap_or(true),
         bern_link_supported: false,
@@ -1670,7 +1674,7 @@ pub async fn run(
         s.bern_link_supported = opens_links;
         s.github_link_supported = github_links;
         s.external_ai_available = external_ai_available;
-        s.desktop_style_supported = bern::overlay::supported();
+        s.desktop_style_supported = bern::overlay::supported() && !enji_kit::floating::SUPPORTED;
         s.desktop_lyrics_supported = bern::overlay::supported();
         s.fonts_available = init_fonts.fonts_available;
         s.custom_fonts = init_fonts.custom_fonts;
@@ -1852,6 +1856,10 @@ pub async fn run(
     } else if worker.in_heart_mode() {
         worker.set_mode(PlayMode::RepeatAll);
     }
+    let floats = worker.jobs.clone();
+    enji_kit::floating::listen(Box::new(move || {
+        let _ = floats.send(Job::ShowDesktopLyrics);
+    }));
     let mut tick = tokio::time::interval(Duration::from_millis(200));
     let mut words = tokio::time::interval(Duration::from_millis(40));
     loop {
@@ -2729,14 +2737,17 @@ impl Worker {
                 s.cover_glow = shown;
                 save_settings(s);
             }),
-            Job::SetLowPower(enabled) => self.shared.update(|s| {
-                s.low_power = if enabled {
-                    LowPowerMode::On
-                } else {
-                    LowPowerMode::Off
-                };
-                save_settings(s);
-            }),
+            Job::SetLowPower(enabled) => {
+                self.shared.update(|s| {
+                    s.low_power = if enabled {
+                        LowPowerMode::On
+                    } else {
+                        LowPowerMode::Off
+                    };
+                    save_settings(s);
+                });
+                self.desktop_look_changed();
+            }
             Job::SetShowFormat(shown) => self.shared.update(|s| {
                 s.show_format = shown;
                 save_settings(s);
@@ -3209,11 +3220,15 @@ impl Worker {
                 });
                 self.shared.fail(message);
             }
-            Job::SetTheme(theme) => self.shared.update(|s| {
-                s.appearance = appearance_of(&theme);
-                s.theme = theme;
-                save_settings(s);
-            }),
+            Job::SetTheme(theme) => {
+                self.shared.update(|s| {
+                    s.appearance = appearance_of(&theme);
+                    s.theme = theme;
+                    save_settings(s);
+                });
+                self.desktop_look_changed();
+            }
+            Job::ShowDesktopLyrics => self.desktop_look_changed(),
             Job::SetShortcut(action, value) => self.shared.update_scalars(|s| {
                 if keys::apply_change(s, action, value) {
                     save_settings(s);
@@ -3503,6 +3518,7 @@ impl Worker {
                     if let Ok(bytes) = std::fs::read(&path) {
                         self.now_artwork = Some((token, Arc::new(bytes)));
                         self.show_now_playing(None);
+                        self.desktop_look_changed();
                     }
                 }
             }
@@ -3510,6 +3526,7 @@ impl Worker {
                 if token == self.token {
                     self.now_artwork = Some((token, bytes));
                     self.show_now_playing(None);
+                    self.desktop_look_changed();
                 }
             }
             Job::SetLoudnessEnabled(on) => {
@@ -4694,6 +4711,9 @@ impl Worker {
     /// lock and closing; locked, only the lock.
     fn show_desktop_lyrics(&self) {
         use bern::overlay::{Button, Line, Overlay};
+        if enji_kit::floating::SUPPORTED {
+            return self.float_desktop_lyrics();
+        }
         let shown = self.shared.read(|s| {
             let song = s.current.as_ref().filter(|_| s.desktop_lyrics)?;
             let (first, second) = if s.lyric_now.is_empty() {
@@ -4743,6 +4763,28 @@ impl Worker {
         );
     }
 
+    /// The desktop lyrics where they stand on a mist.
+    #[cfg(windows)]
+    fn float_desktop_lyrics(&self) {
+        let lit = self.shared.read(|s| s.desktop_lyrics && s.theme == Theme::Oko);
+        let cover = self.now_artwork.as_ref().filter(|(token, _)| lit && *token == self.token);
+        let glow = cover.map(|(token, bytes)| floating::glow(*token, bytes)).unwrap_or_default();
+        match self.shared.read(|s| floating::lyrics(s, &self.lines, glow)) {
+            Some(lyrics) => oko_float::show(lyrics),
+            None => oko_float::hide(),
+        }
+    }
+
+    #[cfg(not(windows))]
+    fn float_desktop_lyrics(&self) {}
+
+    /// The theme, the cover or a choice changed that the mist is made of.
+    fn desktop_look_changed(&self) {
+        if enji_kit::floating::SUPPORTED {
+            self.show_desktop_lyrics();
+        }
+    }
+
     fn flush_desktop_style(&mut self) {
         if self.desktop_save_after.take().is_some() {
             self.shared.read(save_settings);
@@ -4750,7 +4792,7 @@ impl Worker {
     }
 
     fn edit_desktop_style(&mut self, edit: DesktopEdit) {
-        if !self.shared.read(|s| s.desktop_style_supported) {
+        if !enji_kit::floating::SUPPORTED && !self.shared.read(|s| s.desktop_style_supported) {
             return;
         }
         self.shared.update(|s| edit.apply(&mut s.desktop_style));
@@ -7510,7 +7552,7 @@ impl Worker {
             if line_changed || sync_clock {
                 let since = if playing { now } else { 0.0 };
                 let was_lit = live.lit;
-                desktop_clock_changed = (lit >= 0.0 || was_lit >= 0.0)
+                desktop_clock_changed = (lit >= 0.0 || was_lit >= 0.0 || enji_kit::floating::SUPPORTED)
                     && (was_lit.to_bits() != lit.to_bits()
                         || live.clock.to_bits() != position.to_bits()
                         || live.since.to_bits() != since.to_bits());
@@ -8236,6 +8278,7 @@ impl Worker {
                     );
                 }
             });
+            self.desktop_look_changed();
         }
         if self.desktop_save_after.is_some_and(|at| Instant::now() >= at) {
             self.flush_desktop_style();
@@ -8272,6 +8315,13 @@ impl Worker {
                     let locked = self.shared.read(|s| s.desktop_lyrics_locked);
                     self.handle(Job::SetDesktopLyricsLocked(!locked));
                 }
+                "translation" => enji_kit::floating::choose(|choices| {
+                    use enji_kit::floating::SecondLine;
+                    choices.second = match choices.second {
+                        SecondLine::Translation => SecondLine::Next,
+                        SecondLine::Next | SecondLine::None => SecondLine::Translation,
+                    };
+                }),
                 "style" if bern::window::is_open(desktop_style::SETTINGS_WINDOW_ID) => {
                     self.flush_desktop_style();
                     bern::window::close(desktop_style::SETTINGS_WINDOW_ID);

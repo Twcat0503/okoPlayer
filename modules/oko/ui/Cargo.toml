@@ -10,3 +10,4 @@ publish = false
 [dependencies]
 bern.workspace = true
 oko-protocol = { path = "../protocol" }
+enji-protocol.workspace = true

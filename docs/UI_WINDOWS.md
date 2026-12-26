@@ -72,6 +72,10 @@
 
 中文系統字型沒有半粗體，WinUI 會把細體加粗，標題的筆畫因此粗細不均。`patches/bern-chinese-weights.patch` 讓中文介面改用真正的粗體。
 
+設定與工具視窗用 Esc 或 Ctrl+W 關閉後，再切換介面語言，程式會當掉。`patches/bern-escape-close.patch` 改成按鍵處理完才關閉視窗。
+
+`patches/bern-window-mist.patch` 讓視窗可以宣告 `backdrop: "mist"`，站在柔邊的霧上，做法見 `UI_FLOATING.md`。霧建立失敗時改用 Acrylic。
+
 更新 Bern 的版本時，要重新確認這些修正是否還需要、能不能套用。
 
 ### 待確認

@@ -276,6 +276,21 @@ pub fn app(
             Window(id: desktop_lyrics_settings, title: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" }, initial: closed, role: utility, overlay: "lyrics", width: 340, height: 520) {
                 desktop_lyrics_window(app: app)
             }
+            // Where the desktop lyrics float, their style is a card by them.
+            Window(
+                id: lyrics_style,
+                title: tr! { "zh-Hans" => "歌词样式", "zh-Hant" => "歌詞樣式", "en" => "Lyrics Style" },
+                initial: closed,
+                role: utility,
+                overlay: "floating",
+                chrome: borderless,
+                width: 288,
+                height: 356,
+                resizable: none,
+                backdrop: "mist"
+            ) {
+                Slot(id: lyrics_style_card)
+            }
             Window(
                 id: mini,
                 title: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" },

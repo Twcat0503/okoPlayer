@@ -3,6 +3,7 @@ resolver = "3"
 # Bern's own workspace: the framework the application builds with.
 members = [
     "crates/enji-probe",
+    "crates/oko-float",
     "shell/protocol",
     "shell/core",
     "shell/ui",

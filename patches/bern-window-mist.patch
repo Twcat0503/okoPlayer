@@ -1,0 +1,72 @@
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_base.h b/crates/bern-backend-winui3/templates/cpp/bern_base.h
+index d87c1dc..fa901dc 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_base.h
++++ b/crates/bern-backend-winui3/templates/cpp/bern_base.h
+@@ -113,6 +113,10 @@ void bern_platform_install(void* context, int32_t (*request)(void*, uint8_t cons
+ void bern_platform_install_with_reply(void* context, int32_t (*request)(void*, uint8_t const*, size_t, uint8_t const*, size_t, uint8_t const*, size_t, void*, BernPlatformReply));
+ uint8_t bern_overlay_rect(uint8_t const* id, size_t len, double* x, double* y, double* w, double* h);
+ intptr_t bern_overlay_window(uint8_t const* id, size_t len);
++/// Put a mist below `window`, a window of the calling thread, and the window
++/// itself by the desktop lyrics when `by_lyrics` is not zero. Zero when there
++/// is no mist to be had.
++uint8_t oko_float_stand(intptr_t window, uint8_t by_lyrics);
+ /// The system opened the application with the file at `url` (UTF-8), of a
+ /// kind `[[app.opens]]` declares.
+ void bern_files_opened(uint8_t const* url, size_t len);
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
+index 99a8078..65469da 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
+@@ -702,11 +702,41 @@ inline void HideOrphanIslandsWindows();
+ inline void PlaceBorderlessEdgeBars(Win& win);
+ #endif
+ 
++#if BERN_WINUI
++/// Nothing below the content: what lies behind the window shows.
++struct ClearBackdrop : media::SystemBackdropT<ClearBackdrop> {
++    winrt::Windows::UI::Composition::Compositor compositor;
++
++    void OnTargetConnected(winrt::Microsoft::UI::Composition::ICompositionSupportsSystemBackdrop const& target, xaml::XamlRoot const&) {
++        target.SystemBackdrop(compositor.CreateColorBrush(winrt::Windows::UI::Colors::Transparent()));
++    }
++
++    void OnTargetDisconnected(winrt::Microsoft::UI::Composition::ICompositionSupportsSystemBackdrop const& target) {
++        target.SystemBackdrop(nullptr);
++    }
++};
++#endif
++
+ inline void ApplyBackdrop(Win& win) {
+     if (win.closed || win.owner) return;
+     bool dark = IsWindowDark(win);
+ #if BERN_WINUI
+     if (!win.window) return;
++    // `backdrop` has yet to say what it asks for.
++    if (win.Def().utility && win.Def().borderless && win.Def().backdrop && win.backdropMode.empty()) return;
++    if (win.backdropMode == "mist") {
++        // The mist is a window of its own, right below this one.
++        if (!win.backdropHandle && oko_float_stand(reinterpret_cast<intptr_t>(win.hwnd), win.Def().overlay.empty() ? 0 : 1)) {
++            win.backdropHandle = winrt::make<ClearBackdrop>();
++            win.window.SystemBackdrop(win.backdropHandle);
++            win.backdropDetached = false;
++        }
++        if (win.backdropHandle) {
++            if (win.root) win.root.Background(media::SolidColorBrush(winrt::Windows::UI::Colors::Transparent()));
++            return;
++        }
++        win.backdropMode = "acrylic";
++    }
+     if (win.backdropMode == "acrylic" || win.backdropMode == "material") {
+         // Attach the themed DesktopAcrylicController once per window; only
+         // update its theme/tint on dark/light switches and never detach via
+@@ -6304,7 +6334,9 @@ inline std::string Open(std::string const& kindId, std::string const& key = {},
+         }
+         if (auto current = weakWin.lock()) DetachTitleBarActiveGuard(*current);
+     });
+-    if (def.utility || StatusArea::IsStatusPanelKind(def.id)) {
++    if (def.borderless && def.backdrop) {
++        // `ApplyBackdrop` gives it the one it asks for.
++    } else if (def.utility || StatusArea::IsStatusPanelKind(def.id)) {
+         window.SystemBackdrop(media::DesktopAcrylicBackdrop());
+     } else if (!def.borderless) {
+         window.SystemBackdrop(media::MicaBackdrop());
