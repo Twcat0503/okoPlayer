@@ -4897,6 +4897,7 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                 }
                             }
                         }
+                        Slot(id: settings_storage)
                         Stack(variant: card) {
                             settings_identity(app: app)
                         }

@@ -8,10 +8,10 @@
 //! lyrics' own control is pressed.
 
 use bern::CommandError;
-use enji_kit::{convert, downloads, floating, output};
+use enji_kit::{cache, convert, downloads, floating, output};
 use enji_protocol::enji::{self, DesktopLyricValue, Song, Source};
 use oko_protocol::oko::{
-    self, DownloadFolders, DownloadNaming, DownloadQuality, LyricSecondLine, MiniSize, SoundOutput, State,
+    self, CacheLimit, DownloadFolders, DownloadNaming, DownloadQuality, LyricSecondLine, MiniSize, SoundOutput, State,
 };
 use serde_json::Value;
 use std::{
@@ -48,6 +48,8 @@ pub struct OkoEngine {
     outputs_watch: Option<bern::audio_output::Subscription>,
     /// How the desktop lyrics float, as last shown.
     floating: floating::Choices,
+    /// Bytes left in the managed cache directories, from background work.
+    cache_bytes: Arc<Mutex<Option<u64>>>,
     /// The last `wake` changed nothing.
     quiet: bool,
 }
@@ -75,6 +77,9 @@ impl Default for OkoEngine {
                 lyric_density: lyrics.density,
                 lyric_own_look: lyrics.own_look,
                 mini_size: mini_size_of(lyrics.mini),
+                cache_limit: cache_limit_of(cache::limit()),
+                cache_size: String::new(),
+                cache_clearing: false,
             },
             inbox: Arc::default(),
             load: 0,
@@ -85,6 +90,7 @@ impl Default for OkoEngine {
             listed: Arc::default(),
             outputs_watch: None,
             floating: lyrics,
+            cache_bytes: Arc::default(),
             quiet: false,
         }
     }
@@ -131,6 +137,38 @@ fn mini_size_of(size: floating::MiniSize) -> MiniSize {
         floating::MiniSize::Medium => MiniSize::Medium,
         floating::MiniSize::Large => MiniSize::Large,
     }
+}
+
+fn cache_limit_of(limit: cache::Limit) -> CacheLimit {
+    match limit {
+        cache::Limit::Mb128 => CacheLimit::Mb128,
+        cache::Limit::Mb256 => CacheLimit::Mb256,
+        cache::Limit::Mb512 => CacheLimit::Mb512,
+        cache::Limit::Gb1 => CacheLimit::Gb1,
+    }
+}
+
+fn to_kit_cache_limit(limit: &CacheLimit) -> cache::Limit {
+    match limit {
+        CacheLimit::Mb128 => cache::Limit::Mb128,
+        CacheLimit::Mb256 => cache::Limit::Mb256,
+        CacheLimit::Mb512 => cache::Limit::Mb512,
+        CacheLimit::Gb1 => cache::Limit::Gb1,
+    }
+}
+
+fn run_cache_work(
+    slot: Arc<Mutex<Option<u64>>>,
+    waker: Option<bern::wake::Waker>,
+    work: impl FnOnce() -> u64 + Send + 'static,
+) {
+    std::thread::spawn(move || {
+        let bytes = work();
+        *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(bytes);
+        if let Some(waker) = waker {
+            waker.wake();
+        }
+    });
 }
 
 /// The outputs to choose from: the system's default, called `default`, those
@@ -400,6 +438,25 @@ impl oko::Commands for OkoEngine {
         })
     }
 
+    fn load_cache(&mut self) -> Result<(), CommandError> {
+        run_cache_work(self.cache_bytes.clone(), bern::wake::waker(), cache::size);
+        Ok(())
+    }
+
+    fn set_cache_limit(&mut self, limit: CacheLimit) -> Result<(), CommandError> {
+        let kit_limit = to_kit_cache_limit(&limit);
+        cache::set_limit(kit_limit);
+        self.state.cache_limit = limit;
+        run_cache_work(self.cache_bytes.clone(), bern::wake::waker(), move || cache::trim(kit_limit));
+        Ok(())
+    }
+
+    fn clear_cache(&mut self) -> Result<(), CommandError> {
+        self.state.cache_clearing = true;
+        run_cache_work(self.cache_bytes.clone(), bern::wake::waker(), cache::clear);
+        Ok(())
+    }
+
     fn netease_changed(&mut self, on: bool) -> Result<(), CommandError> {
         self.netease = on;
         if !on {
@@ -434,8 +491,15 @@ impl oko::Engine for OkoEngine {
                     waker.wake();
                 }));
             }
+            run_cache_work(self.cache_bytes.clone(), bern::wake::waker(), cache::trim_current);
         }
         self.quiet = !self.take_in() && !self.show_floating() && !first;
+        let cache_bytes = self.cache_bytes.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(bytes) = cache_bytes {
+            self.quiet = false;
+            self.state.cache_size = cache::format_bytes(bytes);
+            self.state.cache_clearing = false;
+        }
         let listed = self.listed.lock().unwrap_or_else(|e| e.into_inner()).take();
         if let Some(names) = listed {
             self.quiet = false;
@@ -554,5 +618,17 @@ mod tests {
         oko::Commands::netease_changed(&mut engine, false).unwrap();
         assert!(engine.begin(&[1]).is_none());
         assert!(!engine.state().similar_loading);
+    }
+
+    #[test]
+    fn cache_wake_updates_size_and_clears_busy_flag() {
+        let mut engine = engine();
+        engine.started = true;
+        engine.state.cache_clearing = true;
+        *engine.cache_bytes.lock().unwrap() = Some(3 * 1024 * 1024);
+        engine.wake();
+        assert!(!engine.quiet());
+        assert_eq!(engine.state().cache_size, "3.0 MB");
+        assert!(!engine.state().cache_clearing);
     }
 }

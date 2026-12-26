@@ -167,3 +167,45 @@ pub fn lyrics_style(app: enji::Client, oko: oko::Client) -> impl View {
         }
     }
 }
+
+/// Disk cache limit and clear action in settings.
+#[component]
+pub fn cache_settings(oko: oko::Client) -> impl View {
+    ui! {
+        if !window.watch {
+            Stack(variant: card) {
+                Column(gap: 0) {
+                    Watch(value: true) => oko.load_cache()
+                    Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                        Column(width: 22, align: center) {
+                            Stack(variant: quiet) {
+                                Label(title: tr! { "zh-Hans" => "缓存上限", "zh-Hant" => "快取上限", "en" => "Cache Limit" }, icon: "archivebox", display: icon, font_size: 15)
+                            }
+                        }
+                        Text(content: tr! { "zh-Hans" => "缓存上限", "zh-Hant" => "快取上限", "en" => "Cache Limit" })
+                        Spacer
+                        Picker(id: cache_limit, label: tr! { "zh-Hans" => "缓存上限", "zh-Hant" => "快取上限", "en" => "Cache Limit" }, label_hidden: true, selected: oko.cache_limit, style: menu) => oko.set_cache_limit(oko.cache_limit)
+                    }
+                    Column(padding_x: 16) { Divider }
+                    Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                        Column(width: 22, align: center) {
+                            Stack(variant: quiet) {
+                                Label(title: tr! { "zh-Hans" => "缓存", "zh-Hant" => "快取", "en" => "Cache" }, icon: "trash", display: icon, font_size: 15)
+                            }
+                        }
+                        Column(gap: 2, align: leading) {
+                            Text(content: tr! { "zh-Hans" => "缓存", "zh-Hant" => "快取", "en" => "Cache" })
+                            if oko.cache_size != "" {
+                                Text(content: tr! { "zh-Hans" => "已使用 {size}・清除暂存的封面、歌单与串流缓存，不影响登录与设置", "zh-Hant" => "已使用 {size}・清除暫存的封面、歌單與串流快取，不影響登入與設定", "en" => "Using {size} · Clears cached covers, playlists and streams without affecting sign-in or settings"; size: oko.cache_size }, style: caption, emphasis: secondary)
+                            } else {
+                                Text(content: tr! { "zh-Hans" => "清除暂存的封面、歌单与串流缓存，不影响登录与设置", "zh-Hant" => "清除暫存的封面、歌單與串流快取，不影響登入與設定", "en" => "Clears cached covers, playlists and streams without affecting sign-in or settings" }, style: caption, emphasis: secondary)
+                            }
+                        }
+                        Spacer
+                        Button(id: clear_cache, label: tr! { "zh-Hans" => "清除缓存", "zh-Hant" => "清除快取", "en" => "Clear Cache" }, enabled: !oko.cache_clearing, shape: capsule) => oko.clear_cache()
+                    }
+                }
+            }
+        }
+    }
+}

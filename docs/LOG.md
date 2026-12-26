@@ -2,6 +2,41 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 Discord 內建 Application ID 與連線改進
+
+- Discord 狀態改用內建的 okoPlayer Application ID（開啟開關即可使用，不再需要手動填寫）。
+- 設定頁簡化為單一開關與狀態說明；`discord` 協定欄位與指令維持不變，方便跨平台相容。
+- IPC 連線新增 30 秒主動心跳、60 秒逾時斷線重連與 `ERROR` 事件紀錄，並補上 Linux 常見 Flatpak Discord 路徑。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/discord/core/src/lib.rs` | 改用內建 `CLIENT_ID` |
+| `modules/discord/core/src/link.rs` | 心跳、錯誤紀錄與 Linux 路徑 |
+| `modules/discord/ui/src/lib.rs` | 簡化為單一開關 |
+| `locales/zh-Hant.json` | 補上繁體中文譯文 |
+
+## 2026-12-27 清除快取與快取上限
+
+- 設定頁新增快取卡片：顯示目前快取大小、提供快取上限（`128 MB`、`256 MB`、`512 MB`、`1 GB`，預設 `256 MB`）與「清除快取」按鈕。
+- 管理範圍包含預抓封面、圖片、歌單與串流暫存；不影響登入憑證與設定檔。啟動與預抓封面後會依上限移除最舊的快取檔案。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 列舉 | `CacheLimit`：`Mb128`、`Mb256`、`Mb512`、`Gb1` |
+| `State` 欄位 | `cache_limit`、`cache_size`、`cache_clearing` |
+| 指令 | `load_cache`、`set_cache_limit`、`clear_cache` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/src/cache.rs` | 快取上限設定、大小計算、依時間清理與全部清除 |
+| `modules/enji/core/src/covers.rs` | 預抓封面後依上限清理 |
+| `modules/oko/protocol/src/lib.rs`、`modules/oko/core/src/lib.rs` | 協定欄位、背景清理與狀態回報 |
+| `modules/oko/ui/src/lib.rs`、`modules/oko/Bern.toml` | 設定頁快取卡片 |
+| `modules/enji/ui/src/lib.rs` | 設定頁插槽 `settings_storage` |
+| `locales/zh-Hant.json` | 補上繁體中文譯文 |
+
 ## 2026-12-27 登入資料安全儲存（Windows）
 
 - Windows 的登入憑證與多帳號清單改以系統 DPAPI（目前使用者金鑰）加密保存為 `cookie.dpapi` 與 `accounts.dpapi`，不再以明文儲存。

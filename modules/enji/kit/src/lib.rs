@@ -3,6 +3,7 @@
 //! runtime its requests run on, NetEase's answers read as the protocol's
 //! values, the files Enji keeps, and each song's local copy and play count.
 
+pub mod cache;
 pub mod convert;
 pub mod copies;
 pub mod credentials;

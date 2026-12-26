@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::watch;
 
 const FILE: &str = "discord.json";
+const CLIENT_ID: &str = "1586449175720100016";
 const DEVELOPER_PAGE: &str = "https://discord.com/developers/applications";
 
 pub struct DiscordEngine {
@@ -27,6 +28,7 @@ pub struct DiscordEngine {
 }
 
 /// Discord's ids are numbers of 17 to 20 digits.
+#[cfg(test)]
 fn is_app_id(id: &str) -> bool {
     (17..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())
 }
@@ -34,11 +36,10 @@ fn is_app_id(id: &str) -> bool {
 impl Default for DiscordEngine {
     fn default() -> Self {
         let saved = store::read(FILE);
-        let app_id = saved["app_id"].as_str().filter(|id| is_app_id(id)).unwrap_or_default().to_owned();
         Self {
             state: State {
                 enabled: saved["enabled"].as_bool().unwrap_or(false),
-                app_id,
+                app_id: String::new(),
                 id_invalid: false,
                 link: LinkStatus::Off,
             },
@@ -52,7 +53,7 @@ impl Default for DiscordEngine {
 
 impl DiscordEngine {
     fn save(&self) {
-        store::write(FILE, &json!({ "enabled": self.state.enabled, "app_id": self.state.app_id }));
+        store::write(FILE, &json!({ "enabled": self.state.enabled }));
     }
 
     /// Start, start over or stop, as the settings are now.
@@ -60,12 +61,8 @@ impl DiscordEngine {
         self.run += 1;
         // The task of the run before ends when its sender goes.
         playing::listen(None);
-        self.state.link = match (self.state.enabled, self.state.app_id.is_empty()) {
-            (false, _) => LinkStatus::Off,
-            (true, true) => LinkStatus::NeedsId,
-            (true, false) => LinkStatus::Ready,
-        };
-        if self.state.link != LinkStatus::Ready {
+        self.state.link = if self.state.enabled { LinkStatus::Ready } else { LinkStatus::Off };
+        if !self.state.enabled {
             return;
         }
         let (tx, rx) = watch::channel(None);
@@ -76,7 +73,7 @@ impl DiscordEngine {
                 waker.wake();
             }
         };
-        enji_kit::runtime().spawn(link::run(self.state.app_id.clone(), link::addresses(), rx, tell));
+        enji_kit::runtime().spawn(link::run(CLIENT_ID.to_owned(), link::addresses(), rx, tell));
         playing::listen(Some(Box::new(move |now| {
             tx.send_replace(now);
         })));
@@ -91,15 +88,8 @@ impl discord::Commands for DiscordEngine {
         Ok(())
     }
 
-    fn set_app_id(&mut self, id: String) -> Result<(), CommandError> {
-        let id = id.trim();
-        self.state.id_invalid = !id.is_empty() && !is_app_id(id);
-        if self.state.id_invalid || id == self.state.app_id && self.state.link != LinkStatus::Refused {
-            return Ok(());
-        }
-        self.state.app_id = id.to_owned();
-        self.save();
-        self.apply();
+    fn set_app_id(&mut self, _id: String) -> Result<(), CommandError> {
+        self.state.id_invalid = false;
         Ok(())
     }
 
@@ -138,10 +128,21 @@ mod tests {
 
     #[test]
     fn an_application_id_is_a_long_number() {
+        assert!(is_app_id(CLIENT_ID));
         assert!(is_app_id("12345678901234567"));
         assert!(is_app_id("12345678901234567890"));
         for wrong in ["", "1234567890123456", "123456789012345678901", "1234567890123456a", "１２３４５６７８９０１２３４５６７"] {
             assert!(!is_app_id(wrong), "{wrong}");
         }
+    }
+
+    #[test]
+    fn enabling_uses_the_builtin_client_id_without_user_input() {
+        use discord::Commands as _;
+        let mut engine = DiscordEngine::default();
+        engine.set_enabled(true).unwrap();
+        assert_eq!(engine.state.link, LinkStatus::Ready);
+        engine.set_enabled(false).unwrap();
+        assert_eq!(engine.state.link, LinkStatus::Off);
     }
 }

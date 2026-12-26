@@ -78,6 +78,7 @@ pub fn prefetch(http: &reqwest::Client, songs: &[Song]) {
             fetching().lock().unwrap_or_else(|e| e.into_inner()).remove(&url);
         }
         tidy();
+        enji_kit::cache::trim_current();
     });
 }
 
