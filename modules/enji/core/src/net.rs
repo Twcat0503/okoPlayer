@@ -4949,6 +4949,7 @@ impl Worker {
             downloads_changed(s);
         });
         self.shared.tell(format!("开始下载《{}》", song.name));
+        let level = enji_kit::downloads::choices().quality.map_or_else(|| level(quality), |chosen| chosen.level());
         let (client, http, jobs) = (enji_kit::client(), self.http().clone(), self.jobs.clone());
         tokio::spawn(async move {
             let id = song.id;
@@ -4960,7 +4961,7 @@ impl Worker {
                     let _ = jobs.send(Job::DownloadProgress { id, progress: part.clamp(0.0, 1.0) });
                 }
             };
-            let job = match downloads::fetch(&client, &http, &song, level(quality), progress).await {
+            let job = match downloads::fetch(&client, &http, &song, level, progress).await {
                 Ok(path) => Job::Downloaded { song, path },
                 Err(message) => Job::DownloadFailed { id, message },
             };

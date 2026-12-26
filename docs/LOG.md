@@ -2,6 +2,26 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-26 下載音質
+
+- 下載音質可以和播放音質分開，預設與播放相同。選項是原有的五級，沒有增加更高的音質。
+- `modules/oko` 開始有自己的介面，放在播放設定的「音質」下方。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 列舉 | `DownloadQuality`：`Playback`、`Standard`、`Higher`、`Exhigh`、`Lossless`、`Hires` |
+| `State` 欄位 | `download_quality` |
+| 指令 | `set_download_quality` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/src/downloads.rs` | 儲存下載的選項 |
+| `modules/enji/core/src/net.rs` | 下載時使用選擇的音質 |
+| `modules/enji/ui/src/lib.rs` | 播放設定裡的插槽 `playback_quality` |
+| `modules/oko/ui/src/lib.rs` | 下載音質的設定 |
+
 ## 2026-12-26 Discord 狀態
 
 - 可以在 Discord 顯示正在聽的歌，預設關閉，使用自己的 Application ID。行為見 `okoPlayer.md`。

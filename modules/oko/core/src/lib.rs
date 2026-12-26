@@ -1,13 +1,13 @@
 //! The engine of okoPlayer's own additions. It asks NetEase for the songs
 //! similar to a few others, away from the engine; `wake` takes them in and
 //! hands them to the core, which plays a song of them by its place. It also
-//! changes how downloads are named and sorted, which the core reads from
-//! `enji_kit::downloads`.
+//! changes the quality of downloads and how they are named and sorted, which
+//! the core reads from `enji_kit::downloads`.
 
 use bern::CommandError;
 use enji_kit::{convert, downloads};
 use enji_protocol::enji::{self, Song, Source};
-use oko_protocol::oko::{self, DownloadFolders, DownloadNaming, State};
+use oko_protocol::oko::{self, DownloadFolders, DownloadNaming, DownloadQuality, State};
 use serde_json::Value;
 use std::{
     collections::HashSet,
@@ -48,6 +48,7 @@ impl Default for OkoEngine {
                 similar_failed: false,
                 download_naming: naming_of(choices.naming),
                 download_folders: folders_of(choices.folders),
+                download_quality: quality_of(choices.quality),
             },
             inbox: Arc::default(),
             load: 0,
@@ -73,6 +74,17 @@ fn folders_of(folders: downloads::Folders) -> DownloadFolders {
         downloads::Folders::Flat => DownloadFolders::Flat,
         downloads::Folders::Artist => DownloadFolders::Artist,
         downloads::Folders::ArtistAlbum => DownloadFolders::ArtistAlbum,
+    }
+}
+
+fn quality_of(quality: Option<downloads::Quality>) -> DownloadQuality {
+    match quality {
+        None => DownloadQuality::Playback,
+        Some(downloads::Quality::Standard) => DownloadQuality::Standard,
+        Some(downloads::Quality::Higher) => DownloadQuality::Higher,
+        Some(downloads::Quality::Exhigh) => DownloadQuality::Exhigh,
+        Some(downloads::Quality::Lossless) => DownloadQuality::Lossless,
+        Some(downloads::Quality::Hires) => DownloadQuality::Hires,
     }
 }
 
@@ -201,6 +213,20 @@ impl oko::Commands for OkoEngine {
         };
         downloads::choose(|choices| choices.folders = kept);
         self.state.download_folders = folders;
+        Ok(())
+    }
+
+    fn set_download_quality(&mut self, quality: DownloadQuality) -> Result<(), CommandError> {
+        let kept = match quality {
+            DownloadQuality::Playback => None,
+            DownloadQuality::Standard => Some(downloads::Quality::Standard),
+            DownloadQuality::Higher => Some(downloads::Quality::Higher),
+            DownloadQuality::Exhigh => Some(downloads::Quality::Exhigh),
+            DownloadQuality::Lossless => Some(downloads::Quality::Lossless),
+            DownloadQuality::Hires => Some(downloads::Quality::Hires),
+        };
+        downloads::choose(|choices| choices.quality = kept);
+        self.state.download_quality = quality;
         Ok(())
     }
 

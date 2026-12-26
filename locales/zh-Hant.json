@@ -425,5 +425,7 @@
   "Application ID 应为 17 至 20 位数字": "Application ID 應為 17 到 20 位數字",
   "在 Discord 开发者页面新建应用，把它的 Application ID 贴到这里。应用的名称会显示在状态中。": "在 Discord 開發者頁面建立應用程式，再把它的 Application ID 貼到這裡。應用程式的名稱會顯示在狀態裡。",
   "播放时，歌名、歌手、专辑、封面与进度会传给 Discord；暂停时清除。": "播放時，歌名、歌手、專輯、封面與進度會傳給 Discord；暫停時清除。",
-  "Discord 开发者页面": "Discord 開發者頁面"
+  "Discord 开发者页面": "Discord 開發者頁面",
+  "下载音质": "下載音質",
+  "与播放相同": "與播放相同"
 }

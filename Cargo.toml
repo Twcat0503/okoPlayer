@@ -21,6 +21,7 @@ members = [
     "modules/search/ui",
     "modules/oko/protocol",
     "modules/oko/core",
+    "modules/oko/ui",
     "modules/discord/protocol",
     "modules/discord/core",
     "modules/discord/ui",

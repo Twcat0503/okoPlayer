@@ -5193,6 +5193,7 @@ pub fn playback_settings(app: enji::Client, #[session] draft: MainDraft) -> impl
                             Spacer
                             Picker(id: quality, label: tr! { "zh-Hans" => "音质", "zh-Hant" => "音質", "en" => "Quality" }, label_hidden: true, selected: app.quality, style: menu) => app.set_quality(app.quality)
                         }
+                        Slot(id: playback_quality)
                         Column(padding_x: 16) { Divider }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {

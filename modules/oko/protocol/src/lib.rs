@@ -1,5 +1,6 @@
 //! The protocol of okoPlayer's own additions: songs similar to the ones
-//! just heard, and how downloads are named and sorted into folders.
+//! just heard, the quality of downloads and how they are named and sorted
+//! into folders.
 
 #[bern::protocol(namespace = "oko", version = 1)]
 pub mod oko {
@@ -28,6 +29,23 @@ pub mod oko {
         ArtistAlbum,
     }
 
+    /// The quality downloads are fetched in; above 320k only for members.
+    #[value]
+    pub enum DownloadQuality {
+        #[label(tr! { "zh-Hans" => "与播放相同", "zh-Hant" => "與播放相同", "en" => "Same as Playback" })]
+        Playback,
+        #[label(tr! { "zh-Hans" => "标准", "zh-Hant" => "標準", "en" => "Standard" })]
+        Standard,
+        #[label(tr! { "zh-Hans" => "较高", "zh-Hant" => "較高", "en" => "Higher" })]
+        Higher,
+        #[label(tr! { "zh-Hans" => "极高", "zh-Hant" => "極高", "en" => "Very High" })]
+        Exhigh,
+        #[label(tr! { "zh-Hans" => "无损", "zh-Hant" => "無損", "en" => "Lossless" })]
+        Lossless,
+        #[label(tr! { "zh-Hans" => "Hi-Res", "zh-Hant" => "Hi-Res", "en" => "Hi-Res" })]
+        Hires,
+    }
+
     #[state]
     pub struct State {
         /// Songs similar to the ones asked about.
@@ -38,6 +56,7 @@ pub mod oko {
         pub similar_failed: bool,
         pub download_naming: DownloadNaming,
         pub download_folders: DownloadFolders,
+        pub download_quality: DownloadQuality,
     }
 
     #[commands]
@@ -54,5 +73,7 @@ pub mod oko {
         /// An account signed in or out.
         #[on(enji::account_changed)]
         fn account_changed(&mut self, signed_in: bool) -> Result<(), CommandError>;
+        /// The quality songs downloaded from now on are fetched in.
+        fn set_download_quality(&mut self, quality: DownloadQuality) -> Result<(), CommandError>;
     }
 }

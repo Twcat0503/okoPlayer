@@ -2261,6 +2261,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "oko-ui"
+version = "0.7.5"
+dependencies = [
+ "bern",
+ "oko-protocol",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

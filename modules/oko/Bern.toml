@@ -1,5 +1,5 @@
 # What okoPlayer adds to the engine: songs similar to the ones just heard,
-# and how downloads are named and sorted into folders.
+# the quality of downloads and how they are named and sorted into folders.
 
 [module]
 id = "oko"
@@ -15,6 +15,13 @@ package = "oko-core"
 type = "oko_core::OkoEngine"
 path = "core"
 
+[module.ui]
+package = "oko-ui"
+sources = "ui/src"
+
 [languages]
 supported = ["zh-Hans", "zh-Hant", "en"]
 default = "zh-Hans"
+
+[contributes]
+playback_quality = ["download_quality_setting"]
