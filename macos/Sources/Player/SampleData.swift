@@ -1,0 +1,64 @@
+#if DEBUG
+import AppKit
+
+/// Invented content for looking at screens without an account, in debug builds only.
+/// Launch with `-okoSample` and optionally `-okoScreen home|playlist|now` and
+/// `-okoAppearance light|dark`, which only affects this process.
+/// The engine does not start, so every command does nothing.
+@MainActor
+enum OkoSample {
+    static let enabled = CommandLine.arguments.contains("-okoSample")
+
+    static var screen: String { argument("-okoScreen") ?? "home" }
+
+    static var appearance: App_Appearance {
+        switch argument("-okoAppearance") {
+        case "light": .light
+        case "dark": .dark
+        default: .system
+        }
+    }
+
+    private static func argument(_ name: String) -> String? {
+        guard let flag = CommandLine.arguments.firstIndex(of: name), flag + 1 < CommandLine.arguments.count else { return nil }
+        return CommandLine.arguments[flag + 1]
+    }
+
+    static func show(shell: App_ShellDraft, main: App_MainDraft) {
+        shell.showSample(page: .home)
+        main.showSample(now: screen == "now")
+        NSApplication.shared.activate()
+    }
+
+    /// Flat generated pictures, written to the temporary folder.
+    static let covers: [String] = {
+        let colors: [(NSColor, NSColor, String)] = [
+            (.init(srgbRed: 0.12, green: 0.31, blue: 0.37, alpha: 1), .systemYellow, "sun.max.fill"),
+            (.init(srgbRed: 0.19, green: 0.20, blue: 0.25, alpha: 1), .white, "moon.fill"),
+            (.init(srgbRed: 0.17, green: 0.16, blue: 0.30, alpha: 1), .systemRed, "bus.fill"),
+            (.init(srgbRed: 0.76, green: 0.27, blue: 0.21, alpha: 1), .white, "building.2.fill"),
+            (.init(srgbRed: 0.91, green: 0.76, blue: 0.42, alpha: 1), .init(srgbRed: 0.24, green: 0.42, blue: 0.31, alpha: 1), "mountain.2.fill"),
+            (.init(srgbRed: 0.86, green: 0.90, blue: 0.83, alpha: 1), .init(srgbRed: 0.24, green: 0.48, blue: 0.34, alpha: 1), "leaf.fill"),
+        ]
+        return colors.enumerated().map { index, color in
+            let size = NSSize(width: 512, height: 512)
+            let image = NSImage(size: size, flipped: false) { rect in
+                color.0.setFill()
+                rect.fill()
+                let configuration = NSImage.SymbolConfiguration(pointSize: 200, weight: .regular)
+                    .applying(.init(paletteColors: [color.1]))
+                if let symbol = NSImage(systemSymbolName: color.2, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
+                    symbol.draw(at: NSPoint(x: (rect.width - symbol.size.width) / 2, y: (rect.height - symbol.size.height) / 2),
+                                from: .zero, operation: .sourceOver, fraction: 1)
+                }
+                return true
+            }
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("oko-sample-\(index).png")
+            if let data = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: data) {
+                try? bitmap.representation(using: .png, properties: [:])?.write(to: file)
+            }
+            return file.absoluteString
+        }
+    }()
+}
+#endif

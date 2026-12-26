@@ -1,0 +1,32 @@
+// Build settings of the Mac app. Personal signing settings go in
+// Signing.local.xcconfig, which git ignores.
+PRODUCT_NAME = okoPlayer
+PRODUCT_BUNDLE_IDENTIFIER = io.github.twcat0503.okoplayer
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+SDKROOT = macosx
+MACOSX_DEPLOYMENT_TARGET = 27.0
+ARCHS = arm64
+SWIFT_VERSION = 6.0
+SWIFT_OBJC_BRIDGING_HEADER = Sources/Runtime/bern.h
+CLANG_ENABLE_MODULES = YES
+CLANG_ENABLE_OBJC_ARC = YES
+ENABLE_STRICT_OBJC_MSGSEND = YES
+ALWAYS_SEARCH_USER_PATHS = NO
+DEAD_CODE_STRIPPING = YES
+
+GENERATE_INFOPLIST_FILE = NO
+INFOPLIST_FILE = Resources/Info.plist
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+COMBINE_HIDPI_IMAGES = YES
+
+// The build phase that compiles the engine reads the whole repository.
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/../Frameworks
+OTHER_LDFLAGS = $(inherited) -Wl,-no_warn_duplicate_libraries $(BUILT_PRODUCTS_DIR)/libbern_app.a @$(BUILT_PRODUCTS_DIR)/bern_native_libs.resp -framework SwiftUI -framework AppKit -framework AVFoundation -framework AVKit
+
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+
+#include? "Signing.local.xcconfig"

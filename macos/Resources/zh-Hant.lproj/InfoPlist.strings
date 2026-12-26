@@ -1,0 +1,4 @@
+CFBundleName = "okoPlayer";
+CFBundleDisplayName = "okoPlayer";
+NSPhotoLibraryAddUsageDescription = "把图片存到你的相册。";
+NSLocalNetworkUsageDescription = "发现并连接本地网络中的设备。";

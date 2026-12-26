@@ -1,0 +1,4 @@
+CFBundleName = "okoPlayer";
+CFBundleDisplayName = "okoPlayer";
+NSPhotoLibraryAddUsageDescription = "Saves pictures to your photo library.";
+NSLocalNetworkUsageDescription = "Discovers and connects to devices on your local network.";

@@ -3,3 +3,7 @@ target/
 *.jks
 *.keystore
 /.cargo/config.toml
+
+# Mac app: personal signing settings and Xcode user state
+/macos/Config/Signing.local.xcconfig
+xcuserdata/

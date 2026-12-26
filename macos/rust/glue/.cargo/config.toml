@@ -1,0 +1,9 @@
+# The repository's root, relative to the folder that holds `.cargo`.
+[env.BERN_BUILD_ROOT]
+force = true
+relative = true
+value = "../../.."
+
+[env.BERN_EXCLUDE_MODULES]
+force = true
+value = ""

@@ -1,0 +1,70 @@
+# Ejected from Bern — edit freely.
+[dependencies.bern]
+git = "https://github.com/AimesSoft/Bern.git"
+rev = "3f9f9d88e10c498de07bb6128f051d50b921febb"
+
+[dependencies.bern-ffi]
+default-features = false
+git = "https://github.com/AimesSoft/Bern.git"
+rev = "3f9f9d88e10c498de07bb6128f051d50b921febb"
+
+[dependencies.bern-script]
+features = ["quickjs"]
+git = "https://github.com/AimesSoft/Bern.git"
+rev = "3f9f9d88e10c498de07bb6128f051d50b921febb"
+
+[dependencies.charts-core]
+path = "../../../modules/charts/core"
+
+[dependencies.charts-protocol]
+path = "../../../modules/charts/protocol"
+
+[dependencies.enji-core]
+path = "../../../modules/enji/core"
+
+[dependencies.enji-kit]
+path = "../../../modules/enji/kit"
+
+[dependencies.enji-protocol]
+path = "../../../modules/enji/protocol"
+
+[dependencies.enji-shell]
+path = "../../../shell/core"
+
+[dependencies.enji-shell-protocol]
+path = "../../../shell/protocol"
+
+[dependencies.recommend-core]
+path = "../../../modules/recommend/core"
+
+[dependencies.recommend-protocol]
+path = "../../../modules/recommend/protocol"
+
+[dependencies.search-core]
+path = "../../../modules/search/core"
+
+[dependencies.search-protocol]
+path = "../../../modules/search/protocol"
+
+[lib]
+crate-type = ["staticlib"]
+name = "bern_app"
+path = "src/lib.rs"
+
+[package]
+edition = "2024"
+name = "bern-glue-enji"
+publish = false
+version = "0.7.5"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "unwind"
+strip = true
+
+[workspace]
