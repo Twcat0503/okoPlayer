@@ -1,6 +1,6 @@
 //! What sets one app built on this engine apart from another: where it keeps
 //! its private data and which of Enji's online extras it has. Without
-//! [`install`] the engine is Enji.
+//! [`install`] the engine is Enji, or okoPlayer on Windows.
 
 use std::sync::OnceLock;
 
@@ -20,11 +20,21 @@ pub struct AppProfile {
 
 impl Default for AppProfile {
     fn default() -> Self {
-        ENJI
+        DEFAULT
     }
 }
 
-const ENJI: AppProfile = AppProfile {
+/// okoPlayer's own: Bern writes the Windows app's start-up code anew on every
+/// build, so there is no place in it to call [`install`].
+#[cfg(target_os = "windows")]
+const DEFAULT: AppProfile = AppProfile {
+    data_folder: "okoPlayer",
+    keychain_service: None,
+    update_check: false,
+    plugins: true,
+};
+#[cfg(not(target_os = "windows"))]
+const DEFAULT: AppProfile = AppProfile {
     data_folder: "Enji",
     keychain_service: None,
     update_check: true,
@@ -39,9 +49,9 @@ pub fn install(profile: AppProfile) -> Result<(), AppProfile> {
     PROFILE.set(profile)
 }
 
-/// The profile installed, or Enji's.
+/// The profile installed, or the default one.
 pub fn current() -> &'static AppProfile {
-    PROFILE.get().unwrap_or(&ENJI)
+    PROFILE.get().unwrap_or(&DEFAULT)
 }
 
 #[cfg(test)]
@@ -49,14 +59,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn profile_without_an_install_is_enji() {
-        let enji = AppProfile {
-            data_folder: "Enji",
+    fn profile_without_an_install_is_the_default() {
+        let windows = cfg!(target_os = "windows");
+        let expected = AppProfile {
+            data_folder: if windows { "okoPlayer" } else { "Enji" },
             keychain_service: None,
-            update_check: true,
+            update_check: !windows,
             plugins: true,
         };
-        assert_eq!(AppProfile::default(), enji);
-        assert_eq!(*current(), enji);
+        assert_eq!(AppProfile::default(), expected);
+        assert_eq!(*current(), expected);
     }
 }
