@@ -2,6 +2,27 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 歌詞雙語切換與背景播放
+
+- 正在播放頁的歌詞面板右上角新增「音」（假名注音）與「譯」（翻譯）快速切換按鈕，只在歌曲有對應資料時顯示；切換後若使用者沒有手動捲動，會自動將唱到的那一行捲回原本位置。
+- Windows 關閉視窗時預設改為「留在背景」（既有設定檔維持使用者原本的選擇）。
+- 系統匣（Windows）與選單列（macOS）的狀態項目會顯示目前播放的歌名與歌手。
+
+`enji` 協定新增，全部加在 `State` 最後（無新增指令）：
+
+| 種類 | 依序 |
+|---|---|
+| `State` 欄位 | `lyrics_translated`、`lyrics_ruby`、`now_title` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/protocol/src/lib.rs` | `State` 尾端新增 `lyrics_translated`、`lyrics_ruby`、`now_title` |
+| `modules/enji/core/src/net.rs` | 更新翻譯/假名旗標與狀態列歌名、切換後捲回唱到的行、Windows 預設留在背景 |
+| `modules/enji/core/src/state_sync.rs` | 同步三個新欄位 |
+| `modules/enji/ui/src/lib.rs` | 新增 `lyric_reading_buttons`（音/譯），歌詞 `ScrollView` 加上 `scroll_to`/`scroll_key` |
+| `shell/ui/src/lib.rs` | `Button.letter_on`/`Button.letter_off` 樣式與 `StatusItem` 的 `title` |
+| `locales/zh-Hant.json` | 補上六個繁體中文譯文 |
+
 ## 2026-12-27 圖示（Windows）
 
 - Enji 的紅色等化器圖示換成 okoPlayer 的櫻花：程式檔、視窗、工作列、系統匣，以及標題列、登入與設定頁裡的標誌。

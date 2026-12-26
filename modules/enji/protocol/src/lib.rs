@@ -1270,6 +1270,14 @@ pub mod enji {
         pub global_keys_changed: bool,
         pub shortcut_notice: Option<ShortcutNotice>,
         pub shortcut_notice_key: i64,
+
+        /// The song's lyrics bring a translation, or kana over their words.
+        pub lyrics_translated: bool,
+        pub lyrics_ruby: bool,
+        /// The song that is on and who sings it, for the status area; empty
+        /// without one.
+        #[content]
+        pub now_title: String,
     }
 
     #[commands]

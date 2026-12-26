@@ -143,6 +143,7 @@ pub enum Job {
     SetDefaultPlaylist(i64),
     PageChanged(bool),
     SetTranslation(bool),
+    RefitLyrics,
     SetLyricSize(LyricSize),
     StepLyricSize(bool),
     SetLyricAlign(LyricAlign),
@@ -576,11 +577,12 @@ fn state_from_settings(saved: &Value) -> State {
         has_medals: false,
         medal_count: 0,
         annual_report: saved["annual_report"].as_bool().unwrap_or(true),
-        // On a Mac closing a window has never quit an application.
+        // On a Mac closing a window has never quit an application, and on
+        // Windows a player is expected to play on by the clock.
         on_close: match pick("on_close").as_str() {
             "Background" => CloseAction::Background,
             "Quit" => CloseAction::Quit,
-            _ if cfg!(target_os = "macos") => CloseAction::Background,
+            _ if cfg!(any(target_os = "macos", target_os = "windows")) => CloseAction::Background,
             _ => CloseAction::Quit,
         },
         desktop: cfg!(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos"))),
@@ -750,6 +752,9 @@ fn state_from_settings(saved: &Value) -> State {
         global_keys_changed: false,
         shortcut_notice: None,
         shortcut_notice_key: 0,
+        lyrics_translated: false,
+        lyrics_ruby: false,
+        now_title: String::new(),
     };
     let mut state = state;
     state.keys_changed = state.keys != state.default_keys;
@@ -851,6 +856,29 @@ fn sync_mini_scalars(s: &mut State) {
     s.mini_lyric_size = 11.5 + ((primary - 10.0) / 62.0) * 4.0;
     s.mini_lyric_opacity = s.desktop_style.opacity.clamp(35.0, 100.0) / 100.0;
     sync_mini_lyric_text(s);
+    sync_now_title(s);
+}
+
+/// What the status area says is on, as `State::now_title`.
+fn sync_now_title(s: &mut State) {
+    let song = s.current.as_ref().filter(|song| !song.name.trim().is_empty());
+    let parts = song.map(|song| (song.name.trim(), song.artists.trim()));
+    let same = match parts {
+        None => s.now_title.is_empty(),
+        Some((name, "")) => s.now_title == name,
+        Some((name, artists)) => s
+            .now_title
+            .strip_prefix(name)
+            .and_then(|rest| rest.strip_prefix(" - "))
+            .is_some_and(|rest| rest == artists),
+    };
+    if !same {
+        s.now_title = match parts {
+            None => String::new(),
+            Some((name, "")) => name.to_owned(),
+            Some((name, artists)) => format!("{name} - {artists}"),
+        };
+    }
 }
 
 fn sync_mini_derived(s: &mut State) {
@@ -2391,10 +2419,14 @@ impl Worker {
                 save_settings(s);
             }),
             Job::SetFurigana(shown) => {
+                let browsing = self.shared.read(|s| s.browsing);
                 self.shared.update(|s| {
                     s.show_furigana = shown;
                     save_settings(s);
                 });
+                if !browsing {
+                    self.refit_lyrics_soon();
+                }
                 self.show_desktop_lyrics();
             }
             Job::SetWordLyrics(on) => {
@@ -2720,10 +2752,25 @@ impl Worker {
                 s.quality = quality;
                 save_settings(s);
             }),
-            Job::SetTranslation(shown) => self.shared.update(|s| {
-                s.show_translation = shown;
-                save_settings(s);
-            }),
+            Job::SetTranslation(shown) => {
+                let browsing = self.shared.read(|s| s.browsing);
+                self.shared.update(|s| {
+                    s.show_translation = shown;
+                    save_settings(s);
+                });
+                if !browsing {
+                    self.refit_lyrics_soon();
+                }
+            }
+            Job::RefitLyrics => {
+                if !self.scrolling {
+                    self.shared.update_lyrics_line(|s| {
+                        s.browsing = false;
+                        dress(&mut s.lyrics, s.line, false);
+                        to_sung_line(s);
+                    });
+                }
+            }
             Job::SetLyricSize(size) => self.shared.update(|s| {
                 s.lyric_metrics = lyric_metrics(&size);
                 s.lyric_size = size;
@@ -8288,6 +8335,17 @@ impl Worker {
         false
     }
 
+    fn refit_lyrics_soon(&self) {
+        let Ok(handle) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        let jobs = self.jobs.clone();
+        handle.spawn(async move {
+            tokio::time::sleep(Duration::from_millis(120)).await;
+            let _ = jobs.send(Job::RefitLyrics);
+        });
+    }
+
     /// Back from browsing: the lines blurred again and the lyrics at the
     /// sung line, or at `line` when one was chosen.
     fn settle(&mut self, line: Option<i64>) {
@@ -8569,6 +8627,8 @@ fn refusal(body: &Value, fallback: &str) -> String {
 /// The sung line, its translation and the next line with words, which a
 /// phone shows under the cover.
 fn sung(s: &mut State) {
+    s.lyrics_translated = s.lyrics.iter().any(|line| !line.translation.trim().is_empty());
+    s.lyrics_ruby = s.lyrics.iter().any(|line| !line.ruby.is_empty());
     let at = s.lyrics.iter().position(|line| line.key == s.line);
     let now = at.map(|i| &s.lyrics[i]).filter(|line| !line.text.trim().is_empty());
     let next = at.and_then(|i| s.lyrics[i + 1..].iter().find(|line| !line.text.trim().is_empty()));
@@ -8584,6 +8644,15 @@ fn sung(s: &mut State) {
     let before: Vec<LyricLine> = s.lyrics[..sung_at].iter().rev().filter(words).take(NEAR_SHOWN_BEFORE).cloned().collect();
     let after = s.lyrics[sung_at..].iter().filter(words).take(NEAR_SHOWN_AFTER).cloned();
     s.lyrics_near = before.into_iter().rev().chain(after).collect();
+}
+
+/// The lines have another height from now on: bring the sung one back to its
+/// place, unless the person scrolled away from it.
+fn to_sung_line(s: &mut State) {
+    if !s.browsing {
+        s.scroll_to = s.line;
+        s.scroll_tick += 1;
+    }
 }
 
 /// How NetEase streams a song, such as `FLAC · 900 kbps`, from the address
@@ -9022,6 +9091,60 @@ mod tests {
         assert!(state.lyric_now.is_empty());
         assert!(state.lyric_now_ruby.is_empty());
         assert!(state.lyric_now_path.is_empty());
+    }
+
+    #[test]
+    fn a_song_tells_whether_it_has_a_translation_and_kana() {
+        let mut line = crate::lyrics::Line {
+            time: 1.0,
+            text: "今日".into(),
+            translation: None,
+            ruby: Vec::new(),
+            words: Vec::new(),
+        };
+        let mut state = super::initial_state();
+        state.lyrics = super::shown_lines(std::slice::from_ref(&line));
+        super::sung(&mut state);
+        assert_eq!((state.lyrics_translated, state.lyrics_ruby), (false, false));
+        line.translation = Some("today".into());
+        state.lyrics = super::shown_lines(std::slice::from_ref(&line));
+        state.lyrics[0].ruby = r#"[[0,2,"きょう"]]"#.into();
+        super::sung(&mut state);
+        assert_eq!((state.lyrics_translated, state.lyrics_ruby), (true, true));
+        state.lyrics.clear();
+        super::sung(&mut state);
+        assert_eq!((state.lyrics_translated, state.lyrics_ruby), (false, false));
+    }
+
+    #[test]
+    fn the_status_area_names_the_song_that_is_on() {
+        let mut state = super::initial_state();
+        super::sync_now_title(&mut state);
+        assert_eq!(state.now_title, "");
+        let mut song = enji_kit::convert::songs(&json!([{ "id": 5, "name": "n", "dt": 61000, "ar": [{ "id": 2, "name": "a" }] }]), &Value::Null).remove(0);
+        state.current = Some(song.clone());
+        super::sync_now_title(&mut state);
+        assert_eq!(state.now_title, "n - a");
+        song.artists.clear();
+        state.current = Some(song);
+        super::sync_now_title(&mut state);
+        assert_eq!(state.now_title, "n");
+        state.current = None;
+        super::sync_now_title(&mut state);
+        assert_eq!(state.now_title, "");
+    }
+
+    #[test]
+    fn lines_of_another_height_bring_the_sung_one_back_unless_browsing() {
+        let mut state = super::initial_state();
+        (state.line, state.scroll_to) = (7, 3);
+        let tick = state.scroll_tick;
+        state.browsing = true;
+        super::to_sung_line(&mut state);
+        assert_eq!((state.scroll_to, state.scroll_tick), (3, tick));
+        state.browsing = false;
+        super::to_sung_line(&mut state);
+        assert_eq!((state.scroll_to, state.scroll_tick), (7, tick + 1));
     }
 
     use super::{grouped, listen_years, medals_of, profile_of, report_address, secure, top_songs};

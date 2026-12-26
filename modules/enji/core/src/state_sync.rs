@@ -437,6 +437,9 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         global_keys_changed,
         shortcut_notice,
         shortcut_notice_key,
+        lyrics_translated,
+        lyrics_ruby,
+        now_title,
     } = dst;
 
     // `#[stream]` fields live exclusively in `enji_kit::live` and are synced
@@ -774,6 +777,9 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         F::SHORTCUT_NOTICE_KEY,
         dirty,
     );
+    sync_copy(lyrics_translated, src.lyrics_translated, F::LYRICS_TRANSLATED, dirty);
+    sync_copy(lyrics_ruby, src.lyrics_ruby, F::LYRICS_RUBY, dirty);
+    sync_eq(now_title, &src.now_title, F::NOW_TITLE, dirty);
 
     if !check_vecs {
         return;
