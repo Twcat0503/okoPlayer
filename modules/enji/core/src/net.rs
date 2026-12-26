@@ -1547,9 +1547,10 @@ struct Worker {
     room_song_ended: Option<Instant>,
     /// A playlist to play once its songs arrive.
     play_opened: Option<i64>,
-    /// The songs the modules list: today's songs, what a search found in
-    /// NetEase and in the local music.
+    /// The songs the modules list: today's songs, songs similar to others,
+    /// what a search found in NetEase and in the local music.
     daily: Vec<Song>,
+    similar: Vec<Song>,
     results: Vec<Song>,
     local_results: Vec<Song>,
     /// Detail stacks for the base pages and any full-screen overlay above them.
@@ -2009,6 +2010,7 @@ pub async fn run(
         room_song_ended: None,
         play_opened: None,
         daily: Vec::new(),
+        similar: Vec::new(),
         results: Vec::new(),
         local_results: Vec::new(),
         details: DetailStacks::default(),
@@ -4231,6 +4233,7 @@ impl Worker {
             Job::EnsurePlaylists => self.ensure_playlists(),
             Job::SetSongs(source, songs) => match source {
                 Source::Daily => self.daily = songs,
+                Source::Similar => self.similar = songs,
                 Source::Search => self.results = songs,
                 Source::LocalResults => self.local_results = songs,
                 // The core's own lists are its own.
@@ -4781,6 +4784,7 @@ impl Worker {
                 Source::Top => &s.top_songs,
                 Source::Artist => &s.artist_songs,
                 Source::UserTop => &s.user_top_songs,
+                Source::Similar => &self.similar,
             };
             select(&mut songs.iter())
         })
@@ -5694,6 +5698,7 @@ impl Worker {
         enji_kit::dress_all(&mut self.top_all);
         enji_kit::dress_all(&mut self.top_week);
         enji_kit::dress_all(&mut self.daily);
+        enji_kit::dress_all(&mut self.similar);
         enji_kit::dress_all(&mut self.results);
         if let Some((before, _)) = &mut self.before_heart {
             enji_kit::dress_all(before);
@@ -10603,6 +10608,7 @@ mod seek_sync_tests {
             room_song_ended: None,
             play_opened: None,
             daily: Vec::new(),
+            similar: Vec::new(),
             results: Vec::new(),
             local_results: Vec::new(),
             details: DetailStacks::default(),

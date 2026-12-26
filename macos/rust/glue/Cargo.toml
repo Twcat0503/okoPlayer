@@ -34,6 +34,12 @@ path = "../../../shell/core"
 [dependencies.enji-shell-protocol]
 path = "../../../shell/protocol"
 
+[dependencies.oko-core]
+path = "../../../modules/oko/core"
+
+[dependencies.oko-protocol]
+path = "../../../modules/oko/protocol"
+
 [dependencies.recommend-core]
 path = "../../../modules/recommend/core"
 

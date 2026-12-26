@@ -1255,6 +1255,7 @@
 "Source.Top" = "Most Played";
 "Source.Artist" = "Artist's Top Songs";
 "Source.UserTop" = "User's Most Played";
+"Source.Similar" = "Similar Songs";
 "Login.Out" = "Signed out";
 "Login.Loading" = "Getting the code";
 "Login.Waiting" = "Waiting for the scan";
@@ -1295,6 +1296,12 @@
 "SearchKind.Artists" = "Artists";
 "SearchKind.Playlists" = "Playlists";
 "SearchKind.Users" = "Users";
+"DownloadNaming.ArtistTitle" = "Artist - Title";
+"DownloadNaming.TitleArtist" = "Title - Artist";
+"DownloadNaming.Title" = "Title";
+"DownloadFolders.Flat" = "No Folders";
+"DownloadFolders.Artist" = "By Artist";
+"DownloadFolders.ArtistAlbum" = "By Artist and Album";
 "Accent.Enji" = "Enji";
 "Page.Home" = "For You";
 "Page.Library" = "My Playlists";

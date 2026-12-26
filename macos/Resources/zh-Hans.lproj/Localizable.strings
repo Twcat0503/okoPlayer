@@ -1255,6 +1255,7 @@
 "Source.Top" = "最常听";
 "Source.Artist" = "歌手的热门歌曲";
 "Source.UserTop" = "用户听歌排行";
+"Source.Similar" = "相似歌曲";
 "Login.Out" = "未登录";
 "Login.Loading" = "正在获取二维码";
 "Login.Waiting" = "等待扫码";
@@ -1295,6 +1296,12 @@
 "SearchKind.Artists" = "歌手";
 "SearchKind.Playlists" = "歌单";
 "SearchKind.Users" = "用户";
+"DownloadNaming.ArtistTitle" = "歌手 - 歌名";
+"DownloadNaming.TitleArtist" = "歌名 - 歌手";
+"DownloadNaming.Title" = "歌名";
+"DownloadFolders.Flat" = "不分文件夹";
+"DownloadFolders.Artist" = "按歌手";
+"DownloadFolders.ArtistAlbum" = "按歌手和专辑";
 "Accent.Enji" = "臙脂";
 "Page.Home" = "推荐";
 "Page.Library" = "我的歌单";

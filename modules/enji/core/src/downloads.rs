@@ -7,6 +7,7 @@
 //! library knows it without searching.
 
 use crate::{local, lyrics, store};
+use enji_kit::downloads::{Folders, Naming};
 use enji_protocol::enji::Song;
 use lofty::{
     config::WriteOptions,
@@ -142,8 +143,8 @@ fn remove_file_safely(path: &Path) -> io::Result<()> {
 }
 
 /// Delete a downloaded audio file managed by Enji, its sibling `.lrc` file (if
-/// present), and its entry in `downloads.json`. Refuses any URL outside Enji's
-/// downloads folder.
+/// present), its entry in `downloads.json`, and the artist and album folders
+/// it leaves empty. Refuses any URL outside Enji's downloads folder.
 pub fn remove_download(index: &mut Index, url: &str) -> Result<(), String> {
     if !holds(url) {
         return Err("只能删除 Enji 下载的本地文件".into());
@@ -155,28 +156,86 @@ pub fn remove_download(index: &mut Index, url: &str) -> Result<(), String> {
     if path.components().any(|c| matches!(c, Component::ParentDir)) || !path.starts_with(&root) {
         return Err("只能删除 Enji 下载目录中的文件".into());
     }
-    remove_file_safely(&path).map_err(|e| format!("删除本地文件失败：{e}"))?;
-    let lrc_path = path.with_extension("lrc");
-    if lrc_path != path {
-        let _ = remove_file_safely(&lrc_path);
-    }
+    remove_files(&root, &path).map_err(|e| format!("删除本地文件失败：{e}"))?;
     index.remove(url);
     Ok(())
 }
 
-/// A file name for `song`: `Singers - Name`, without the characters file
-/// systems refuse, not too long.
-fn file_stem(song: &Song) -> String {
+/// Delete the music at `path`, the `.lrc` beside it, and the folders under
+/// `root` this empties.
+fn remove_files(root: &Path, path: &Path) -> io::Result<()> {
+    remove_file_safely(path)?;
+    let lrc_path = path.with_extension("lrc");
+    if lrc_path != path {
+        let _ = remove_file_safely(&lrc_path);
+    }
+    if let Some(folder) = path.parent() {
+        remove_empty_folders(root, folder);
+    }
+    Ok(())
+}
+
+/// Remove `folder` and then those above it while they are empty and below
+/// `root`; `root` itself stays.
+fn remove_empty_folders(root: &Path, mut folder: &Path) {
+    // `remove_dir` refuses a folder that has something in it.
+    while folder != root && folder.starts_with(root) && fs::remove_dir(folder).is_ok() {
+        let Some(above) = folder.parent() else { break };
+        folder = above;
+    }
+}
+
+/// The longest a file or folder name made here is: in characters, and in
+/// bytes, which leaves room for a number and an extension within the 255
+/// file systems allow.
+const NAME_CHARS: usize = 120;
+const NAME_BYTES: usize = 200;
+
+/// `name` as a single file or folder name: without the characters file
+/// systems refuse, dots and spaces at either end, or too great a length.
+/// Empty when nothing is left.
+fn clean_name(name: &str) -> String {
+    let edge = |c: char| c == '.' || c.is_whitespace();
+    let mut clean = String::new();
+    let replaced = name
+        .chars()
+        .map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control() { '_' } else { c });
+    for c in replaced.skip_while(|&c| edge(c)).take(NAME_CHARS) {
+        if clean.len() + c.len_utf8() > NAME_BYTES {
+            break;
+        }
+        clean.push(c);
+    }
+    clean.trim_end_matches(edge).to_string()
+}
+
+/// A file name for `song`, as `naming` puts its singers and name.
+fn file_stem(song: &Song, naming: Naming) -> String {
     // Singers NetEase lists as `A / B` read `A, B` in a name.
     let artists = song.artists.replace(" / ", ", ");
-    let name = if artists.is_empty() { song.name.clone() } else { format!("{artists} - {}", song.name) };
-    let clean: String = name
-        .chars()
-        .map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control() { '_' } else { c })
-        .collect();
-    let clean = clean.trim().trim_matches('.').to_string();
-    let clean: String = clean.chars().take(120).collect();
+    let name = match naming {
+        _ if artists.is_empty() => song.name.clone(),
+        Naming::ArtistTitle => format!("{artists} - {}", song.name),
+        Naming::TitleArtist => format!("{} - {artists}", song.name),
+        Naming::Title => song.name.clone(),
+    };
+    let clean = clean_name(&name);
     if clean.is_empty() { song.id.to_string() } else { clean }
+}
+
+/// The folder under `root` that `song` is downloaded into, by its first
+/// singer and its album as `folders` sorts them.
+fn folder_for(root: &Path, song: &Song, folders: Folders) -> PathBuf {
+    let named = |name: &str, unknown: &str| {
+        let clean = clean_name(name);
+        if clean.is_empty() { unknown.to_string() } else { clean }
+    };
+    let artist = || named(song.artists.split(" / ").next().unwrap_or(""), "未知歌手");
+    match folders {
+        Folders::Flat => root.to_path_buf(),
+        Folders::Artist => root.join(artist()),
+        Folders::ArtistAlbum => root.join(artist()).join(named(&song.album, "未知專輯")),
+    }
 }
 
 /// `stem.extension` in `folder`, or `stem (2).extension` and so on when a
@@ -266,9 +325,10 @@ pub async fn fetch(
         false => None,
     };
 
-    let folder = dir();
-    fs::create_dir_all(&folder).map_err(|e| format!("建不了下载文件夹 {}：{e}", folder.display()))?;
-    let stem = file_stem(song);
+    let choices = enji_kit::downloads::choices();
+    let root = dir();
+    let folder = folder_for(&root, song, choices.folders);
+    let stem = file_stem(song, choices.naming);
     let partial = folder.join(format!(".{stem}.{extension}.part"));
     let mut response = http
         .get(url)
@@ -278,13 +338,19 @@ pub async fn fetch(
         .map_err(|e| format!("下载《{}》失败：{e}", song.name))?;
     // NetEase says the size too, for a response that does not.
     let length = response.content_length().filter(|&n| n > 0).or(data["size"].as_u64()).unwrap_or(0);
+    // Made only now: deleting another download removes a folder left empty.
+    fs::create_dir_all(&folder).map_err(|e| format!("建不了下载文件夹 {}：{e}", folder.display()))?;
     let mut file = fs::File::create(&partial).map_err(|e| format!("写不了 {}：{e}", partial.display()))?;
+    let discard = || {
+        let _ = fs::remove_file(&partial);
+        remove_empty_folders(&root, &folder);
+    };
     let mut written = 0u64;
     loop {
         match response.chunk().await {
             Ok(Some(chunk)) => {
                 if let Err(e) = file.write_all(&chunk) {
-                    let _ = fs::remove_file(&partial);
+                    discard();
                     return Err(format!("写不了 {}：{e}", partial.display()));
                 }
                 written += chunk.len() as u64;
@@ -294,14 +360,14 @@ pub async fn fetch(
             }
             Ok(None) => break,
             Err(e) => {
-                let _ = fs::remove_file(&partial);
+                discard();
                 return Err(format!("下载《{}》时中断：{e}", song.name));
             }
         }
     }
     drop(file);
     if length > 0 && written < length {
-        let _ = fs::remove_file(&partial);
+        discard();
         return Err(format!("下载《{}》时中断", song.name));
     }
     let path = free_path(&folder, &stem, &extension);
@@ -331,11 +397,86 @@ mod tests {
 
     #[test]
     fn file_names_drop_what_file_systems_refuse() {
-        let song = |name: &str, artists: &str| {
-            crate::convert::song(&json!({ "id": 7, "name": name, "ar": [{ "name": artists }] }), 0, None)
-        };
-        assert_eq!(file_stem(&song("A/B: C?", "X")), "X - A_B_ C_");
-        assert_eq!(file_stem(&song("", "")), "7");
+        assert_eq!(file_stem(&song("A/B: C?", &["X"], ""), Naming::ArtistTitle), "X - A_B_ C_");
+        assert_eq!(file_stem(&song("", &[""], ""), Naming::ArtistTitle), "7");
+    }
+
+    fn song(name: &str, artists: &[&str], album: &str) -> Song {
+        let artists: Vec<Value> = artists.iter().map(|name| json!({ "name": name })).collect();
+        enji_kit::convert::song(&json!({ "id": 7, "name": name, "ar": artists, "al": { "name": album } }), 0, None)
+    }
+
+    #[test]
+    fn every_naming_puts_the_singers_and_name_its_way() {
+        let both = song("歌", &["甲", "乙"], "");
+        assert_eq!(file_stem(&both, Naming::ArtistTitle), "甲, 乙 - 歌");
+        assert_eq!(file_stem(&both, Naming::TitleArtist), "歌 - 甲, 乙");
+        assert_eq!(file_stem(&both, Naming::Title), "歌");
+        let alone = song("歌", &[], "");
+        for naming in [Naming::ArtistTitle, Naming::TitleArtist, Naming::Title] {
+            assert_eq!(file_stem(&alone, naming), "歌");
+        }
+    }
+
+    #[test]
+    fn every_folder_choice_sorts_by_the_first_singer_and_the_album() {
+        let root = Path::new("/music");
+        let both = song("歌", &["甲", "乙"], "專");
+        assert_eq!(folder_for(root, &both, Folders::Flat), root);
+        assert_eq!(folder_for(root, &both, Folders::Artist), root.join("甲"));
+        assert_eq!(folder_for(root, &both, Folders::ArtistAlbum), root.join("甲").join("專"));
+        let nameless = song("歌", &[], "");
+        assert_eq!(folder_for(root, &nameless, Folders::ArtistAlbum), root.join("未知歌手").join("未知專輯"));
+    }
+
+    #[test]
+    fn hostile_names_stay_one_folder_each_inside_downloads() {
+        let root = Path::new("/music");
+        let long_ascii = "a".repeat(300);
+        let long_wide = "長".repeat(300);
+        for name in ["../x", "..", "/", "\\", ".", "", "   ", " . .x. . ", "a/../../b", "\0", &long_ascii, &long_wide] {
+            let hostile = song(name, &[name], name);
+            let folder = folder_for(root, &hostile, Folders::ArtistAlbum);
+            let inside: Vec<_> = folder.strip_prefix(root).unwrap().components().collect();
+            assert_eq!(inside.len(), 2, "{name:?}");
+            let stem = file_stem(&hostile, Naming::Title);
+            for part in inside.iter().map(|part| part.as_os_str().to_str().unwrap()).chain([stem.as_str()]) {
+                assert!(matches!(Path::new(part).components().next(), Some(Component::Normal(_))), "{name:?}");
+                assert!(!part.contains(['/', '\\', '\0']), "{name:?}");
+                assert!(!part.starts_with(['.', ' ']) && !part.ends_with(['.', ' ']), "{name:?}");
+                assert!(part.chars().count() <= NAME_CHARS && part.len() <= NAME_BYTES, "{name:?}");
+            }
+        }
+        assert_eq!(folder_for(root, &song("歌", &["."], ".."), Folders::ArtistAlbum), root.join("未知歌手").join("未知專輯"));
+    }
+
+    #[test]
+    fn removing_a_download_takes_the_folders_it_empties() {
+        let root = std::env::temp_dir().join(format!("enji-downloads-test-{}", std::process::id()));
+        let album = root.join("甲").join("專");
+        let other = root.join("甲").join("別");
+        fs::create_dir_all(&album).unwrap();
+        fs::create_dir_all(&other).unwrap();
+        for file in [album.join("歌.mp3"), album.join("歌.lrc"), other.join("歌.mp3")] {
+            fs::write(file, b"x").unwrap();
+        }
+        remove_files(&root, &album.join("歌.mp3")).unwrap();
+        assert!(!album.exists());
+        assert!(other.join("歌.mp3").exists());
+        remove_files(&root, &other.join("歌.mp3")).unwrap();
+        assert!(!root.join("甲").exists());
+        assert!(root.exists());
+        // A file right in the folder leaves it, though empty.
+        fs::write(root.join("歌.mp3"), b"x").unwrap();
+        remove_files(&root, &root.join("歌.mp3")).unwrap();
+        assert!(root.exists());
+        fs::remove_dir(&root).unwrap();
+    }
+
+    #[test]
+    fn files_in_subfolders_are_downloads_too() {
+        assert!(holds(&local::file_url(&dir().join("甲").join("專").join("歌.mp3"))));
+        assert!(!holds(&local::file_url(&std::env::temp_dir().join("甲").join("歌.mp3"))));
     }
 
     #[test]

@@ -1255,6 +1255,7 @@
 "Source.Top" = "最常聽";
 "Source.Artist" = "歌手的熱門歌曲";
 "Source.UserTop" = "使用者聽歌排行";
+"Source.Similar" = "相似歌曲";
 "Login.Out" = "未登入";
 "Login.Loading" = "正在獲取QR code";
 "Login.Waiting" = "等待掃描 QR code";
@@ -1295,6 +1296,12 @@
 "SearchKind.Artists" = "歌手";
 "SearchKind.Playlists" = "歌單";
 "SearchKind.Users" = "使用者";
+"DownloadNaming.ArtistTitle" = "歌手 - 歌名";
+"DownloadNaming.TitleArtist" = "歌名 - 歌手";
+"DownloadNaming.Title" = "歌名";
+"DownloadFolders.Flat" = "不分資料夾";
+"DownloadFolders.Artist" = "依歌手";
+"DownloadFolders.ArtistAlbum" = "依歌手和專輯";
 "Accent.Enji" = "臙脂";
 "Page.Home" = "推薦";
 "Page.Library" = "我的歌單";

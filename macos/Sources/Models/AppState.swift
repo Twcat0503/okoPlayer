@@ -518,6 +518,13 @@ final class BernEngine {
     private(set) var module_search_loading: Bool = false
     /// The selected NetEase category could not be loaded and can be retried.
     private(set) var module_search_searchFailed: Bool = false
+    /// Songs similar to the ones asked about.
+    private(set) var module_oko_similar: [App_Song] = []
+    private(set) var module_oko_similarLoading: Bool = false
+    /// Nothing could be asked for; the list is the one from before.
+    private(set) var module_oko_similarFailed: Bool = false
+    private(set) var module_oko_downloadNaming: App_DownloadNaming = App_DownloadNaming.artistTitle
+    private(set) var module_oko_downloadFolders: App_DownloadFolders = App_DownloadFolders.flat
     /// Whether the `recommend` module runs.
     private(set) var module_modules_recommend: Bool = false
     /// Whether the `charts` module runs.
@@ -855,9 +862,14 @@ final class BernEngine {
             case 325: module_search_hasHot = try Bool(bern: &reader)
             case 326: module_search_loading = try Bool(bern: &reader)
             case 327: module_search_searchFailed = try Bool(bern: &reader)
-            case 328: module_modules_recommend = try Bool(bern: &reader)
-            case 329: module_modules_charts = try Bool(bern: &reader)
-            case 330: module_modules_search = try Bool(bern: &reader)
+            case 328: module_oko_similar = try reader.keyedList(module_oko_similar) { try App_Song(bern: &$0) }
+            case 329: module_oko_similarLoading = try Bool(bern: &reader)
+            case 330: module_oko_similarFailed = try Bool(bern: &reader)
+            case 331: module_oko_downloadNaming = try App_DownloadNaming(bern: &reader)
+            case 332: module_oko_downloadFolders = try App_DownloadFolders(bern: &reader)
+            case 333: module_modules_recommend = try Bool(bern: &reader)
+            case 334: module_modules_charts = try Bool(bern: &reader)
+            case 335: module_modules_search = try Bool(bern: &reader)
             default: throw BernDecodeError(message: "unknown state field \(field)")
         }
     }
@@ -2113,9 +2125,44 @@ final class BernEngine {
         BernHost.shared.dispatch(205, window: window?.id, encode: { _ in }, completion: completion)
     }
 
+    /// Load songs similar to `seeds`, the ids of NetEase songs.
+    func okoLoadSimilar(_ seeds: [Int64], from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(206, window: window?.id, encode: { writer in
+            seeds.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    /// What files downloaded from now on are called.
+    func okoSetDownloadNaming(_ naming: App_DownloadNaming, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(207, window: window?.id, encode: { writer in
+            naming.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    /// The folders files downloaded from now on are sorted into.
+    func okoSetDownloadFolders(_ folders: App_DownloadFolders, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(208, window: window?.id, encode: { writer in
+            folders.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    /// NetEase was switched on or off.
+    func okoNeteaseChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(209, window: window?.id, encode: { writer in
+            on.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    /// An account signed in or out.
+    func okoAccountChanged(_ signedIn: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(210, window: window?.id, encode: { writer in
+            signedIn.encode(bern: &writer)
+        }, completion: completion)
+    }
+
     /// Switch an optional module on or off. Switching one on switches on the modules it depends on; switching one off switches off the modules depending on it. Returns the ids of every module switched.
     func modulesSetEnabled(_ id: String, _ enabled: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(206, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(211, window: window?.id, encode: { writer in
             id.encode(bern: &writer)
             enabled.encode(bern: &writer)
         }, completion: completion)
@@ -2554,6 +2601,13 @@ extension BernEngine {
         module_charts_available = true
         module_recommend_daily = songs
         module_recommend_hasDaily = true
+        module_oko_similar = songs.dropFirst().enumerated().map { index, song in
+            var similar = song
+            similar.index = Int64(index)
+            similar.rank = Int64(index + 1)
+            similar.place = Int64(index)
+            return similar
+        }
         module_recommend_picks = [list(100, "適合專心的電子樂", 1, owned: false)] + (0..<6).map { list(Int64(101 + $0), titles[$0 + 2], $0 + 2, owned: false) }
         module_enji_likedList = list(1, "我喜歡的音樂", 0, owned: true, liked: true)
         module_enji_created = [list(2, "通勤路上", 2, owned: true), list(3, "深夜寫程式", 1, owned: true), list(4, "週末跑步", 4, owned: true)]

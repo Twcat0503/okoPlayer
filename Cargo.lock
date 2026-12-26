@@ -2283,6 +2283,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "oko-core"
+version = "0.7.5"
+dependencies = [
+ "bern",
+ "enji-kit",
+ "enji-protocol",
+ "ncm-api-rs",
+ "oko-protocol",
+ "serde_json",
+]
+
+[[package]]
+name = "oko-protocol"
+version = "0.7.5"
+dependencies = [
+ "bern",
+ "enji-protocol",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,0 +1,20 @@
+# What okoPlayer adds to the engine: songs similar to the ones just heard,
+# and how downloads are named and sorted into folders.
+
+[module]
+id = "oko"
+name = { "zh-Hans" = "okoPlayer", "en" = "okoPlayer" }
+depends = ["enji"]
+
+[module.protocol]
+package = "oko-protocol"
+source = "protocol/src/lib.rs"
+
+[module.engine]
+package = "oko-core"
+type = "oko_core::OkoEngine"
+path = "core"
+
+[languages]
+supported = ["zh-Hans", "en"]
+default = "zh-Hans"

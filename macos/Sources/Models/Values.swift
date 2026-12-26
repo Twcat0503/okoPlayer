@@ -866,6 +866,7 @@ enum App_Source: Hashable, Sendable, BernCodable, CaseIterable {
     case top
     case artist
     case userTop
+    case similar
 
     init(bern reader: inout BernReader) throws {
         switch try reader.u32() {
@@ -879,6 +880,7 @@ enum App_Source: Hashable, Sendable, BernCodable, CaseIterable {
             case 7: self = .top
             case 8: self = .artist
             case 9: self = .userTop
+            case 10: self = .similar
             default: throw BernDecodeError(message: "invalid Source")
         }
     }
@@ -895,6 +897,7 @@ enum App_Source: Hashable, Sendable, BernCodable, CaseIterable {
             case .top: writer.u32(7)
             case .artist: writer.u32(8)
             case .userTop: writer.u32(9)
+            case .similar: writer.u32(10)
         }
     }
 
@@ -911,6 +914,7 @@ enum App_Source: Hashable, Sendable, BernCodable, CaseIterable {
             case .top: "Top"
             case .artist: "Artist"
             case .userTop: "UserTop"
+            case .similar: "Similar"
         }
     }
 
@@ -926,6 +930,7 @@ enum App_Source: Hashable, Sendable, BernCodable, CaseIterable {
             case "Top": self = .top
             case "Artist": self = .artist
             case "UserTop": self = .userTop
+            case "Similar": self = .similar
             default: return nil
         }
     }
@@ -944,6 +949,7 @@ extension App_Source: BernLabeled {
             case .top: BernText.string("Source.Top")
             case .artist: BernText.string("Source.Artist")
             case .userTop: BernText.string("Source.UserTop")
+            case .similar: BernText.string("Source.Similar")
         }
     }
 }
@@ -1391,6 +1397,108 @@ extension App_SearchKind: BernLabeled {
             case .artists: BernText.string("SearchKind.Artists")
             case .playlists: BernText.string("SearchKind.Playlists")
             case .users: BernText.string("SearchKind.Users")
+        }
+    }
+}
+
+enum App_DownloadNaming: Hashable, Sendable, BernCodable, CaseIterable {
+    case artistTitle
+    case titleArtist
+    case title
+
+    init(bern reader: inout BernReader) throws {
+        switch try reader.u32() {
+            case 0: self = .artistTitle
+            case 1: self = .titleArtist
+            case 2: self = .title
+            default: throw BernDecodeError(message: "invalid DownloadNaming")
+        }
+    }
+
+    func encode(bern writer: inout BernWriter) {
+        switch self {
+            case .artistTitle: writer.u32(0)
+            case .titleArtist: writer.u32(1)
+            case .title: writer.u32(2)
+        }
+    }
+
+    /// The declared variant name, used by external entries.
+    var bernName: String {
+        switch self {
+            case .artistTitle: "ArtistTitle"
+            case .titleArtist: "TitleArtist"
+            case .title: "Title"
+        }
+    }
+
+    init?(bernName: String) {
+        switch bernName {
+            case "ArtistTitle": self = .artistTitle
+            case "TitleArtist": self = .titleArtist
+            case "Title": self = .title
+            default: return nil
+        }
+    }
+}
+
+extension App_DownloadNaming: BernLabeled {
+    var bernLabel: String {
+        switch self {
+            case .artistTitle: BernText.string("DownloadNaming.ArtistTitle")
+            case .titleArtist: BernText.string("DownloadNaming.TitleArtist")
+            case .title: BernText.string("DownloadNaming.Title")
+        }
+    }
+}
+
+enum App_DownloadFolders: Hashable, Sendable, BernCodable, CaseIterable {
+    case flat
+    case artist
+    case artistAlbum
+
+    init(bern reader: inout BernReader) throws {
+        switch try reader.u32() {
+            case 0: self = .flat
+            case 1: self = .artist
+            case 2: self = .artistAlbum
+            default: throw BernDecodeError(message: "invalid DownloadFolders")
+        }
+    }
+
+    func encode(bern writer: inout BernWriter) {
+        switch self {
+            case .flat: writer.u32(0)
+            case .artist: writer.u32(1)
+            case .artistAlbum: writer.u32(2)
+        }
+    }
+
+    /// The declared variant name, used by external entries.
+    var bernName: String {
+        switch self {
+            case .flat: "Flat"
+            case .artist: "Artist"
+            case .artistAlbum: "ArtistAlbum"
+        }
+    }
+
+    init?(bernName: String) {
+        switch bernName {
+            case "Flat": self = .flat
+            case "Artist": self = .artist
+            case "ArtistAlbum": self = .artistAlbum
+            default: return nil
+        }
+    }
+}
+
+extension App_DownloadFolders: BernLabeled {
+    var bernLabel: String {
+        switch self {
+            case .flat: BernText.string("DownloadFolders.Flat")
+            case .artist: BernText.string("DownloadFolders.Artist")
+            case .artistAlbum: BernText.string("DownloadFolders.ArtistAlbum")
         }
     }
 }

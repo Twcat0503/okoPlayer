@@ -351,6 +351,8 @@ dependencies = [
  "enji-protocol",
  "enji-shell",
  "enji-shell-protocol",
+ "oko-core",
+ "oko-protocol",
  "recommend-core",
  "recommend-protocol",
  "search-core",
@@ -2336,6 +2338,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "166611b491f939446e64c6be930843a31eb8e6798204ec3e9f57e084c18e7446"
 dependencies = [
  "byteorder",
+]
+
+[[package]]
+name = "oko-core"
+version = "0.7.5"
+dependencies = [
+ "bern",
+ "enji-kit",
+ "enji-protocol",
+ "ncm-api-rs",
+ "oko-protocol",
+ "serde_json",
+]
+
+[[package]]
+name = "oko-protocol"
+version = "0.7.5"
+dependencies = [
+ "bern",
+ "enji-protocol",
 ]
 
 [[package]]
