@@ -22,6 +22,9 @@ pub struct Release {
 /// and falls back to following the `/releases/latest` redirect when rate-limited
 /// or unreachable.
 pub async fn fetch_latest(http: &reqwest::Client, current_version: &str) -> Result<Release, String> {
+    if !enji_kit::profile::current().update_check {
+        return Err("此版本不检查更新".to_string());
+    }
     let user_agent = format!("Enji/{current_version}");
     if let Some(release) = fetch_via_api(http, &user_agent).await {
         return Ok(release);

@@ -1,23 +1,13 @@
 //! What Enji keeps on this computer: the account's cookie, readable only by
 //! the user, and the QR code shown while signing in.
 
+use enji_kit::credentials;
 use std::{fs, path::PathBuf};
 
 pub use enji_kit::store::{cookie, dir};
 
-fn cookie_path() -> PathBuf {
-    dir().join("cookie.txt")
-}
-
 pub fn save_cookie(cookie: &str) -> std::io::Result<()> {
-    fs::create_dir_all(dir())?;
-    fs::write(cookie_path(), cookie)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(cookie_path(), fs::Permissions::from_mode(0o600))?;
-    }
-    Ok(())
+    credentials::write(credentials::COOKIE, cookie)
 }
 
 /// The settings saved last, if any.
@@ -59,8 +49,8 @@ pub fn phone_music_dir() -> Option<PathBuf> {
     }
 }
 
-pub fn forget_cookie() {
-    let _ = fs::remove_file(cookie_path());
+pub fn forget_cookie() -> std::io::Result<()> {
+    credentials::remove(credentials::COOKIE)
 }
 
 /// `text` as a QR code in a PNG, eight pixels a module with a quiet zone of

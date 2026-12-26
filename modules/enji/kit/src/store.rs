@@ -27,7 +27,7 @@ pub fn dir() -> PathBuf {
     }
     #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos")))]
     {
-        dirs::data_dir().unwrap_or_else(std::env::temp_dir).join("Enji")
+        dirs::data_dir().unwrap_or_else(std::env::temp_dir).join(crate::profile::current().data_folder)
     }
 }
 
@@ -170,12 +170,13 @@ impl AsyncWriter {
     }
 }
 
+/// The cookie's file, where one is kept: see `credentials::kept_in_files`.
 pub fn cookie_path() -> PathBuf {
     dir().join("cookie.txt")
 }
 
 pub fn cookie() -> Option<String> {
-    let text = fs::read_to_string(cookie_path()).ok()?;
+    let text = crate::credentials::read(crate::credentials::COOKIE).ok()??;
     let text = text.trim();
     text.contains("MUSIC_U=").then(|| text.to_string())
 }

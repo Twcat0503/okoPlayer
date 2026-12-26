@@ -10,6 +10,9 @@ static INSTALL: Mutex<()> = Mutex::new(());
 
 /// Only the folder bearing this exact id may run under its permissions/settings namespace.
 pub fn installed() -> Vec<(Pack, PathBuf)> {
+    if !enji_kit::profile::current().plugins {
+        return Vec::new();
+    }
     let _lock = INSTALL.lock().unwrap_or_else(|e| e.into_inner());
     let mut found: Vec<_> = fs::read_dir(dir()).into_iter().flatten().filter_map(Result::ok).filter_map(|entry| {
         if !entry.file_type().ok()?.is_dir() { return None; }
@@ -48,6 +51,9 @@ fn stage() -> io::Result<PathBuf> {
 }
 
 fn install(package: &[u8], expected: Option<&Pack>) -> Result<Pack, String> {
+    if !enji_kit::profile::current().plugins {
+        return Err(super::UNAVAILABLE.into());
+    }
     let mut archive = zip::ZipArchive::new(io::Cursor::new(package)).map_err(|_| "这不是 Enji 插件包（.enj）".to_owned())?;
     let pack = {
         let file = archive.by_name("pack.json").map_err(|_| "插件包里没有 pack.json".to_owned())?;

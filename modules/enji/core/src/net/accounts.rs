@@ -1,12 +1,13 @@
-//! Multi-account persistence (`accounts.json`) and direct NOS image upload
+//! Multi-account persistence (`enji_kit::credentials`) and direct NOS image upload
 //! (skipping `/upload/img/op` so animated WebP / GIF avatars and playlist covers
 //! stay animated without server-side static cropping).
 
-use crate::{convert, store};
+use crate::convert;
+use enji_kit::credentials;
 use enji_protocol::enji::SavedAccount;
 use ncm_api_rs::{ApiClient, CryptoType};
 use serde_json::{json, Value};
-use std::{fs, path::PathBuf};
+use std::fs;
 
 /// Maximum accepted image size for avatar / playlist cover uploads (5 MiB).
 pub(super) const MAX_IMAGE_BYTES: usize = 5 * 1024 * 1024;
@@ -25,21 +26,28 @@ pub(super) struct StoredAccount {
 pub(super) struct AccountVault {
     pub active_uid: i64,
     pub accounts: Vec<StoredAccount>,
+    /// The saved accounts could not be read, so they are not all here.
+    unread: bool,
+    /// Removed while `unread`, not to be taken back from the saved ones.
+    removed: Vec<i64>,
 }
 
 impl AccountVault {
-    fn path() -> PathBuf {
-        store::dir().join("accounts.json")
+    pub(super) fn load() -> Self {
+        Self::loaded(credentials::read(credentials::ACCOUNTS))
     }
 
-    pub(super) fn load() -> Self {
-        let Ok(text) = fs::read_to_string(Self::path()) else {
-            return Self::default();
-        };
-        let Ok(value) = serde_json::from_str::<Value>(&text) else {
-            return Self::default();
-        };
-        Self::from_json(&value)
+    fn loaded(read: std::io::Result<Option<String>>) -> Self {
+        match read {
+            Ok(text) => Self::parse(text.as_deref()),
+            Err(_) => Self { unread: true, ..Self::default() },
+        }
+    }
+
+    fn parse(text: Option<&str>) -> Self {
+        text.and_then(|text| serde_json::from_str::<Value>(text).ok())
+            .map(|value| Self::from_json(&value))
+            .unwrap_or_default()
     }
 
     pub(super) fn from_json(value: &Value) -> Self {
@@ -71,6 +79,7 @@ impl AccountVault {
         Self {
             active_uid: resolved_active,
             accounts,
+            ..Self::default()
         }
     }
 
@@ -93,26 +102,42 @@ impl AccountVault {
         })
     }
 
-    /// Persist atomically to `accounts.json` with `0o600` permissions on Unix.
-    pub(super) fn save(&self) -> std::io::Result<()> {
-        let dir = store::dir();
-        fs::create_dir_all(&dir)?;
-        let path = Self::path();
-        let tmp = dir.join("accounts.json.tmp");
-        let payload = self.to_json().to_string();
-        fs::write(&tmp, payload)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600))?;
+    /// Keep the accounts. After a failed load the saved ones are read again
+    /// and joined with these first; while that fails nothing is written.
+    pub(super) fn save(&mut self) -> std::io::Result<()> {
+        self.save_with(
+            || credentials::reread(credentials::ACCOUNTS),
+            |payload| credentials::write(credentials::ACCOUNTS, payload),
+        )
+    }
+
+    fn save_with(
+        &mut self,
+        reread: impl FnOnce() -> std::io::Result<Option<String>>,
+        write: impl FnOnce(&str) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        if self.unread {
+            self.merge(Self::parse(reread()?.as_deref()));
+            self.unread = false;
+            self.removed.clear();
         }
-        fs::rename(&tmp, &path)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
+        write(&self.to_json().to_string())
+    }
+
+    /// Take the `saved` accounts not here, except those removed.
+    fn merge(&mut self, saved: Self) {
+        for account in saved.accounts {
+            if !self.removed.contains(&account.uid) && !self.accounts.iter().any(|a| a.uid == account.uid) {
+                self.accounts.push(account);
+            }
         }
-        Ok(())
+        if self.active_uid == 0 {
+            self.active_uid = if self.accounts.iter().any(|a| a.uid == saved.active_uid) {
+                saved.active_uid
+            } else {
+                self.accounts.first().map_or(0, |a| a.uid)
+            };
+        }
     }
 
     pub(super) fn upsert(
@@ -200,6 +225,9 @@ impl AccountVault {
     /// first remaining account and returns it (or `None` if no accounts remain).
     pub(super) fn remove(&mut self, uid: i64) -> Option<StoredAccount> {
         let was_active = self.active_uid == uid;
+        if self.unread {
+            self.removed.push(uid);
+        }
         self.accounts.retain(|a| a.uid != uid);
         if was_active {
             let next = self.accounts.first().cloned();
@@ -607,6 +635,47 @@ mod tests {
         assert!(none.is_none());
         assert_eq!(decoded.active_uid, 0);
         assert!(decoded.accounts.is_empty());
+    }
+
+    fn saved(uids: &[i64]) -> String {
+        let mut vault = AccountVault::default();
+        for &uid in uids {
+            vault.upsert(uid, format!("user {uid}"), String::new(), format!("MUSIC_U={uid}"), false);
+        }
+        vault.to_json().to_string()
+    }
+
+    fn unreadable() -> std::io::Result<Option<String>> {
+        Err(std::io::Error::other("locked"))
+    }
+
+    #[test]
+    fn a_vault_that_failed_to_load_merges_the_saved_accounts_on_save() {
+        let mut vault = AccountVault::loaded(unreadable());
+        vault.upsert(303, "Carol".into(), String::new(), "MUSIC_U=new".into(), true);
+        vault.upsert(101, "Alice".into(), String::new(), "MUSIC_U=fresh".into(), false);
+        vault.remove(202);
+        let mut written = String::new();
+        vault
+            .save_with(|| Ok(Some(saved(&[101, 202, 404]))), |payload| {
+                written = payload.to_string();
+                Ok(())
+            })
+            .unwrap();
+        let kept = AccountVault::parse(Some(&written));
+        assert_eq!(kept.accounts.iter().map(|a| a.uid).collect::<Vec<_>>(), [303, 101, 404]);
+        assert_eq!(kept.active_uid, 303);
+        assert_eq!(kept.accounts[1].cookie, "MUSIC_U=fresh");
+        // Once merged, saving reads no more.
+        vault.save_with(|| panic!("read again"), |_| Ok(())).unwrap();
+    }
+
+    #[test]
+    fn a_vault_that_still_cannot_load_writes_nothing() {
+        let mut vault = AccountVault::loaded(unreadable());
+        vault.upsert(303, "Carol".into(), String::new(), "MUSIC_U=new".into(), true);
+        assert!(vault.save_with(unreadable, |_| panic!("wrote")).is_err());
+        assert!(vault.unread);
     }
 
     #[test]

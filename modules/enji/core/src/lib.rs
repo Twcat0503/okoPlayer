@@ -1091,6 +1091,45 @@ pub(crate) fn live_test_lock() -> std::sync::MutexGuard<'static, ()> {
         .unwrap_or_else(|e| e.into_inner())
 }
 
+/// The guards of an app profile without the update check and plugins. A
+/// profile holds for the whole process, so the test runs itself in another.
+#[cfg(test)]
+mod profile_tests {
+    use super::{plugins, update};
+    use enji_kit::profile::{self, AppProfile};
+
+    #[test]
+    fn a_profile_can_turn_off_updates_and_plugins() {
+        const CHILD: &str = "ENJI_PROFILE_TEST";
+        if std::env::var_os(CHILD).is_none() {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "profile_tests::a_profile_can_turn_off_updates_and_plugins", "--nocapture"])
+                .env(CHILD, "1")
+                .output()
+                .unwrap();
+            let said = String::from_utf8_lossy(&output.stdout);
+            assert!(output.status.success() && said.contains("1 passed"), "{said}");
+            return;
+        }
+        let off = AppProfile {
+            data_folder: "enji-profile-test",
+            update_check: false,
+            plugins: false,
+            ..AppProfile::default()
+        };
+        profile::install(off).unwrap();
+        assert_eq!(profile::install(AppProfile::default()), Err(AppProfile::default()));
+        assert!(plugins::installed().is_empty());
+        assert_eq!(plugins::unpack(b"").unwrap_err(), "此版本不支持插件");
+        // Each of these answers before any request is made.
+        let http = reqwest::Client::new();
+        enji_kit::runtime().block_on(async {
+            assert_eq!(update::fetch_latest(&http, "0.0.0").await.unwrap_err(), "此版本不检查更新");
+            assert_eq!(plugins::download::read_index(plugins::INDEX).await.unwrap_err(), "此版本不支持插件");
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

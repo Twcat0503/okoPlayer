@@ -837,9 +837,15 @@ fn stream_cache_dir() -> PathBuf {
     crate::store::dir().join("stream-cache")
 }
 
+/// Where stream files go if the app's folder cannot take them.
+fn spare_stream_cache_dir() -> PathBuf {
+    let app = enji_kit::profile::current().data_folder.to_lowercase();
+    std::env::temp_dir().join(format!("{app}-stream-cache"))
+}
+
 /// Remove orphaned temporary stream files left behind by a previous abnormal exit.
 pub fn cleanup_stream_cache() {
-    for dir in [stream_cache_dir(), std::env::temp_dir().join("enji-stream-cache")] {
+    for dir in [stream_cache_dir(), spare_stream_cache_dir()] {
         let Ok(entries) = fs::read_dir(&dir) else { continue };
         for entry in entries.flatten() {
             let path = entry.path();
@@ -883,7 +889,7 @@ fn create_temp_stream_file() -> io::Result<(File, Backing)> {
     let pid = std::process::id();
     let seq = STREAM_TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
     let name = format!("stream-{pid}-{seq}.tmp");
-    let dirs = [stream_cache_dir(), std::env::temp_dir().join("enji-stream-cache")];
+    let dirs = [stream_cache_dir(), spare_stream_cache_dir()];
     let mut last_err = None;
     for dir in dirs {
         if let Err(err) = fs::create_dir_all(&dir) {

@@ -1070,6 +1070,7 @@ dependencies = [
  "dirs",
  "enji-protocol",
  "ncm-api-rs",
+ "security-framework",
  "serde_json",
  "tokio",
 ]

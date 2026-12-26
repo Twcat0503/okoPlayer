@@ -2135,6 +2135,15 @@ fn param(value: impl ToString) -> String {
 
 impl Worker {
     fn handle(&mut self, job: Job) {
+        // An app without plugins neither lists nor fetches nor runs any.
+        if !enji_kit::profile::current().plugins
+            && matches!(
+                job,
+                Job::SetPluginsOpen(_) | Job::LoadOffers | Job::InstallPlugin(_) | Job::ImportPlugin(_) | Job::SetPluginEnabled(..)
+            )
+        {
+            return;
+        }
         match job {
             Job::Refresh => {
                 self.playlists_requested = true;
@@ -2182,7 +2191,7 @@ impl Worker {
                 }
                 let was_active = self.uid == uid || self.accounts.active_uid == uid;
                 let next = self.accounts.remove(uid);
-                let _ = self.accounts.save();
+                let saved = self.accounts.save();
                 if !was_active {
                     self.publish_accounts();
                 } else if let Some(next_account) = next {
@@ -2190,15 +2199,21 @@ impl Worker {
                 } else {
                     self.complete_sign_out();
                 }
+                if let Err(e) = saved {
+                    self.shared.fail(format!("无法移除保存的登录信息：{e}"));
+                }
             }
             Job::SignOut => {
                 if self.uid > 0 {
                     let next = self.accounts.remove(self.uid);
-                    let _ = self.accounts.save();
+                    let saved = self.accounts.save();
                     if let Some(next_account) = next {
                         self.activate_stored_account(next_account, false);
                     } else {
                         self.complete_sign_out();
+                    }
+                    if let Err(e) = saved {
+                        self.shared.fail(format!("无法移除保存的登录信息：{e}"));
                     }
                 } else {
                     self.complete_sign_out();
@@ -3186,7 +3201,7 @@ impl Worker {
                 }
             }
             Job::CheckUpdate => {
-                if self.shared.read(|s| s.update_checking) {
+                if !enji_kit::profile::current().update_check || self.shared.read(|s| s.update_checking) {
                     return;
                 }
                 self.shared.update(|s| s.update_checking = true);
@@ -3906,6 +3921,10 @@ impl Worker {
             Job::OpenReport(year) => {
                 if self.uid <= 0 {
                     return self.shared.fail("登录后才能看年度听歌报告");
+                }
+                // The report's page reads the cookie from a file, and there may be none.
+                if !enji_kit::credentials::kept_in_files() {
+                    return self.shared.fail("此版本暂不支持年度听歌报告");
                 }
                 let file = enji_kit::store::cookie_path().to_string_lossy().to_string();
                 self.shared.update(|s| {
@@ -7170,7 +7189,7 @@ impl Worker {
 
     fn complete_sign_out(&mut self) {
         self.reset_account_session();
-        store::forget_cookie();
+        let forgotten = store::forget_cookie();
         enji_kit::set_cookie(None);
         self.details.remove_kind(&Detail::Account);
         if self.base_is_default_library {
@@ -7185,6 +7204,9 @@ impl Worker {
         });
         self.sync_details();
         self.publish_accounts();
+        if let Err(e) = forgotten {
+            self.shared.fail(format!("无法移除保存的登录信息：{e}"));
+        }
     }
 
     fn activate_stored_account(&mut self, account: accounts::StoredAccount, welcome: bool) {
@@ -7472,9 +7494,13 @@ impl Worker {
             if uid == 0 {
                 shared.update(|s| s.login = Login::Out);
                 if status.is_ok() {
-                    store::forget_cookie();
+                    let forgotten = store::forget_cookie();
                     enji_kit::set_cookie(None);
-                    shared.fail("登录已过期，重新登录");
+                    // One message, so that neither hides the other.
+                    match forgotten {
+                        Ok(()) => shared.fail("登录已过期，重新登录"),
+                        Err(e) => shared.fail(format!("登录已过期，重新登录；无法移除保存的登录信息：{e}")),
+                    }
                     let _ = jobs.send(Job::AccountExpired);
                 }
                 return;

@@ -35,6 +35,8 @@ pub const INDEX: &str = "https://raw.githubusercontent.com/MCDFsteve/enji-plugin
 /// for trying a market before it is published.
 pub const INDEX_VARIABLE: &str = "ENJI_PLUGIN_INDEX";
 const HOST: &str = include_str!("plugin_host.js");
+/// What an app whose profile has no plugins answers.
+const UNAVAILABLE: &str = "此版本不支持插件";
 
 /// Whether the version `offered` is later than `installed`, number by number.
 pub fn is_newer(offered: &str, installed: &str) -> bool {

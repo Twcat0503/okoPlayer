@@ -223,6 +223,9 @@ fn validate(resource: Resource<'_>, bytes: &[u8]) -> Result<(), String> {
 }
 
 pub async fn read_index(address: &str) -> Result<String, String> {
+    if !enji_kit::profile::current().plugins {
+        return Err(super::UNAVAILABLE.into());
+    }
     let http = index_client()?;
     if is_official_index(address) {
         let mirror = ReqwestMirrorClient::new(mirror_spec(), http.clone());
@@ -259,6 +262,9 @@ pub async fn read_package(
     expected: &Pack,
     explicit_sha256: Option<&str>,
 ) -> Result<Vec<u8>, String> {
+    if !enji_kit::profile::current().plugins {
+        return Err(super::UNAVAILABLE.into());
+    }
     expected.check_compatibility()?;
     let explicit_sha256 = explicit_sha256.map(str::trim).filter(|s| !s.is_empty());
     let http = package_client()?;
