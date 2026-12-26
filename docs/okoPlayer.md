@@ -27,7 +27,7 @@
 | okoPlayer 的清除快取 | 沒有找到 | 新增 |
 | okoPlayer 自己的介面，不做成網易雲音樂的樣子 | 採用紅色主色與自己的版面 | 換成 Windows 標準樣式與自己的版面，見 `UI_WINDOWS.md` |
 | 繁體中文介面 | 沒有，只有簡體中文與英文 | 已新增 `zh-Hant`，採台灣用語，見下方 |
-| 登入資料放在系統的安全儲存區 | 沒有，以明文存成 `cookie.txt` | Windows 用認證管理員或 DPAPI，macOS 用鑰匙圈 |
+| 登入資料放在系統的安全儲存區 | 沒有，以明文存成 `cookie.txt` | Windows 已改用 DPAPI 加密儲存（含舊明文檔自動遷移）；macOS Keychain 已支援，依 `AppProfile::keychain_service` 啟用 |
 
 ## 與 Enji 不同的地方
 

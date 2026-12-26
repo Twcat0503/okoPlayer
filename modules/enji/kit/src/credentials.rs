@@ -1,6 +1,7 @@
 //! The sign-in data: the account's cookie and the saved accounts. Kept in
-//! files of the app's folder, or in the login Keychain on macOS when the app's
-//! profile names a service.
+//! the login Keychain on macOS when the app's profile names a service,
+//! protected with Windows DPAPI on Windows, and in files of the app's folder
+//! elsewhere.
 //!
 //! Nothing here logs or puts in an error what is kept.
 
@@ -98,12 +99,12 @@ impl Cached {
 }
 
 /// Files readable only by the user: `cookie.txt` and `accounts.json`.
-#[cfg_attr(feature = "memory-credentials", allow(dead_code))]
+#[cfg_attr(any(target_os = "windows", feature = "memory-credentials"), allow(dead_code))]
 struct FileBackend {
     dir: std::path::PathBuf,
 }
 
-#[cfg_attr(feature = "memory-credentials", allow(dead_code))]
+#[cfg_attr(any(target_os = "windows", feature = "memory-credentials"), allow(dead_code))]
 impl FileBackend {
     fn path(&self, name: &str) -> io::Result<std::path::PathBuf> {
         match name {
@@ -114,7 +115,7 @@ impl FileBackend {
     }
 }
 
-#[cfg_attr(feature = "memory-credentials", allow(dead_code))]
+#[cfg_attr(any(target_os = "windows", feature = "memory-credentials"), allow(dead_code))]
 fn owner_only(path: &std::path::Path) -> io::Result<()> {
     #[cfg(unix)]
     {
@@ -237,9 +238,233 @@ fn keychain_service() -> Option<&'static str> {
     crate::profile::current().keychain_service.filter(|_| cfg!(target_os = "macos"))
 }
 
+/// Sign-in data protected by Windows DPAPI (current user), saved as
+/// `cookie.dpapi` and `accounts.dpapi`. Legacy plaintext files are migrated on
+/// read and removed only after the encrypted write succeeds.
+#[cfg(target_os = "windows")]
+#[cfg_attr(feature = "memory-credentials", allow(dead_code))]
+struct DpapiBackend {
+    dir: std::path::PathBuf,
+}
+
+#[cfg(target_os = "windows")]
+#[cfg_attr(feature = "memory-credentials", allow(dead_code))]
+mod dpapi {
+    use super::{ACCOUNTS, Backend, COOKIE, DpapiBackend};
+    use std::{
+        ffi::c_void,
+        fs,
+        io::{self, Write},
+        path::PathBuf,
+        ptr,
+        sync::atomic::{AtomicU64, Ordering},
+    };
+
+    const CRYPTPROTECT_UI_FORBIDDEN: u32 = 0x1;
+    static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
+    #[repr(C)]
+    struct DataBlob {
+        cb_data: u32,
+        pb_data: *mut u8,
+    }
+
+    impl DataBlob {
+        fn from_slice(bytes: &[u8]) -> io::Result<Self> {
+            let cb_data = u32::try_from(bytes.len())
+                .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "credential payload too large"))?;
+            Ok(Self { cb_data, pb_data: bytes.as_ptr() as *mut u8 })
+        }
+    }
+
+    struct LocalBlob(DataBlob);
+
+    impl Drop for LocalBlob {
+        fn drop(&mut self) {
+            if !self.0.pb_data.is_null() {
+                unsafe {
+                    LocalFree(self.0.pb_data.cast::<c_void>());
+                }
+            }
+        }
+    }
+
+    #[link(name = "crypt32")]
+    unsafe extern "system" {
+        fn CryptProtectData(
+            p_data_in: *const DataBlob,
+            sz_data_descr: *const u16,
+            p_optional_entropy: *const DataBlob,
+            pv_reserved: *mut c_void,
+            p_prompt_struct: *mut c_void,
+            dw_flags: u32,
+            p_data_out: *mut DataBlob,
+        ) -> i32;
+
+        fn CryptUnprotectData(
+            p_data_in: *const DataBlob,
+            ppsz_data_descr: *mut *mut u16,
+            p_optional_entropy: *const DataBlob,
+            pv_reserved: *mut c_void,
+            p_prompt_struct: *mut c_void,
+            dw_flags: u32,
+            p_data_out: *mut DataBlob,
+        ) -> i32;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn LocalFree(h_mem: *mut c_void) -> *mut c_void;
+    }
+
+    fn entropy_for(name: &str) -> String {
+        format!("okoPlayer.credentials.v1:{name}")
+    }
+
+    fn copy_out(blob: &DataBlob) -> Vec<u8> {
+        if blob.cb_data == 0 || blob.pb_data.is_null() {
+            return Vec::new();
+        }
+        unsafe { std::slice::from_raw_parts(blob.pb_data, blob.cb_data as usize).to_vec() }
+    }
+
+    pub(super) fn protect(name: &str, plaintext: &[u8]) -> io::Result<Vec<u8>> {
+        let input = DataBlob::from_slice(plaintext)?;
+        let entropy_text = entropy_for(name);
+        let entropy = DataBlob::from_slice(entropy_text.as_bytes())?;
+        let mut output = LocalBlob(DataBlob { cb_data: 0, pb_data: ptr::null_mut() });
+        let ok = unsafe {
+            CryptProtectData(
+                &input,
+                ptr::null(),
+                &entropy,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                CRYPTPROTECT_UI_FORBIDDEN,
+                &mut output.0,
+            )
+        };
+        if ok == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(copy_out(&output.0))
+    }
+
+    pub(super) fn unprotect(name: &str, ciphertext: &[u8]) -> io::Result<Vec<u8>> {
+        let input = DataBlob::from_slice(ciphertext)?;
+        let entropy_text = entropy_for(name);
+        let entropy = DataBlob::from_slice(entropy_text.as_bytes())?;
+        let mut output = LocalBlob(DataBlob { cb_data: 0, pb_data: ptr::null_mut() });
+        let ok = unsafe {
+            CryptUnprotectData(
+                &input,
+                ptr::null_mut(),
+                &entropy,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                CRYPTPROTECT_UI_FORBIDDEN,
+                &mut output.0,
+            )
+        };
+        if ok == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(copy_out(&output.0))
+    }
+
+    impl DpapiBackend {
+        fn protected_path(&self, name: &str) -> io::Result<PathBuf> {
+            match name {
+                COOKIE => Ok(self.dir.join("cookie.dpapi")),
+                ACCOUNTS => Ok(self.dir.join("accounts.dpapi")),
+                _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown credential name")),
+            }
+        }
+
+        fn legacy_path(&self, name: &str) -> io::Result<PathBuf> {
+            match name {
+                COOKIE => Ok(self.dir.join("cookie.txt")),
+                ACCOUNTS => Ok(self.dir.join("accounts.json")),
+                _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown credential name")),
+            }
+        }
+
+        fn write_protected(&self, name: &str, value: &str) -> io::Result<()> {
+            let path = self.protected_path(name)?;
+            let encrypted = protect(name, value.as_bytes())?;
+            fs::create_dir_all(&self.dir)?;
+            let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+            let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("cred");
+            let tmp = path.with_file_name(format!("{file_name}.{}.{seq}.tmp", std::process::id()));
+            let result = (|| -> io::Result<()> {
+                let mut file = fs::File::create(&tmp)?;
+                file.write_all(&encrypted)?;
+                file.flush()?;
+                drop(file);
+                fs::rename(&tmp, &path)
+            })();
+            if result.is_err() {
+                let _ = fs::remove_file(&tmp);
+            }
+            result
+        }
+    }
+
+    fn remove_if_exists(path: &std::path::Path) -> io::Result<()> {
+        match fs::remove_file(path) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+            _ => Ok(()),
+        }
+    }
+
+    impl Backend for DpapiBackend {
+        fn read(&self, name: &str) -> io::Result<Option<String>> {
+            let path = self.protected_path(name)?;
+            match fs::read(&path) {
+                Ok(blob) => {
+                    let bytes = unprotect(name, &blob)?;
+                    return String::from_utf8(bytes).map(Some).map_err(|err| {
+                        let mut raw = err.into_bytes();
+                        raw.fill(0);
+                        io::Error::new(io::ErrorKind::InvalidData, "protected credential is not UTF-8")
+                    });
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+
+            let legacy = self.legacy_path(name)?;
+            let text = match fs::read_to_string(&legacy) {
+                Ok(text) => text,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+                Err(error) => return Err(error),
+            };
+            match self.write_protected(name, &text) {
+                Ok(()) => {
+                    let _ = fs::remove_file(&legacy);
+                }
+                Err(error) => eprintln!("credentials: cannot migrate {name}: {error}"),
+            }
+            Ok(Some(text))
+        }
+
+        fn write(&self, name: &str, value: &str) -> io::Result<()> {
+            self.write_protected(name, value)?;
+            let _ = remove_if_exists(&self.legacy_path(name)?);
+            Ok(())
+        }
+
+        fn remove(&self, name: &str) -> io::Result<()> {
+            let first = remove_if_exists(&self.protected_path(name)?);
+            let second = remove_if_exists(&self.legacy_path(name)?);
+            first.and(second)
+        }
+    }
+}
+
 /// Whether the cookie is kept in a file that can be handed on.
 pub fn kept_in_files() -> bool {
-    keychain_service().is_none()
+    keychain_service().is_none() && !cfg!(target_os = "windows")
 }
 
 fn global() -> &'static Cached {
@@ -255,6 +480,11 @@ fn global() -> &'static Cached {
             if let Some(service) = keychain_service() {
                 return Cached::new(KeychainBackend { service });
             }
+            #[cfg(target_os = "windows")]
+            {
+                Cached::new(DpapiBackend { dir: crate::store::dir() })
+            }
+            #[cfg(not(target_os = "windows"))]
             Cached::new(FileBackend { dir: crate::store::dir() })
         }
     })
@@ -398,6 +628,75 @@ mod tests {
             assert!(!dir.join(file).exists());
         }
         assert!(!dir.join("accounts.json.tmp").exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn dpapi_roundtrip_hides_plaintext_and_handles_large_payload() {
+        let dir = std::env::temp_dir().join(format!("enji-dpapi-roundtrip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let backend = DpapiBackend { dir: dir.clone() };
+        let secret_cookie = "MUSIC_U=secret_cookie_token_value_12345";
+        let large_accounts = format!(r#"{{"active_uid":1,"accounts":[{}]}}"#, (0..180).map(|i| format!(r#"{{"uid":{i},"nickname":"user{i}","cookie":"MUSIC_U=tok_{i}_abcdef"}}"#)).collect::<Vec<_>>().join(","));
+        assert!(large_accounts.len() > 10_000);
+
+        backend.write(COOKIE, secret_cookie).unwrap();
+        backend.write(ACCOUNTS, &large_accounts).unwrap();
+
+        let cookie_blob = std::fs::read(dir.join("cookie.dpapi")).unwrap();
+        let accounts_blob = std::fs::read(dir.join("accounts.dpapi")).unwrap();
+        assert!(!cookie_blob.windows(secret_cookie.len()).any(|w| w == secret_cookie.as_bytes()));
+        assert!(!accounts_blob.windows(16).any(|w| w == b"MUSIC_U=tok_100_"));
+        assert_eq!(backend.read(COOKIE).unwrap().as_deref(), Some(secret_cookie));
+        assert_eq!(backend.read(ACCOUNTS).unwrap().as_deref(), Some(large_accounts.as_str()));
+
+        backend.write(COOKIE, "").unwrap();
+        assert_eq!(backend.read(COOKIE).unwrap().as_deref(), Some(""));
+
+        backend.remove(COOKIE).unwrap();
+        backend.remove(ACCOUNTS).unwrap();
+        assert!(!dir.join("cookie.dpapi").exists());
+        assert!(!dir.join("accounts.dpapi").exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn dpapi_migrates_legacy_plaintext_files_on_read() {
+        let dir = std::env::temp_dir().join(format!("enji-dpapi-migrate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let legacy_cookie = "MUSIC_U=legacy_value_999";
+        let legacy_accounts = r#"{"active_uid":7,"accounts":[{"uid":7,"cookie":"MUSIC_U=legacy_7"}]}"#;
+        std::fs::write(dir.join("cookie.txt"), legacy_cookie).unwrap();
+        std::fs::write(dir.join("accounts.json"), legacy_accounts).unwrap();
+
+        let backend = DpapiBackend { dir: dir.clone() };
+        assert_eq!(backend.read(COOKIE).unwrap().as_deref(), Some(legacy_cookie));
+        assert_eq!(backend.read(ACCOUNTS).unwrap().as_deref(), Some(legacy_accounts));
+        assert!(!dir.join("cookie.txt").exists());
+        assert!(!dir.join("accounts.json").exists());
+        let blob = std::fs::read(dir.join("cookie.dpapi")).unwrap();
+        assert!(!blob.windows(legacy_cookie.len()).any(|w| w == legacy_cookie.as_bytes()));
+        assert_eq!(backend.read(COOKIE).unwrap().as_deref(), Some(legacy_cookie));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn dpapi_rejects_swapped_or_corrupted_blobs() {
+        let dir = std::env::temp_dir().join(format!("enji-dpapi-corrupt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let backend = DpapiBackend { dir: dir.clone() };
+        let secret = "MUSIC_U=never_leak_this_secret";
+        backend.write(COOKIE, secret).unwrap();
+        std::fs::copy(dir.join("cookie.dpapi"), dir.join("accounts.dpapi")).unwrap();
+        assert!(backend.read(ACCOUNTS).is_err());
+
+        std::fs::write(dir.join("cookie.dpapi"), b"not a valid dpapi blob").unwrap();
+        let err = backend.read(COOKIE).unwrap_err();
+        assert!(!err.to_string().contains(secret));
         let _ = std::fs::remove_dir_all(dir);
     }
 
