@@ -1,10 +1,10 @@
 # Enji Music: a personal NetEase Cloud Music client.
 
 [app]
-id = "enji"
-bundle_id = "com.mcdfsteve.enji"
+id = "okoplayer"
+bundle_id = "io.github.twcat0503.okoplayer"
 version = "0.7.5"
-name = { "zh-Hans" = "Enji Music", "en" = "Enji Music" }
+name = { "zh-Hans" = "okoPlayer", "en" = "okoPlayer" }
 # On iPhone the app's folder shows in the Files app: music put there is the
 # local library.
 files_folder = true
@@ -83,13 +83,11 @@ expanded_below = 1440
 platform = "macos"
 javascript = true
 channels = ["ipc"]
-web_ui = "web_ui"
 
 [targets.ios]
 platform = "ios"
 javascript = true
 channels = ["ipc"]
-web_ui = "web_ui"
 # One package for iOS 16 and iOS 17 and later.
 frontends = ["swiftui", "swiftui-16"]
 
@@ -97,7 +95,6 @@ frontends = ["swiftui", "swiftui-16"]
 platform = "tvos"
 javascript = true
 channels = ["ipc"]
-web_ui = "web_ui"
 
 [targets.watchos]
 platform = "watchos"
@@ -108,7 +105,6 @@ channels = ["ipc"]
 platform = "android"
 javascript = true
 channels = ["ipc"]
-web_ui = "web_ui"
 android = { audio_settings = true, all_files_access = true }
 # One APK for each, in a release.
 abis = ["arm64-v8a", "armeabi-v7a", "x86_64"]
@@ -124,19 +120,8 @@ abis = ["arm64-v8a", "armeabi-v7a", "x86_64"]
 platform = "windows"
 javascript = true
 channels = ["ipc"]
-web_ui = "web_ui"
 
 [targets.linux]
 platform = "linux"
-javascript = true
-channels = ["ipc"]
-web_ui = "web_ui"
-
-[targets.web_ui]
-ui = "web"
-platform = "browser"
-web_mode = "ui"
-application_transport = "websocket"
-application_codec = "json"
 javascript = true
 channels = ["ipc"]
