@@ -103,21 +103,18 @@ pub struct MainDraft {
 pub fn account(app: enji::Client) -> impl View {
     ui! {
         if app.login == Login::In {
-            Row(gap: if window.rail { 4 } else { 10 }, align: center) {
-                if window.rail {
-                    Button(id: sidebar_account_rail, label: app.nickname, variant: bare) {
+            if window.rail {
+                Button(id: sidebar_account_rail, label: app.nickname, variant: bare) {
+                    Image(source: app.avatar, width: 30, height: 30, fit: cover, corner: 15)
+                } => app.open_account()
+            } else {
+                Button(id: sidebar_account, label: app.nickname, variant: bare, width: fill) {
+                    Row(gap: 10, align: center) {
                         Image(source: app.avatar, width: 30, height: 30, fit: cover, corner: 15)
-                    } => app.open_account()
-                } else {
-                    Button(id: sidebar_account, label: app.nickname, variant: bare, width: fill) {
-                        Row(gap: 10, align: center) {
-                            Image(source: app.avatar, width: 30, height: 30, fit: cover, corner: 15)
-                            Text(content: app.nickname, style: headline, lines: 1)
-                            Spacer
-                        }
-                    } => app.open_account()
-                }
-                IconButton(id: sign_out, icon: "rectangle.portrait.and.arrow.right", prominence: plain, label: tr! { "zh-Hans" => "退出登录", "zh-Hant" => "登出", "en" => "Sign Out" }) => app.sign_out()
+                        Text(content: app.nickname, style: headline, lines: 1)
+                        Spacer
+                    }
+                } => app.open_account()
             }
         } else if window.rail {
             IconButton(id: sign_in_rail, icon: "person.crop.circle", prominence: prominent, height: 48, font_size: 20, label: tr! { "zh-Hans" => "登录网易云音乐", "zh-Hant" => "登入網易雲音樂", "en" => "Sign In" }) => app.sign_in()
