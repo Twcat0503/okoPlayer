@@ -40,7 +40,7 @@ use enji_protocol::enji::{
     Folder, GlobalKeyAction, KeyAction, ListenYear, Login, LowPowerMode, LyricAlign, LyricLine,
     LyricMetrics, LyricSize, Medal, MiniQueueRow, MiniWindowTheme, Offer, Panel, PlayMode, Played,
     Playlist, Plugin, Profile, Quality, RuntimeLogLevel, ShortcutNotice, Song, SongOrder, Source,
-    State, TogetherUser, TopRange, User,
+    State, Theme, TogetherUser, TopRange, User,
 };
 use ncm_api_rs::{ApiClient, ApiResponse, CryptoType, NcmError, util::config::choose_user_agent};
 use rand::Rng;
@@ -143,7 +143,6 @@ pub enum Job {
     SetLyricSize(LyricSize),
     StepLyricSize(bool),
     SetLyricAlign(LyricAlign),
-    SetBackdrop(bool),
     SetCoverGlow(bool),
     SetLowPower(bool),
     SetShowFormat(bool),
@@ -203,7 +202,7 @@ pub enum Job {
     /// A plugin package was unpacked, or why it was not.
     PluginInstalled(Result<plugins::Pack, String>),
     DownloadFailed { id: i64, message: String },
-    SetAppearance(Appearance),
+    SetTheme(Theme),
     SetRealIpEnabled(bool),
     SetRealIp(String),
     SetWebUiEnabled(bool),
@@ -429,6 +428,12 @@ pub fn initial_state() -> State {
 
 fn state_from_settings(saved: &Value) -> State {
     let pick = |name: &str| saved[name].as_str().unwrap_or("").to_string();
+    let theme = match pick("theme").as_str() {
+        "Light" => Theme::Light,
+        "Dark" => Theme::Dark,
+        "Oko" => Theme::Oko,
+        _ => Theme::System,
+    };
     let netease = saved["netease"].as_bool().unwrap_or(true);
     let heart_mode = saved["heart_mode"].as_bool().unwrap_or(false);
     let ui_font = pick("ui_font").trim().to_string();
@@ -686,7 +691,6 @@ fn state_from_settings(saved: &Value) -> State {
         lyric_size: parse_lyric_size(&pick("lyric_size")),
         lyric_align: parse_lyric_align(&pick("lyric_align")),
         lyric_metrics: lyric_metrics(&parse_lyric_size(&pick("lyric_size"))),
-        backdrop: saved["backdrop"].as_bool().unwrap_or(true),
         cover_glow: saved["cover_glow"].as_bool().unwrap_or(true),
         low_power: match saved["low_power"].as_bool() {
             Some(true) => LowPowerMode::On,
@@ -713,11 +717,8 @@ fn state_from_settings(saved: &Value) -> State {
         update_url: String::new(),
         speaker_lyrics: saved["speaker_lyrics"].as_bool().unwrap_or(true),
         phone: cfg!(any(target_os = "ios", target_os = "android")),
-        appearance: match pick("appearance").as_str() {
-            "Light" => Appearance::Light,
-            "Dark" => Appearance::Dark,
-            _ => Appearance::System,
-        },
+        appearance: appearance_of(&theme),
+        theme,
         web_ui_available: false,
         real_ip_enabled: saved["real_ip_enabled"].as_bool().unwrap_or(false),
         real_ip: saved["real_ip"]
@@ -843,6 +844,15 @@ fn sync_mini_lyric_text(s: &mut State) {
             "{}:{}:{}",
             s.current_id, line_tag, next_text
         );
+    }
+}
+
+/// okoPlayer's own look is dark only.
+fn appearance_of(theme: &Theme) -> Appearance {
+    match theme {
+        Theme::System => Appearance::System,
+        Theme::Light => Appearance::Light,
+        Theme::Dark | Theme::Oko => Appearance::Dark,
     }
 }
 
@@ -1022,7 +1032,6 @@ fn settings_value(state: &State) -> Value {
     set("show_furigana", json!(state.show_furigana));
     set("lyric_size", json!(format!("{:?}", state.lyric_size)));
     set("lyric_align", json!(format!("{:?}", state.lyric_align)));
-    set("backdrop", json!(state.backdrop));
     set("cover_glow", json!(state.cover_glow));
     set(
         "low_power",
@@ -1080,7 +1089,7 @@ fn settings_value(state: &State) -> Value {
                 .collect(),
         ),
     );
-    set("appearance", json!(format!("{:?}", state.appearance)));
+    set("theme", json!(format!("{:?}", state.theme)));
     set("real_ip_enabled", json!(state.real_ip_enabled));
     set("real_ip", json!(state.real_ip));
     set("web_ui_enabled", json!(state.web_ui_enabled));
@@ -2977,10 +2986,6 @@ impl Worker {
                 s.lyric_align = align;
                 save_settings(s);
             }),
-            Job::SetBackdrop(shown) => self.shared.update(|s| {
-                s.backdrop = shown;
-                save_settings(s);
-            }),
             Job::SetCoverGlow(shown) => self.shared.update(|s| {
                 s.cover_glow = shown;
                 save_settings(s);
@@ -3523,8 +3528,9 @@ impl Worker {
                 });
                 self.shared.fail(message);
             }
-            Job::SetAppearance(appearance) => self.shared.update(|s| {
-                s.appearance = appearance;
+            Job::SetTheme(theme) => self.shared.update(|s| {
+                s.appearance = appearance_of(&theme);
+                s.theme = theme;
                 save_settings(s);
             }),
             Job::SetShortcut(action, value) => self.shared.update_scalars(|s| {
@@ -10111,7 +10117,7 @@ mod heart_mode_settings_tests {
 #[cfg(test)]
 mod mini_window_tests {
     use super::{settings_value, state_from_settings, sync_mini_derived};
-    use enji_protocol::enji::{Appearance, DesktopLyricEffect, MiniWindowTheme, Song};
+    use enji_protocol::enji::{Appearance, DesktopLyricEffect, MiniWindowTheme, Song, Theme};
     use serde_json::json;
 
     #[test]
@@ -10130,7 +10136,7 @@ mod mini_window_tests {
         assert_eq!(defaults.mini_lyric_key, "0:-1:Enji Music");
 
         let mut custom = state_from_settings(&json!({
-            "appearance": "Dark",
+            "theme": "Dark",
             "mini_window_blur": false,
             "mini_window_theme": "Light",
             "mini_window_lyric_effect": "Outline",
@@ -10147,6 +10153,25 @@ mod mini_window_tests {
         assert!(!restored.mini_window_blur);
         assert_eq!(restored.mini_window_theme, MiniWindowTheme::Light);
         assert_eq!(restored.mini_window_lyric_effect, DesktopLyricEffect::Outline);
+    }
+
+    #[test]
+    fn theme_defaults_to_the_system_and_roundtrips() {
+        let defaults = state_from_settings(&json!({}));
+        assert_eq!(defaults.theme, Theme::System);
+        assert_eq!(defaults.appearance, Appearance::System);
+
+        for (name, theme, appearance) in [
+            ("System", Theme::System, Appearance::System),
+            ("Light", Theme::Light, Appearance::Light),
+            ("Dark", Theme::Dark, Appearance::Dark),
+            ("Oko", Theme::Oko, Appearance::Dark),
+        ] {
+            let state = state_from_settings(&json!({ "theme": name }));
+            assert_eq!(state.theme, theme);
+            assert_eq!(state.appearance, appearance);
+            assert_eq!(state_from_settings(&settings_value(&state)).theme, theme);
+        }
     }
 
     #[test]

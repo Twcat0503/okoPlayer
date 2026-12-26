@@ -8,6 +8,7 @@ use bern::prelude::*;
 use enji_protocol::enji::{
     self, CopyKind, DesktopLyricValue, Detail, GlobalKeyAction, KeyAction, Login, LowPowerMode,
     LyricAlign, LyricLine, LyricSize, Panel, PlayMode, RuntimeLogEntry, RuntimeLogLevel, Source,
+    Theme,
 };
 
 /// What a phone's own tab shows: its overview, or one of the lists it
@@ -3235,20 +3236,23 @@ pub fn now_playing(
     #[session] draft: MainDraft,
 ) -> impl View {
     ui! {
-        Stack(appearance: dark, under_bars: true) {
+        Stack(under_bars: true) {
             if let Some(song) = app.current {
-                // Opaque while a new cover loads, so the page never shows
-                // through.
+                // Opaque, so the page never shows through.
                 Canvas(label: song.name) {
                     Shape(kind: rect, fill: surface.canvas)
-                    Shape(kind: rect, fill_from: song.cover)
                 }
-                // Covering the window whatever its shape.
-                if !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
-                    Image(source: song.cover, fit: cover, blur: 90)
-                }
-                Canvas(label: song.name) {
-                    Shape(kind: rect, fill: surface.canvas, opacity: 0.4)
+                // Lit by the cover in okoPlayer's own look only.
+                if app.theme == Theme::Oko {
+                    Canvas(label: song.name) {
+                        Shape(kind: rect, fill_from: song.cover)
+                    }
+                    if !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
+                        Image(source: song.cover, fit: cover, blur: 90)
+                    }
+                    Canvas(label: song.name) {
+                        Shape(kind: rect, fill: surface.canvas, opacity: 0.4)
+                    }
                 }
                 // Each part a layer of its own: a layer is as tall as the
                 // window, so the lyrics scroll within it. On wide desktop
@@ -6143,23 +6147,12 @@ pub fn appearance_settings(app: enji::Client) -> impl View {
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "外观", "en" => "Appearance" }, icon: "paintpalette", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "主题", "en" => "Theme" }, icon: "paintpalette", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "外观", "en" => "Appearance" })
+                            Text(content: tr! { "zh-Hans" => "主题", "en" => "Theme" })
                             Spacer
-                            Picker(id: appearance, label: tr! { "zh-Hans" => "外观", "en" => "Appearance" }, label_hidden: true, selected: app.appearance, style: segmented) => app.set_appearance(app.appearance)
-                        }
-                        Column(padding_x: 16) { Divider }
-                        Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                            Column(width: 22, align: center) {
-                                Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "封面背景", "en" => "Cover Backdrop" }, icon: "photo", display: icon, font_size: 15)
-                                }
-                            }
-                            Text(content: tr! { "zh-Hans" => "封面背景", "en" => "Cover Backdrop" })
-                            Spacer
-                            Switch(id: backdrop, label: tr! { "zh-Hans" => "封面背景", "en" => "Cover Backdrop" }, label_hidden: true, checked: app.backdrop, style: switch) => app.set_backdrop(app.backdrop)
+                            Picker(id: theme, label: tr! { "zh-Hans" => "主题", "en" => "Theme" }, label_hidden: true, selected: app.theme, style: segmented) => app.set_theme(app.theme)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
@@ -6548,6 +6541,7 @@ pub fn keys_settings(app: enji::Client) -> impl View {
                     Text(
                         content: tr! {
                             "zh-Hans" => "点按快捷键，再按下新的组合键；Esc 取消，⌫ 清除。",
+                            "zh-Hant" => "按一下快速鍵，再按新的按鍵組合；Esc 取消，⌫ 清除。",
                             "en" => "Click a shortcut, then press the new keys; Esc cancels, Delete clears."
                         },
                         style: caption,
@@ -6682,6 +6676,7 @@ pub fn keys_settings(app: enji::Client) -> impl View {
                                 Text(
                                     content: tr! {
                                         "zh-Hans" => "非前台时也可触发，需包含修饰键；Esc 取消，⌫ 清除。",
+                                        "zh-Hant" => "程式在背景時也能使用，需要包含修飾鍵；Esc 取消，⌫ 清除。",
                                         "en" => "Works in the background; requires a modifier key. Esc cancels, Delete clears."
                                     },
                                     style: caption,
@@ -7026,7 +7021,7 @@ pub fn watch_settings_list(app: enji::Client, #[session] draft: MainDraft) -> im
             }
             Button(id: open_plugins, label: tr! { "zh-Hans" => "插件", "en" => "Plugins" }, icon: "puzzlepiece.extension", width: fill) => app.open_plugins()
             Button(id: watch_open_runtime_logs, label: tr! { "zh-Hans" => "运行日志", "en" => "Runtime Logs" }, icon: "list.bullet.rectangle", width: fill) => draft.watch_logs_open.set(true)
-            Picker(id: appearance, label: tr! { "zh-Hans" => "外观", "en" => "Appearance" }, selected: app.appearance, style: menu) => app.set_appearance(app.appearance)
+            Picker(id: theme, label: tr! { "zh-Hans" => "主题", "en" => "Theme" }, selected: app.theme, style: menu) => app.set_theme(app.theme)
             Switch(id: low_power, label: tr! { "zh-Hans" => "低性能模式", "en" => "Low performance mode" }, checked: app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram), style: switch) => app.set_low_power(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram))
             LanguagePicker(id: language, label: tr! { "zh-Hans" => "语言", "en" => "Language" })
             Text(content: tr! { "zh-Hans" => "版本 {version}", "en" => "Version {version}"; version: window.app_version }, style: caption, emphasis: secondary)

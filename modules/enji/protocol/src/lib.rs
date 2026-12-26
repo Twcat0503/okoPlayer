@@ -258,6 +258,21 @@ pub mod enji {
         pub effect: DesktopLyricEffect,
     }
 
+    /// The look the user picks: the system's, its light or dark one, or
+    /// okoPlayer's own.
+    #[value]
+    pub enum Theme {
+        #[label(tr! { "zh-Hans" => "跟随系统", "en" => "System" })]
+        System,
+        #[label(tr! { "zh-Hans" => "浅色", "en" => "Light" })]
+        Light,
+        #[label(tr! { "zh-Hans" => "深色", "en" => "Dark" })]
+        Dark,
+        #[label(tr! { "zh-Hans" => "oko", "en" => "oko" })]
+        Oko,
+    }
+
+    /// What the windows show for a `Theme`; Bern takes these three only.
     #[value]
     pub enum Appearance {
         #[label(tr! { "zh-Hans" => "自动", "en" => "Auto" })]
@@ -1240,8 +1255,6 @@ pub mod enji {
         pub lyric_align: LyricAlign,
         /// Derived font sizes and row padding for `lyric_size`.
         pub lyric_metrics: LyricMetrics,
-        /// The playing song's cover, blurred, behind the whole window.
-        pub backdrop: bool,
         /// Pointer-following highlight glow over album, playlist and playing covers.
         pub cover_glow: bool,
         /// Low performance mode: `Auto` follows `window.low_ram`, `Off`/`On` override it.
@@ -1285,6 +1298,8 @@ pub mod enji {
         /// cover, and its desktop lyrics, with no pointer over them, unlock
         /// in Settings.
         pub phone: bool,
+        pub theme: Theme,
+        /// Follows `theme`.
         pub appearance: Appearance,
         /// This build carries an embedded WebUI page.
         pub web_ui_available: bool,
@@ -1570,7 +1585,6 @@ pub mod enji {
         fn set_lyric_size(&mut self, size: LyricSize) -> Result<(), CommandError>;
         fn step_lyric_size(&mut self, larger: bool) -> Result<(), CommandError>;
         fn set_lyric_align(&mut self, align: LyricAlign) -> Result<(), CommandError>;
-        fn set_backdrop(&mut self, shown: bool) -> Result<(), CommandError>;
         fn set_cover_glow(&mut self, shown: bool) -> Result<(), CommandError>;
         fn set_low_power(&mut self, enabled: bool) -> Result<(), CommandError>;
         fn set_show_format(&mut self, shown: bool) -> Result<(), CommandError>;
@@ -1630,7 +1644,7 @@ pub mod enji {
         /// Copy a localized prompt pointing external AI assistants to this build's `SKILL.md`.
         fn copy_external_ai_prompt(&mut self) -> Result<(), CommandError>;
         fn set_speaker_lyrics(&mut self, shown: bool) -> Result<(), CommandError>;
-        fn set_appearance(&mut self, appearance: Appearance) -> Result<(), CommandError>;
+        fn set_theme(&mut self, theme: Theme) -> Result<(), CommandError>;
         fn set_real_ip_enabled(&mut self, enabled: bool) -> Result<(), CommandError>;
         fn set_real_ip(&mut self, ip: String) -> Result<(), CommandError>;
         fn set_web_ui_enabled(&mut self, enabled: bool) -> Result<(), CommandError>;

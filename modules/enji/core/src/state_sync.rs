@@ -371,7 +371,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         lyric_size,
         lyric_align,
         lyric_metrics,
-        backdrop,
         cover_glow,
         low_power,
         show_format,
@@ -394,6 +393,7 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         update_url,
         speaker_lyrics,
         phone,
+        theme,
         appearance,
         web_ui_available,
         real_ip_enabled,
@@ -675,7 +675,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(lyric_size, &src.lyric_size, F::LYRIC_SIZE, dirty);
     sync_eq(lyric_align, &src.lyric_align, F::LYRIC_ALIGN, dirty);
     sync_eq(lyric_metrics, &src.lyric_metrics, F::LYRIC_METRICS, dirty);
-    sync_copy(backdrop, src.backdrop, F::BACKDROP, dirty);
     sync_copy(cover_glow, src.cover_glow, F::COVER_GLOW, dirty);
     sync_eq(low_power, &src.low_power, F::LOW_POWER, dirty);
     sync_copy(show_format, src.show_format, F::SHOW_FORMAT, dirty);
@@ -713,6 +712,7 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(update_url, &src.update_url, F::UPDATE_URL, dirty);
     sync_copy(speaker_lyrics, src.speaker_lyrics, F::SPEAKER_LYRICS, dirty);
     sync_copy(phone, src.phone, F::PHONE, dirty);
+    sync_eq(theme, &src.theme, F::THEME, dirty);
     sync_eq(appearance, &src.appearance, F::APPEARANCE, dirty);
     sync_copy(web_ui_available, src.web_ui_available, F::WEB_UI_AVAILABLE, dirty);
     sync_copy(real_ip_enabled, src.real_ip_enabled, F::REAL_IP_ENABLED, dirty);

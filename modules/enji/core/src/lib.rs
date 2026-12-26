@@ -36,9 +36,9 @@ mod watch_audio;
 use bern::{CommandError, media::MediaSource, prelude::Answer};
 use enji_kit::{convert, plays};
 use enji_protocol::enji::{
-    self, Appearance, CloseAction, CopyKind, DesktopLyricEffect, GlobalKeyAction, KeyAction, Login,
+    self, CloseAction, CopyKind, DesktopLyricEffect, GlobalKeyAction, KeyAction, Login,
     LyricAlign, LyricSize, MiniWindowTheme, Panel, Playlist, Quality, RuntimeLogEntry,
-    RuntimeLogLevel, RuntimeLogSnapshot, Song, SongOrder, Source, State, TopRange,
+    RuntimeLogLevel, RuntimeLogSnapshot, Song, SongOrder, Source, State, Theme, TopRange,
 };
 use net::Job;
 use std::sync::{
@@ -645,9 +645,6 @@ impl enji::Commands for EnjiEngine {
     fn set_lyric_align(&mut self, align: LyricAlign) -> Result<(), CommandError> {
         self.submit(Job::SetLyricAlign(align))
     }
-    fn set_backdrop(&mut self, shown: bool) -> Result<(), CommandError> {
-        self.submit(Job::SetBackdrop(shown))
-    }
     fn set_cover_glow(&mut self, shown: bool) -> Result<(), CommandError> {
         self.submit(Job::SetCoverGlow(shown))
     }
@@ -813,8 +810,8 @@ impl enji::Commands for EnjiEngine {
     fn set_speaker_lyrics(&mut self, shown: bool) -> Result<(), CommandError> {
         self.submit(Job::SetSpeakerLyrics(shown))
     }
-    fn set_appearance(&mut self, appearance: Appearance) -> Result<(), CommandError> {
-        self.submit(Job::SetAppearance(appearance))
+    fn set_theme(&mut self, theme: Theme) -> Result<(), CommandError> {
+        self.submit(Job::SetTheme(theme))
     }
     fn set_real_ip_enabled(&mut self, enabled: bool) -> Result<(), CommandError> {
         self.submit(Job::SetRealIpEnabled(enabled))

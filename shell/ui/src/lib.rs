@@ -6,15 +6,11 @@
 //! where the shell leaves room for them.
 
 use bern::prelude::*;
-use enji_protocol::enji::{self, CloseAction, Detail, Login, LowPowerMode};
+use enji_protocol::enji::{self, CloseAction, Detail, Login, LowPowerMode, Theme};
 use enji_shell_protocol::shell;
 use enji_ui::*;
 
 style! {
-    accents {
-        enji: "#FF0732",
-    }
-
     motion {
         // A sheet's spring: quick to rise, settling with the faintest
         // overshoot.
@@ -57,15 +53,6 @@ style! {
         background: color(light: "#FFFFFF", dark: "#FFFFFF"),
         corner: 22,
         shadow: shadow(18, y: 6, opacity: 0.14),
-    }
-
-    // The chosen page in the accent, not the system's selection color.
-    SidebarItem {
-        corner: 8,
-        hover: scale(1.03, snappy),
-        pressed: scale(0.94, press),
-        settle: jelly,
-        selected: fill(accent),
     }
 
     // The small player over the tabs: the song pressed in, nothing more.
@@ -217,12 +204,6 @@ style! {
     }
 }
 
-#[bern::value]
-pub enum Accent {
-    #[label(tr! { "zh-Hans" => "臙脂", "en" => "Enji" })]
-    Enji,
-}
-
 /// The pages of the window. The modules add For You, Charts and Search,
 /// For You first, where the window opens.
 #[bern::value(pages = "main")]
@@ -252,7 +233,7 @@ pub fn app(
     windows: AppWindows,
 ) -> impl View {
     ui! {
-        WindowSet(handle: AppWindows, primary: main, accent: Accent::Enji, appearance: app.appearance, font_family: app.ui_font) {
+        WindowSet(handle: AppWindows, primary: main, appearance: app.appearance, palette: if app.theme == Theme::Oko { "{\"accent\":{\"light\":\"#B3265C\",\"dark\":\"#FF9DB8\"},\"on_accent\":{\"light\":\"#FFFFFF\",\"dark\":\"#3A0A1C\"}}" } else { "" }, font_family: app.ui_font) {
             MenuBar {
                 CommandMenu(label: tr! { "zh-Hans" => "播放控制", "en" => "Controls" }) {
                     CommandItem(id: menu_toggle, label: tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" }, shortcut: app.keys.play_pause) => app.toggle()
@@ -280,7 +261,7 @@ pub fn app(
             }
             // Set to stay in the background, closing the window leaves
             // Enji playing here.
-            StatusItem(shown: app.on_close == CloseAction::Background, image: "assets/tray.svg", label: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" }) {
+            StatusItem(shown: app.on_close == CloseAction::Background, image: "assets/tray.svg", label: tr! { "zh-Hans" => "okoPlayer", "en" => "okoPlayer" }) {
                 if app.mini_window_supported {
                     CommandItem(id: tray_mini, label: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" }, checked: app.mini_window) => app.toggle_mini_window()
                     Divider
@@ -289,7 +270,7 @@ pub fn app(
                 CommandItem(id: tray_previous, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }) => app.previous_song()
                 CommandItem(id: tray_next, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
             }
-            Window(id: main, title: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" }, initial: open, chrome: unified, width: 1200, height: 780, min_width: 960, min_height: 700) {
+            Window(id: main, title: tr! { "zh-Hans" => "okoPlayer", "en" => "okoPlayer" }, initial: open, chrome: unified, width: 1200, height: 780, min_width: 960, min_height: 700) {
                 main_window(app: app)
             }
             Window(id: desktop_lyrics_settings, title: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" }, initial: closed, role: utility, overlay: "lyrics", width: 340, height: 520) {
@@ -387,11 +368,11 @@ pub fn main_window(
                     Shortcut(key: app.keys.mini_window) => app.toggle_mini_window()
                 }
             }
-            // While a song plays, its cover blurred behind the whole window,
+            // In okoPlayer's own look, the cover blurred behind the whole window,
             // under the title bar too, washed so the pages stay easy to read;
             // hidden while the playing sheet covers the whole window.
             if let Some(song) = app.current {
-                if app.backdrop && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) && (!draft.now || window.tv || window.watch) && (!window.watch || nav.page == Page::Playing) {
+                if app.theme == Theme::Oko && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) && (!draft.now || window.tv || window.watch) && (!window.watch || nav.page == Page::Playing) {
                     Stack(under_bars: true) {
                         Canvas(label: song.name) {
                             Shape(kind: rect, fill: surface.canvas)
@@ -521,8 +502,8 @@ pub fn desktop_shell(
             Sidebar(id: pages, selection: nav.page, fallback: Page::Local, persist_width: true) {
                 SidebarHeader(role: title) {
                     Row(gap: 8, align: center) {
-                        Image(source: "assets/mark.png", width: 22, height: 22, label: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" })
-                        Text(content: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" }, style: headline, bold: true)
+                        Image(source: "assets/mark.png", width: 22, height: 22, label: tr! { "zh-Hans" => "okoPlayer", "en" => "okoPlayer" })
+                        Text(content: tr! { "zh-Hans" => "okoPlayer", "en" => "okoPlayer" }, style: headline, bold: true)
                     }
                 }
                 Pages(slot: main)
