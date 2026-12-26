@@ -142,7 +142,7 @@ pub fn sign_in(app: enji::Client) -> impl View {
                         Row(gap: 28, padding_x: 28, padding_y: 24, align: center) {
                             sign_in_picture(app: app)
                             Column(gap: 16, align: leading) {
-                                Image(source: "assets/mark.png", width: 36, height: 36, label: tr! { "zh-Hans" => "Enji Music", "zh-Hant" => "Enji Music", "en" => "Enji Music" })
+                                Image(source: "assets/mark.png", width: 36, height: 36, label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" })
                                 Text(content: tr! { "zh-Hans" => "登录网易云音乐", "zh-Hant" => "登入網易雲音樂", "en" => "Sign In to NetEase Cloud Music" }, style: title3, bold: true)
                                 sign_in_steps(app: app)
                             }
@@ -151,7 +151,7 @@ pub fn sign_in(app: enji::Client) -> impl View {
                         Row(padding_x: if window.compact { 20 } else { 32 }, padding_y: 32) {
                             Spacer
                             Column(gap: 20, align: center) {
-                                Image(source: "assets/mark.png", width: 44, height: 44, label: tr! { "zh-Hans" => "Enji Music", "zh-Hant" => "Enji Music", "en" => "Enji Music" })
+                                Image(source: "assets/mark.png", width: 44, height: 44, label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" })
                                 Text(content: tr! { "zh-Hans" => "登录网易云音乐", "zh-Hant" => "登入網易雲音樂", "en" => "Sign In to NetEase Cloud Music" }, style: title2, bold: true)
                                 sign_in_code(app: app)
                             }
@@ -4883,9 +4883,9 @@ pub fn settings_identity(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 0) {
             Row(gap: 14, padding: 16, align: center) {
-                Image(source: "assets/mark.png", width: 42, height: 42, label: tr! { "zh-Hans" => "Enji Music", "zh-Hant" => "Enji Music", "en" => "Enji Music" })
+                Image(source: "assets/mark.png", width: 42, height: 42, label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" })
                 Column(gap: 3, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "Enji Music", "zh-Hant" => "Enji Music", "en" => "Enji Music" }, style: headline)
+                    Text(content: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" }, style: headline)
                     Text(content: tr! { "zh-Hans" => "版本 {version}", "zh-Hant" => "版本 {version}", "en" => "Version {version}"; version: window.app_version }, style: caption, emphasis: secondary)
                     if app.bern_credit {
                         if app.bern_link_supported {
@@ -4899,35 +4899,16 @@ pub fn settings_identity(app: enji::Client) -> impl View {
                 }
                 Spacer
             }
-            Column(padding_x: 16) { Divider }
-            if app.update_checking {
-                Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
-                    Progress(label: tr! { "zh-Hans" => "正在检查更新…", "zh-Hant" => "正在檢查更新…", "en" => "Checking for Updates…" })
-                    Spacer
-                }
-            } else {
-                Button(id: check_update, label: tr! { "zh-Hans" => "检查更新", "zh-Hant" => "檢查更新", "en" => "Check for Updates" }, variant: row, width: fill) {
-                    Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
-                        Column(width: 22, align: center) {
-                            Stack(variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "检查更新", "zh-Hant" => "檢查更新", "en" => "Check for Updates" }, icon: "arrow.clockwise", display: icon, font_size: 15)
-                            }
-                        }
-                        Text(content: tr! { "zh-Hans" => "检查更新", "zh-Hant" => "檢查更新", "en" => "Check for Updates" })
-                        Spacer
-                    }
-                } => app.check_update()
-            }
             if app.github_link_supported && !window.watch {
                 Column(padding_x: 16) { Divider }
-                Button(id: open_github_repo, label: tr! { "zh-Hans" => "GitHub", "zh-Hant" => "GitHub", "en" => "GitHub" }, variant: row, width: fill) {
+                Button(id: open_github_repo, label: tr! { "zh-Hans" => "基于 Enji 开发", "zh-Hant" => "以 Enji 為基礎", "en" => "Based on Enji" }, variant: row, width: fill) {
                     Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
                         Column(width: 22, align: center) {
                             Stack(variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "GitHub", "zh-Hant" => "GitHub", "en" => "GitHub" }, icon: "globe", display: icon, font_size: 15)
+                                Label(title: tr! { "zh-Hans" => "基于 Enji 开发", "zh-Hant" => "以 Enji 為基礎", "en" => "Based on Enji" }, icon: "globe", display: icon, font_size: 15)
                             }
                         }
-                        Text(content: tr! { "zh-Hans" => "GitHub", "zh-Hant" => "GitHub", "en" => "GitHub" })
+                        Text(content: tr! { "zh-Hans" => "基于 Enji 开发", "zh-Hant" => "以 Enji 為基礎", "en" => "Based on Enji" })
                         Spacer
                         Stack(variant: quiet) {
                             Label(title: tr! { "zh-Hans" => "打开", "zh-Hant" => "開啟", "en" => "Open" }, icon: "arrow.up.right.square", display: icon, font_size: 13)
@@ -4975,7 +4956,7 @@ pub fn settings_account_entry(app: enji::Client) -> impl View {
             } => app.open_account()
         } else {
             Row(gap: 14, padding: 16, align: center) {
-                Image(source: "assets/mark.png", width: 44, height: 44, label: tr! { "zh-Hans" => "Enji Music", "zh-Hant" => "Enji Music", "en" => "Enji Music" })
+                Image(source: "assets/mark.png", width: 44, height: 44, label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" })
                 Text(content: tr! { "zh-Hans" => "未登录", "zh-Hant" => "尚未登入", "en" => "Not Signed In" }, style: headline)
                 Spacer
                 Button(id: settings_sign_in, label: tr! { "zh-Hans" => "扫码登录", "zh-Hant" => "掃描登入", "en" => "Sign In" }, icon: "qrcode", prominence: prominent, shape: capsule) => app.sign_in()
