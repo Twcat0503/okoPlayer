@@ -4265,14 +4265,15 @@ final class BernPictures {
     /// Persistent on-disk raw byte cache, written and evicted serially off MainActor.
     private final class DiskCache: @unchecked Sendable {
         private static let maxFileBytes = 16 * 1024 * 1024
-        private static let maxTotalBytes = 256 * 1024 * 1024
-        private static let targetTotalBytes = 192 * 1024 * 1024
         private static let evictInterval = 16
 
+        /// The app's own folder: `BernPictures` is shared with other apps
+        /// built on Bern.
         private let directory: URL? = FileManager.default
             .urls(for: .cachesDirectory, in: .userDomainMask)
             .first?
-            .appendingPathComponent("BernPictures", isDirectory: true)
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "io.github.twcat0503.okoplayer", isDirectory: true)
+            .appendingPathComponent("Pictures", isDirectory: true)
         private let queue = DispatchQueue(label: "dev.bern.pictures.disk", qos: .utility)
         private var writeCount = 0
 
@@ -4352,6 +4353,44 @@ final class BernPictures {
             }
         }
 
+        /// Evicts down to the limit now, without waiting for more writes.
+        func trim() async {
+            guard let dir = directory else { return }
+            await withCheckedContinuation { continuation in
+                queue.async {
+                    self.evictIfNeeded(in: dir, using: .default)
+                    continuation.resume()
+                }
+            }
+        }
+
+        func size() async -> Int {
+            guard let dir = directory else { return 0 }
+            return await withCheckedContinuation { continuation in
+                queue.async {
+                    let entries = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+                    let total = entries.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+                    continuation.resume(returning: total)
+                }
+            }
+        }
+
+        /// Removes the pictures and unfinished writes; writes queued before
+        /// this are removed too.
+        func clear() async {
+            guard let dir = directory else { return }
+            await withCheckedContinuation { continuation in
+                queue.async {
+                    let fm = FileManager.default
+                    for entry in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+                    where entry.pathExtension == "img" || entry.lastPathComponent.hasPrefix(".tmp.") {
+                        try? fm.removeItem(at: entry)
+                    }
+                    continuation.resume()
+                }
+            }
+        }
+
         private func evictIfNeeded(in dir: URL, using fm: FileManager) {
             guard let entries = try? fm.contentsOfDirectory(
                 at: dir,
@@ -4369,10 +4408,11 @@ final class BernPictures {
                 items.append((entry, size, mtime))
                 totalBytes += size
             }
-            guard totalBytes > Self.maxTotalBytes else { return }
+            let limit = PictureCacheSettings.storedLimitMB * 1024 * 1024
+            guard totalBytes > limit else { return }
             items.sort { $0.mtime < $1.mtime }
             for item in items {
-                guard totalBytes > Self.targetTotalBytes else { break }
+                guard totalBytes > limit / 4 * 3 else { break }
                 if (try? fm.removeItem(at: item.url)) != nil {
                     totalBytes -= item.size
                 }
@@ -4397,6 +4437,24 @@ final class BernPictures {
     private static let maxRefused = 512
     private nonisolated static let remoteGate = RemoteGate(limit: 4)
     private nonisolated static let disk = DiskCache()
+
+    nonisolated static func trimDisk() async { await disk.trim() }
+    nonisolated static func diskSize() async -> Int { await disk.size() }
+    nonisolated static func clearDisk() async { await disk.clear() }
+
+    /// The bytes of the picture at `url` if they are on this device already:
+    /// in memory, in the disk cache, or a local file. Nothing is downloaded.
+    func atHand(_ url: String) async -> Data? {
+        if let data = rawBytes[url] { return data }
+        if Self.diskCacheable(url) { return await Self.disk.read(for: url) }
+        guard let location = URL(string: url), location.isFileURL else { return nil }
+        return await Self.contents(of: location)
+    }
+
+    @concurrent
+    private nonisolated static func contents(of file: URL) async -> Data? {
+        try? Data(contentsOf: file)
+    }
 
     @ObservationIgnored private var pictures: [Request: BernPicture] = [:]
     @ObservationIgnored private var pictureOrder: [Request] = []

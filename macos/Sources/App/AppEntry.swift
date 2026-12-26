@@ -210,6 +210,7 @@ struct BernApplication: App {
             try BernEngine.shared.bernApply(field, &reader)
         }
         BernStatusArea.shown = true
+        SongNotifier.shared.start()
     }
 
     var body: some Scene {
