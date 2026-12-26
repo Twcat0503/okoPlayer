@@ -2,6 +2,20 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 圖示（Windows）
+
+- Enji 的紅色等化器圖示換成 okoPlayer 的櫻花：程式檔、視窗、工作列、系統匣，以及標題列、登入與設定頁裡的標誌。
+- 標誌與系統匣圖示和 macOS 版共用同一份檔案。
+- iOS、Android 與 Linux 的圖示還是 Enji 的。
+
+| 檔案 | 用途 |
+|---|---|
+| `assets/icon/okoplayer.svg` | 圖示的原始檔 |
+| `assets/icon/okoplayer.ico` | Windows 的程式圖示，16 到 256px |
+| `assets/mark.png` | 介面裡的標誌 |
+| `assets/tray.svg` | 系統匣的單色圖示，跟著工作列變黑或變白 |
+| `Bern.toml` | Windows 改用新的圖示 |
+
 ## 2026-12-27 Windows 的迷你視窗
 
 - 迷你視窗改成站在霧上的卡片，有小、中、大三種大小；播放佇列是旁邊的另一張卡片。行為見 `UI_FLOATING.md`。
