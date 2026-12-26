@@ -19,6 +19,8 @@ members = [
     "modules/search/protocol",
     "modules/search/core",
     "modules/search/ui",
+    "modules/oko/protocol",
+    "modules/oko/core",
 ]
 
 [workspace.package]

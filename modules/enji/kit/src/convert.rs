@@ -311,6 +311,20 @@ pub fn user(value: &Value) -> User {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The older keys some answers use, such as the similar songs'.
+    #[test]
+    fn songs_read_the_older_keys() {
+        let list = songs(
+            &json!([{ "id": 5, "name": "n", "duration": 61000,
+                "artists": [{ "id": 2, "name": "a" }],
+                "album": { "id": 3, "name": "b", "picUrl": "http://x/y.jpg" } }]),
+            &Value::Null,
+        );
+        assert_eq!((list[0].artists.as_str(), list[0].album.as_str(), list[0].duration.as_str()), ("a", "b", "1:01"));
+        assert_eq!((list[0].artist_id, list[0].album_id), (2, 3));
+        assert!(list[0].cover.url.starts_with("https://x/y.jpg"));
+    }
     use serde_json::json;
 
     #[test]

@@ -6,6 +6,7 @@
 pub mod convert;
 pub mod copies;
 pub mod credentials;
+pub mod downloads;
 pub mod live;
 pub mod plays;
 pub mod profile;

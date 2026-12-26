@@ -584,6 +584,8 @@ pub mod enji {
         Artist,
         #[label(tr! { "zh-Hans" => "用户听歌排行", "zh-Hant" => "使用者聽歌排行", "en" => "User's Most Played" })]
         UserTop,
+        #[label(tr! { "zh-Hans" => "相似歌曲", "zh-Hant" => "相似歌曲", "en" => "Similar Songs" })]
+        Similar,
     }
 
     #[value]
