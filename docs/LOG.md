@@ -2,6 +2,16 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-26 桌面歌詞與小視窗的規劃
+
+- 重新規劃 Windows 與 macOS 的桌面歌詞與小視窗，還沒實作。
+- 用小測試確認 Windows 可以把 WinUI 內容與歌詞透明地放在柔邊的霧上。
+
+| 檔案 | 用途 |
+|---|---|
+| `docs/UI_FLOATING.md`、`docs/ui/floating/` | 規劃、元件對照與示意圖 |
+| `spikes/floating/` | Windows 柔邊霧的小測試 |
+
 ## 2026-12-26 輸出裝置
 
 - 電腦版可以在「設定 › 播放與音訊」選擇輸出裝置，預設跟隨系統。行為見 `okoPlayer.md`。
