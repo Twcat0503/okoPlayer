@@ -15,6 +15,10 @@ tokio.workspace = true
 serde_json.workspace = true
 dirs = "6"
 
+# The sound outputs, by the library the core plays through.
+[target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
+rodio = { version = "0.20", default-features = false }
+
 # The sign-in data, in the login Keychain.
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3.7.0"

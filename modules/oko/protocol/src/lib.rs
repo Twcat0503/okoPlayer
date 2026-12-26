@@ -1,6 +1,6 @@
 //! The protocol of okoPlayer's own additions: songs similar to the ones
 //! just heard, the quality of downloads and how they are named and sorted
-//! into folders.
+//! into folders, and the sound output to play on.
 
 #[bern::protocol(namespace = "oko", version = 1)]
 pub mod oko {
@@ -46,6 +46,15 @@ pub mod oko {
         Hires,
     }
 
+    /// A sound output to choose.
+    #[value]
+    pub struct SoundOutput {
+        /// Empty for the system's default.
+        pub id: String,
+        #[content]
+        pub name: String,
+    }
+
     #[state]
     pub struct State {
         /// Songs similar to the ones asked about.
@@ -57,6 +66,15 @@ pub mod oko {
         pub download_naming: DownloadNaming,
         pub download_folders: DownloadFolders,
         pub download_quality: DownloadQuality,
+        /// This system lets an app choose its sound output.
+        pub output_supported: bool,
+        /// The outputs to choose from, once `load_outputs` asked for them.
+        #[keyed(id)]
+        pub outputs: Vec<SoundOutput>,
+        /// The `id` of the output chosen.
+        pub output: String,
+        /// The output chosen is not plugged in; the system's default plays.
+        pub output_missing: bool,
     }
 
     #[commands]
@@ -75,5 +93,9 @@ pub mod oko {
         fn account_changed(&mut self, signed_in: bool) -> Result<(), CommandError>;
         /// The quality songs downloaded from now on are fetched in.
         fn set_download_quality(&mut self, quality: DownloadQuality) -> Result<(), CommandError>;
+        /// Play on the output of this `id`, or on the system's default.
+        fn set_output(&mut self, id: String) -> Result<(), CommandError>;
+        /// List the outputs, and again whenever they change.
+        fn load_outputs(&mut self) -> Result<(), CommandError>;
     }
 }

@@ -2,6 +2,25 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-26 輸出裝置
+
+- 電腦版可以在「設定 › 播放與音訊」選擇輸出裝置，預設跟隨系統。行為見 `okoPlayer.md`。
+- 音訊函式庫只提供裝置名稱，兩個同名的裝置無法分辨。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 紀錄型別 | `SoundOutput { id, name }` |
+| `State` 欄位 | `output_supported`、`outputs`、`output`、`output_missing` |
+| 指令 | `set_output`、`load_outputs` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/src/output.rs` | 儲存選擇的裝置，列出與尋找裝置 |
+| `modules/enji/core/src/audio.rs` | 播放到選擇的裝置，拔除時改用系統預設 |
+| `modules/oko/core/src/lib.rs`、`modules/oko/ui/src/lib.rs` | 裝置清單與設定 |
+
 ## 2026-12-26 下載音質
 
 - 下載音質可以和播放音質分開，預設與播放相同。選項是原有的五級，沒有增加更高的音質。

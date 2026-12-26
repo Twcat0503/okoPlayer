@@ -42,6 +42,7 @@ const LOOK_AGAIN: Duration = Duration::from_secs(2);
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod desktop {
     use super::Command;
+    use enji_kit::output;
     use rodio::{
         cpal::{
             self,
@@ -92,6 +93,8 @@ mod desktop {
         sample_format: SampleFormat,
         opened_at: Instant,
         from_recovery: bool,
+        /// The output the person chose, not the system's default.
+        on_chosen: bool,
         stream: Option<Stream>,
     }
 
@@ -105,10 +108,22 @@ mod desktop {
     }
 
     impl Shared {
+        /// Opens the output the person chose, or the system's default when
+        /// none is chosen or it cannot be used.
         pub(super) fn open(wake: mpsc::Sender<Command>, from_recovery: bool) -> Result<Self, String> {
+            if let Some(device) = output::find()
+                && let Ok(mut shared) = Self::open_device(device, wake.clone(), from_recovery)
+            {
+                shared.on_chosen = true;
+                return Ok(shared);
+            }
             let device = cpal::default_host()
                 .default_output_device()
                 .ok_or_else(|| "没有可用的音频输出设备".to_string())?;
+            Self::open_device(device, wake, from_recovery)
+        }
+
+        fn open_device(device: cpal::Device, wake: mpsc::Sender<Command>, from_recovery: bool) -> Result<Self, String> {
             let device_name = device.name().ok();
             let default_config = device
                 .default_output_config()
@@ -134,6 +149,10 @@ mod desktop {
 
         pub(super) fn is_broken(&self) -> bool {
             self.broken.load(Ordering::Acquire)
+        }
+
+        pub(super) fn on_chosen(&self) -> bool {
+            self.on_chosen
         }
 
         pub(super) fn set_muted(&self, on: bool) {
@@ -326,6 +345,7 @@ mod desktop {
             sample_format,
             opened_at: Instant::now(),
             from_recovery,
+            on_chosen: false,
             stream: Some(stream),
         })
     }
@@ -352,8 +372,14 @@ mod desktop {
     }
 }
 
-/// The system's audio output on desktop platforms (macOS / Windows / Linux),
-/// following system default device switches and recovering from disconnects.
+/// How often the chosen output is looked for after the outputs changed: one
+/// just plugged in may not be ready at once.
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+const LOOKS_FOR_CHOSEN: u8 = 3;
+
+/// The audio output on desktop platforms (macOS / Windows / Linux): the one
+/// the person chose, or the system's default, following its switches. It
+/// recovers from disconnects, on the default until the chosen one is back.
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 struct Output {
     shared: Option<desktop::Shared>,
@@ -364,6 +390,8 @@ struct Output {
     pending_generation: Option<u64>,
     missing: bool,
     recover_next: bool,
+    /// How often the chosen output is still looked for.
+    looks: u8,
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
@@ -392,6 +420,10 @@ impl Output {
             let _ = wake_cb.send(Command::RouteChanged);
         });
         let seen_generation = bern::audio_output::generation();
+        let wake_chosen = wake.clone();
+        enji_kit::output::listen(Box::new(move || {
+            let _ = wake_chosen.send(Command::OutputChosen);
+        }));
         Self {
             shared: None,
             wake,
@@ -401,7 +433,31 @@ impl Output {
             pending_generation: None,
             missing: false,
             recover_next: false,
+            looks: 0,
         }
+    }
+
+    /// Another output was chosen: whether what plays should move.
+    fn rechosen(&mut self) -> bool {
+        self.looks = 0;
+        self.recover_next = false;
+        self.shared.is_some() || self.missing
+    }
+
+    fn on_chosen(&self) -> bool {
+        self.shared.as_ref().is_some_and(desktop::Shared::on_chosen)
+    }
+
+    /// Whether the chosen output is back while the default stands in for it.
+    fn chosen_is_back(&mut self, outputs_changed: bool) -> bool {
+        if outputs_changed {
+            self.looks = LOOKS_FOR_CHOSEN;
+        }
+        if self.looks == 0 || self.shared.is_none() || self.on_chosen() {
+            return false;
+        }
+        self.looks -= 1;
+        enji_kit::output::find().is_some()
     }
 
     fn share(&mut self) -> Result<&desktop::Shared, String> {
@@ -461,7 +517,13 @@ impl Output {
             return true;
         }
 
-        if default_changed || fallback_gen_changed {
+        if self.chosen_is_back(default_changed || list_changed || fallback_gen_changed) {
+            self.recover_next = false;
+            return true;
+        }
+
+        // The system's default does not matter to an output of its own.
+        if (default_changed || fallback_gen_changed) && !self.on_chosen() {
             let reported_name = self
                 .events
                 .last_default_name
@@ -498,7 +560,7 @@ impl Output {
 
     fn refresh_before_play(&mut self) {
         let default_changed = self.events.default_changed.swap(false, Ordering::AcqRel);
-        self.events.list_changed.store(false, Ordering::Release);
+        let list_changed = self.events.list_changed.swap(false, Ordering::AcqRel);
         let current_gen = bern::audio_output::generation();
         if current_gen != self.seen_generation
             && self.events.callback_generation.load(Ordering::Acquire) >= current_gen
@@ -506,7 +568,10 @@ impl Output {
             self.seen_generation = current_gen;
             self.pending_generation = None;
         }
-        if self.is_broken() || default_changed {
+        if self.is_broken()
+            || self.chosen_is_back(default_changed || list_changed)
+            || default_changed && !self.on_chosen()
+        {
             self.release();
         }
     }
@@ -1414,6 +1479,8 @@ enum Command {
     Exclusive(bool),
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     RouteChanged,
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+    OutputChosen,
     Stop,
     StopSync(mpsc::Sender<()>),
 }
@@ -2017,6 +2084,10 @@ fn run(
             #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
             Ok(Command::RouteChanged) => {
                 moving = output.moved();
+            }
+            #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+            Ok(Command::OutputChosen) => {
+                moving = output.rechosen();
             }
             Ok(Command::Stop) => {
                 if sink.take().is_some() {

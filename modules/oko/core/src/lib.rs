@@ -2,12 +2,13 @@
 //! similar to a few others, away from the engine; `wake` takes them in and
 //! hands them to the core, which plays a song of them by its place. It also
 //! changes the quality of downloads and how they are named and sorted, which
-//! the core reads from `enji_kit::downloads`.
+//! the core reads from `enji_kit::downloads`, and the sound output, which the
+//! thread that plays reads from `enji_kit::output`.
 
 use bern::CommandError;
-use enji_kit::{convert, downloads};
+use enji_kit::{convert, downloads, output};
 use enji_protocol::enji::{self, Song, Source};
-use oko_protocol::oko::{self, DownloadFolders, DownloadNaming, DownloadQuality, State};
+use oko_protocol::oko::{self, DownloadFolders, DownloadNaming, DownloadQuality, SoundOutput, State};
 use serde_json::Value;
 use std::{
     collections::HashSet,
@@ -34,6 +35,10 @@ pub struct OkoEngine {
     started: bool,
     /// The local copies and play counts the songs show.
     dressed: u64,
+    /// The names of the outputs plugged in, as last listed, for `wake`.
+    listed: Arc<Mutex<Option<Vec<String>>>>,
+    /// Lists the outputs again when they change, once they were asked for.
+    outputs_watch: Option<bern::audio_output::Subscription>,
     /// The last `wake` changed nothing.
     quiet: bool,
 }
@@ -49,6 +54,10 @@ impl Default for OkoEngine {
                 download_naming: naming_of(choices.naming),
                 download_folders: folders_of(choices.folders),
                 download_quality: quality_of(choices.quality),
+                output_supported: output::SUPPORTED,
+                outputs: Vec::new(),
+                output: output::chosen().unwrap_or_default(),
+                output_missing: false,
             },
             inbox: Arc::default(),
             load: 0,
@@ -56,6 +65,8 @@ impl Default for OkoEngine {
             netease: enji_kit::netease_on(),
             started: false,
             dressed: enji_kit::dressing(),
+            listed: Arc::default(),
+            outputs_watch: None,
             quiet: false,
         }
     }
@@ -86,6 +97,35 @@ fn quality_of(quality: Option<downloads::Quality>) -> DownloadQuality {
         Some(downloads::Quality::Lossless) => DownloadQuality::Lossless,
         Some(downloads::Quality::Hires) => DownloadQuality::Hires,
     }
+}
+
+/// The outputs to choose from: the system's default, called `default`, those
+/// plugged in, and the one `chosen` even when it is not.
+fn outputs_of(default: String, names: &[String], chosen: &str) -> Vec<SoundOutput> {
+    let absent = (!chosen.is_empty() && !names.iter().any(|name| name == chosen)).then_some(chosen);
+    let named = names.iter().map(String::as_str).chain(absent);
+    std::iter::once(SoundOutput { id: String::new(), name: default })
+        .chain(named.map(|name| SoundOutput { id: name.to_owned(), name: name.to_owned() }))
+        .collect()
+}
+
+fn default_output_label() -> String {
+    if bern::platform::ui_language().trim().to_ascii_lowercase().starts_with("en") {
+        "Follow System".into()
+    } else {
+        enji_kit::texts::shown("跟随系统")
+    }
+}
+
+/// List the outputs away from the engine, into `listed`.
+fn list_outputs(listed: Arc<Mutex<Option<Vec<String>>>>, waker: Option<bern::wake::Waker>) {
+    std::thread::spawn(move || {
+        let names = output::names();
+        *listed.lock().unwrap_or_else(|e| e.into_inner()) = Some(names);
+        if let Some(waker) = waker {
+            waker.wake();
+        }
+    });
 }
 
 /// The first few distinct ids of NetEase songs among `seeds`.
@@ -140,6 +180,12 @@ impl OkoEngine {
         self.state.similar_loading = true;
         self.state.similar_failed = false;
         Some((self.load, ids))
+    }
+
+    fn show_outputs(&mut self, names: &[String]) {
+        self.state.outputs = outputs_of(default_output_label(), names, &self.state.output);
+        self.state.output_missing =
+            !self.state.output.is_empty() && !names.iter().any(|name| *name == self.state.output);
     }
 
     /// Take in what the loads brought back; whether any of it was current.
@@ -230,6 +276,28 @@ impl oko::Commands for OkoEngine {
         Ok(())
     }
 
+    fn set_output(&mut self, id: String) -> Result<(), CommandError> {
+        output::choose(Some(id.clone()));
+        self.state.output = id;
+        // Whether it is plugged in shows once the outputs are listed again.
+        self.state.output_missing = false;
+        self.load_outputs()
+    }
+
+    fn load_outputs(&mut self) -> Result<(), CommandError> {
+        if !output::SUPPORTED {
+            return Ok(());
+        }
+        let (listed, waker) = (self.listed.clone(), bern::wake::waker());
+        if self.outputs_watch.is_none() {
+            let (listed, waker) = (listed.clone(), waker.clone());
+            self.outputs_watch =
+                Some(bern::audio_output::subscribe(move |_| list_outputs(listed.clone(), waker.clone())));
+        }
+        list_outputs(listed, waker);
+        Ok(())
+    }
+
     fn netease_changed(&mut self, on: bool) -> Result<(), CommandError> {
         self.netease = on;
         if !on {
@@ -261,6 +329,11 @@ impl oko::Engine for OkoEngine {
             }
         }
         self.quiet = !self.take_in() && !first;
+        let listed = self.listed.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(names) = listed {
+            self.quiet = false;
+            self.show_outputs(&names);
+        }
         // A copy found or a song played since: shown, and played, so.
         if enji_kit::dressing() != self.dressed {
             self.dressed = enji_kit::dressing();
@@ -298,6 +371,26 @@ mod tests {
 
     fn answer(engine: &OkoEngine, load: u64, loaded: Loaded) {
         engine.inbox.lock().unwrap().push((load, loaded));
+    }
+
+    #[test]
+    fn an_output_that_is_not_plugged_in_stays_chosen() {
+        let mut engine = engine();
+        engine.state.output = "DAC".into();
+        let ids = |engine: &OkoEngine| engine.state.outputs.iter().map(|one| one.id.clone()).collect::<Vec<_>>();
+
+        engine.show_outputs(&["Speakers".into()]);
+        assert_eq!(ids(&engine), ["", "Speakers", "DAC"]);
+        assert!(engine.state.output_missing);
+
+        engine.show_outputs(&["DAC".into(), "Speakers".into()]);
+        assert_eq!(ids(&engine), ["", "DAC", "Speakers"]);
+        assert!(!engine.state.output_missing);
+
+        engine.state.output.clear();
+        engine.show_outputs(&[]);
+        assert_eq!(ids(&engine), [""]);
+        assert!(!engine.state.output_missing);
     }
 
     #[test]

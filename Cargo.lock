@@ -1034,6 +1034,7 @@ dependencies = [
  "dirs",
  "enji-protocol",
  "ncm-api-rs",
+ "rodio",
  "security-framework",
  "serde_json",
  "tokio",

@@ -1,5 +1,6 @@
 # What okoPlayer adds to the engine: songs similar to the ones just heard,
-# the quality of downloads and how they are named and sorted into folders.
+# the quality of downloads and how they are named and sorted into folders,
+# and the sound output to play on.
 
 [module]
 id = "oko"
@@ -24,4 +25,4 @@ supported = ["zh-Hans", "zh-Hant", "en"]
 default = "zh-Hans"
 
 [contributes]
-playback_quality = ["download_quality_setting"]
+playback_quality = ["sound_settings"]
