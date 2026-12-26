@@ -1,13 +1,18 @@
 //! The engine of okoPlayer's own additions. It asks NetEase for the songs
 //! similar to a few others, away from the engine; `wake` takes them in and
 //! hands them to the core, which plays a song of them by its place. It also
-//! changes how downloads are named and sorted, which the core reads from
-//! `enji_kit::downloads`.
+//! changes the quality of downloads and how they are named and sorted, which
+//! the core reads from `enji_kit::downloads`, and the sound output, which the
+//! thread that plays reads from `enji_kit::output`. How the desktop lyrics
+//! float is kept in `enji_kit::floating`; the core changes it too, when the
+//! lyrics' own control is pressed.
 
 use bern::CommandError;
-use enji_kit::{convert, downloads};
-use enji_protocol::enji::{self, Song, Source};
-use oko_protocol::oko::{self, DownloadFolders, DownloadNaming, State};
+use enji_kit::{convert, downloads, floating, output};
+use enji_protocol::enji::{self, DesktopLyricValue, Song, Source};
+use oko_protocol::oko::{
+    self, DownloadFolders, DownloadNaming, DownloadQuality, LyricSecondLine, MiniSize, SoundOutput, State,
+};
 use serde_json::Value;
 use std::{
     collections::HashSet,
@@ -16,6 +21,9 @@ use std::{
 
 /// How many songs are asked about at once.
 const SEEDS: usize = 4;
+
+/// The second line of the desktop lyrics, of the first one's size.
+const SECOND_SIZE: f64 = 16.0 / 28.0;
 
 /// What a load brought back: the songs, or nothing when NetEase answered for
 /// none of the seeds.
@@ -34,6 +42,12 @@ pub struct OkoEngine {
     started: bool,
     /// The local copies and play counts the songs show.
     dressed: u64,
+    /// The names of the outputs plugged in, as last listed, for `wake`.
+    listed: Arc<Mutex<Option<Vec<String>>>>,
+    /// Lists the outputs again when they change, once they were asked for.
+    outputs_watch: Option<bern::audio_output::Subscription>,
+    /// How the desktop lyrics float, as last shown.
+    floating: floating::Choices,
     /// The last `wake` changed nothing.
     quiet: bool,
 }
@@ -41,6 +55,7 @@ pub struct OkoEngine {
 impl Default for OkoEngine {
     fn default() -> Self {
         let choices = downloads::choices();
+        let lyrics = floating::choices();
         Self {
             state: State {
                 similar: Vec::new(),
@@ -48,6 +63,18 @@ impl Default for OkoEngine {
                 similar_failed: false,
                 download_naming: naming_of(choices.naming),
                 download_folders: folders_of(choices.folders),
+                download_quality: quality_of(choices.quality),
+                output_supported: output::SUPPORTED,
+                outputs: Vec::new(),
+                output: output::chosen().unwrap_or_default(),
+                output_missing: false,
+                mist_supported: floating::SUPPORTED,
+                lyric_second_line: second_line_of(lyrics.second),
+                lyric_by_word: lyrics.by_word,
+                lyric_breaks: lyrics.breaks,
+                lyric_density: lyrics.density,
+                lyric_own_look: lyrics.own_look,
+                mini_size: mini_size_of(lyrics.mini),
             },
             inbox: Arc::default(),
             load: 0,
@@ -55,6 +82,9 @@ impl Default for OkoEngine {
             netease: enji_kit::netease_on(),
             started: false,
             dressed: enji_kit::dressing(),
+            listed: Arc::default(),
+            outputs_watch: None,
+            floating: lyrics,
             quiet: false,
         }
     }
@@ -74,6 +104,62 @@ fn folders_of(folders: downloads::Folders) -> DownloadFolders {
         downloads::Folders::Artist => DownloadFolders::Artist,
         downloads::Folders::ArtistAlbum => DownloadFolders::ArtistAlbum,
     }
+}
+
+fn quality_of(quality: Option<downloads::Quality>) -> DownloadQuality {
+    match quality {
+        None => DownloadQuality::Playback,
+        Some(downloads::Quality::Standard) => DownloadQuality::Standard,
+        Some(downloads::Quality::Higher) => DownloadQuality::Higher,
+        Some(downloads::Quality::Exhigh) => DownloadQuality::Exhigh,
+        Some(downloads::Quality::Lossless) => DownloadQuality::Lossless,
+        Some(downloads::Quality::Hires) => DownloadQuality::Hires,
+    }
+}
+
+fn second_line_of(second: floating::SecondLine) -> LyricSecondLine {
+    match second {
+        floating::SecondLine::Translation => LyricSecondLine::Translation,
+        floating::SecondLine::Next => LyricSecondLine::Next,
+        floating::SecondLine::None => LyricSecondLine::None,
+    }
+}
+
+fn mini_size_of(size: floating::MiniSize) -> MiniSize {
+    match size {
+        floating::MiniSize::Small => MiniSize::Small,
+        floating::MiniSize::Medium => MiniSize::Medium,
+        floating::MiniSize::Large => MiniSize::Large,
+    }
+}
+
+/// The outputs to choose from: the system's default, called `default`, those
+/// plugged in, and the one `chosen` even when it is not.
+fn outputs_of(default: String, names: &[String], chosen: &str) -> Vec<SoundOutput> {
+    let absent = (!chosen.is_empty() && !names.iter().any(|name| name == chosen)).then_some(chosen);
+    let named = names.iter().map(String::as_str).chain(absent);
+    std::iter::once(SoundOutput { id: String::new(), name: default })
+        .chain(named.map(|name| SoundOutput { id: name.to_owned(), name: name.to_owned() }))
+        .collect()
+}
+
+fn default_output_label() -> String {
+    if bern::platform::ui_language().trim().to_ascii_lowercase().starts_with("en") {
+        "Follow System".into()
+    } else {
+        enji_kit::texts::shown("跟随系统")
+    }
+}
+
+/// List the outputs away from the engine, into `listed`.
+fn list_outputs(listed: Arc<Mutex<Option<Vec<String>>>>, waker: Option<bern::wake::Waker>) {
+    std::thread::spawn(move || {
+        let names = output::names();
+        *listed.lock().unwrap_or_else(|e| e.into_inner()) = Some(names);
+        if let Some(waker) = waker {
+            waker.wake();
+        }
+    });
 }
 
 /// The first few distinct ids of NetEase songs among `seeds`.
@@ -128,6 +214,35 @@ impl OkoEngine {
         self.state.similar_loading = true;
         self.state.similar_failed = false;
         Some((self.load, ids))
+    }
+
+    fn show_outputs(&mut self, names: &[String]) {
+        self.state.outputs = outputs_of(default_output_label(), names, &self.state.output);
+        self.state.output_missing =
+            !self.state.output.is_empty() && !names.iter().any(|name| *name == self.state.output);
+    }
+
+    /// Show how the desktop lyrics and the mini window float; whether that
+    /// changed.
+    fn show_floating(&mut self) -> bool {
+        let choices = floating::choices();
+        if choices == self.floating {
+            return false;
+        }
+        self.floating = choices;
+        self.state.lyric_second_line = second_line_of(choices.second);
+        self.state.lyric_by_word = choices.by_word;
+        self.state.lyric_breaks = choices.breaks;
+        self.state.lyric_density = choices.density;
+        self.state.lyric_own_look = choices.own_look;
+        self.state.mini_size = mini_size_of(choices.mini);
+        true
+    }
+
+    fn choose_floating(&mut self, change: impl FnOnce(&mut floating::Choices)) -> Result<(), CommandError> {
+        floating::choose(change);
+        self.show_floating();
+        Ok(())
     }
 
     /// Take in what the loads brought back; whether any of it was current.
@@ -204,6 +319,87 @@ impl oko::Commands for OkoEngine {
         Ok(())
     }
 
+    fn set_download_quality(&mut self, quality: DownloadQuality) -> Result<(), CommandError> {
+        let kept = match quality {
+            DownloadQuality::Playback => None,
+            DownloadQuality::Standard => Some(downloads::Quality::Standard),
+            DownloadQuality::Higher => Some(downloads::Quality::Higher),
+            DownloadQuality::Exhigh => Some(downloads::Quality::Exhigh),
+            DownloadQuality::Lossless => Some(downloads::Quality::Lossless),
+            DownloadQuality::Hires => Some(downloads::Quality::Hires),
+        };
+        downloads::choose(|choices| choices.quality = kept);
+        self.state.download_quality = quality;
+        Ok(())
+    }
+
+    fn set_output(&mut self, id: String) -> Result<(), CommandError> {
+        output::choose(Some(id.clone()));
+        self.state.output = id;
+        // Whether it is plugged in shows once the outputs are listed again.
+        self.state.output_missing = false;
+        self.load_outputs()
+    }
+
+    fn load_outputs(&mut self) -> Result<(), CommandError> {
+        if !output::SUPPORTED {
+            return Ok(());
+        }
+        let (listed, waker) = (self.listed.clone(), bern::wake::waker());
+        if self.outputs_watch.is_none() {
+            let (listed, waker) = (listed.clone(), waker.clone());
+            self.outputs_watch =
+                Some(bern::audio_output::subscribe(move |_| list_outputs(listed.clone(), waker.clone())));
+        }
+        list_outputs(listed, waker);
+        Ok(())
+    }
+
+    fn set_lyric_second_line(&mut self, line: LyricSecondLine) -> Result<(), CommandError> {
+        self.choose_floating(|choices| {
+            choices.second = match line {
+                LyricSecondLine::Translation => floating::SecondLine::Translation,
+                LyricSecondLine::Next => floating::SecondLine::Next,
+                LyricSecondLine::None => floating::SecondLine::None,
+            }
+        })
+    }
+
+    fn set_lyric_by_word(&mut self, on: bool) -> Result<(), CommandError> {
+        self.choose_floating(|choices| choices.by_word = on)
+    }
+
+    fn set_lyric_breaks(&mut self, on: bool) -> Result<(), CommandError> {
+        self.choose_floating(|choices| choices.breaks = on)
+    }
+
+    fn set_lyric_density(&mut self, percent: f64) -> Result<(), CommandError> {
+        if !percent.is_finite() {
+            return Ok(());
+        }
+        self.choose_floating(|choices| choices.density = percent.round().clamp(0.0, 100.0))
+    }
+
+    fn set_lyric_own_look(&mut self, on: bool) -> Result<(), CommandError> {
+        self.choose_floating(|choices| choices.own_look = on)
+    }
+
+    fn set_floating_size(&mut self, points: f64) -> Result<(), CommandError> {
+        enji::calls::set_desktop_lyric_value(DesktopLyricValue::PrimarySize, points);
+        enji::calls::set_desktop_lyric_value(DesktopLyricValue::SecondarySize, (points * SECOND_SIZE).round());
+        Ok(())
+    }
+
+    fn set_mini_size(&mut self, size: MiniSize) -> Result<(), CommandError> {
+        self.choose_floating(|choices| {
+            choices.mini = match size {
+                MiniSize::Small => floating::MiniSize::Small,
+                MiniSize::Medium => floating::MiniSize::Medium,
+                MiniSize::Large => floating::MiniSize::Large,
+            }
+        })
+    }
+
     fn netease_changed(&mut self, on: bool) -> Result<(), CommandError> {
         self.netease = on;
         if !on {
@@ -233,8 +429,18 @@ impl oko::Engine for OkoEngine {
             } else if let Some(core) = enji::current_state() {
                 self.netease = core.netease;
             }
+            if let Some(waker) = bern::wake::waker() {
+                floating::listen(Box::new(move || {
+                    waker.wake();
+                }));
+            }
         }
-        self.quiet = !self.take_in() && !first;
+        self.quiet = !self.take_in() && !self.show_floating() && !first;
+        let listed = self.listed.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(names) = listed {
+            self.quiet = false;
+            self.show_outputs(&names);
+        }
         // A copy found or a song played since: shown, and played, so.
         if enji_kit::dressing() != self.dressed {
             self.dressed = enji_kit::dressing();
@@ -272,6 +478,26 @@ mod tests {
 
     fn answer(engine: &OkoEngine, load: u64, loaded: Loaded) {
         engine.inbox.lock().unwrap().push((load, loaded));
+    }
+
+    #[test]
+    fn an_output_that_is_not_plugged_in_stays_chosen() {
+        let mut engine = engine();
+        engine.state.output = "DAC".into();
+        let ids = |engine: &OkoEngine| engine.state.outputs.iter().map(|one| one.id.clone()).collect::<Vec<_>>();
+
+        engine.show_outputs(&["Speakers".into()]);
+        assert_eq!(ids(&engine), ["", "Speakers", "DAC"]);
+        assert!(engine.state.output_missing);
+
+        engine.show_outputs(&["DAC".into(), "Speakers".into()]);
+        assert_eq!(ids(&engine), ["", "DAC", "Speakers"]);
+        assert!(!engine.state.output_missing);
+
+        engine.state.output.clear();
+        engine.show_outputs(&[]);
+        assert_eq!(ids(&engine), [""]);
+        assert!(!engine.state.output_missing);
     }
 
     #[test]

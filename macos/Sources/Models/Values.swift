@@ -444,6 +444,63 @@ enum App_DesktopLyricValue: Hashable, Sendable, BernCodable, CaseIterable {
     }
 }
 
+enum App_Theme: Hashable, Sendable, BernCodable, CaseIterable {
+    case system
+    case light
+    case dark
+    case oko
+
+    init(bern reader: inout BernReader) throws {
+        switch try reader.u32() {
+            case 0: self = .system
+            case 1: self = .light
+            case 2: self = .dark
+            case 3: self = .oko
+            default: throw BernDecodeError(message: "invalid Theme")
+        }
+    }
+
+    func encode(bern writer: inout BernWriter) {
+        switch self {
+            case .system: writer.u32(0)
+            case .light: writer.u32(1)
+            case .dark: writer.u32(2)
+            case .oko: writer.u32(3)
+        }
+    }
+
+    /// The declared variant name, used by external entries.
+    var bernName: String {
+        switch self {
+            case .system: "System"
+            case .light: "Light"
+            case .dark: "Dark"
+            case .oko: "Oko"
+        }
+    }
+
+    init?(bernName: String) {
+        switch bernName {
+            case "System": self = .system
+            case "Light": self = .light
+            case "Dark": self = .dark
+            case "Oko": self = .oko
+            default: return nil
+        }
+    }
+}
+
+extension App_Theme: BernLabeled {
+    var bernLabel: String {
+        switch self {
+            case .system: BernText.string("Theme.System")
+            case .light: BernText.string("Theme.Light")
+            case .dark: BernText.string("Theme.Dark")
+            case .oko: BernText.string("Theme.Oko")
+        }
+    }
+}
+
 enum App_Appearance: Hashable, Sendable, BernCodable, CaseIterable {
     case system
     case light
@@ -1503,6 +1560,246 @@ extension App_DownloadFolders: BernLabeled {
     }
 }
 
+enum App_DownloadQuality: Hashable, Sendable, BernCodable, CaseIterable {
+    case playback
+    case standard
+    case higher
+    case exhigh
+    case lossless
+    case hires
+
+    init(bern reader: inout BernReader) throws {
+        switch try reader.u32() {
+            case 0: self = .playback
+            case 1: self = .standard
+            case 2: self = .higher
+            case 3: self = .exhigh
+            case 4: self = .lossless
+            case 5: self = .hires
+            default: throw BernDecodeError(message: "invalid DownloadQuality")
+        }
+    }
+
+    func encode(bern writer: inout BernWriter) {
+        switch self {
+            case .playback: writer.u32(0)
+            case .standard: writer.u32(1)
+            case .higher: writer.u32(2)
+            case .exhigh: writer.u32(3)
+            case .lossless: writer.u32(4)
+            case .hires: writer.u32(5)
+        }
+    }
+
+    /// The declared variant name, used by external entries.
+    var bernName: String {
+        switch self {
+            case .playback: "Playback"
+            case .standard: "Standard"
+            case .higher: "Higher"
+            case .exhigh: "Exhigh"
+            case .lossless: "Lossless"
+            case .hires: "Hires"
+        }
+    }
+
+    init?(bernName: String) {
+        switch bernName {
+            case "Playback": self = .playback
+            case "Standard": self = .standard
+            case "Higher": self = .higher
+            case "Exhigh": self = .exhigh
+            case "Lossless": self = .lossless
+            case "Hires": self = .hires
+            default: return nil
+        }
+    }
+}
+
+extension App_DownloadQuality: BernLabeled {
+    var bernLabel: String {
+        switch self {
+            case .playback: BernText.string("DownloadQuality.Playback")
+            case .standard: BernText.string("DownloadQuality.Standard")
+            case .higher: BernText.string("DownloadQuality.Higher")
+            case .exhigh: BernText.string("DownloadQuality.Exhigh")
+            case .lossless: BernText.string("DownloadQuality.Lossless")
+            case .hires: BernText.string("DownloadQuality.Hires")
+        }
+    }
+}
+
+enum App_LyricSecondLine: Hashable, Sendable, BernCodable, CaseIterable {
+    case translation
+    case next
+    case none
+
+    init(bern reader: inout BernReader) throws {
+        switch try reader.u32() {
+            case 0: self = .translation
+            case 1: self = .next
+            case 2: self = .none
+            default: throw BernDecodeError(message: "invalid LyricSecondLine")
+        }
+    }
+
+    func encode(bern writer: inout BernWriter) {
+        switch self {
+            case .translation: writer.u32(0)
+            case .next: writer.u32(1)
+            case .none: writer.u32(2)
+        }
+    }
+
+    /// The declared variant name, used by external entries.
+    var bernName: String {
+        switch self {
+            case .translation: "Translation"
+            case .next: "Next"
+            case .none: "None"
+        }
+    }
+
+    init?(bernName: String) {
+        switch bernName {
+            case "Translation": self = .translation
+            case "Next": self = .next
+            case "None": self = .none
+            default: return nil
+        }
+    }
+}
+
+extension App_LyricSecondLine: BernLabeled {
+    var bernLabel: String {
+        switch self {
+            case .translation: BernText.string("LyricSecondLine.Translation")
+            case .next: BernText.string("LyricSecondLine.Next")
+            case .none: BernText.string("LyricSecondLine.None")
+        }
+    }
+}
+
+enum App_MiniSize: Hashable, Sendable, BernCodable, CaseIterable {
+    case small
+    case medium
+    case large
+
+    init(bern reader: inout BernReader) throws {
+        switch try reader.u32() {
+            case 0: self = .small
+            case 1: self = .medium
+            case 2: self = .large
+            default: throw BernDecodeError(message: "invalid MiniSize")
+        }
+    }
+
+    func encode(bern writer: inout BernWriter) {
+        switch self {
+            case .small: writer.u32(0)
+            case .medium: writer.u32(1)
+            case .large: writer.u32(2)
+        }
+    }
+
+    /// The declared variant name, used by external entries.
+    var bernName: String {
+        switch self {
+            case .small: "Small"
+            case .medium: "Medium"
+            case .large: "Large"
+        }
+    }
+
+    init?(bernName: String) {
+        switch bernName {
+            case "Small": self = .small
+            case "Medium": self = .medium
+            case "Large": self = .large
+            default: return nil
+        }
+    }
+}
+
+extension App_MiniSize: BernLabeled {
+    var bernLabel: String {
+        switch self {
+            case .small: BernText.string("MiniSize.Small")
+            case .medium: BernText.string("MiniSize.Medium")
+            case .large: BernText.string("MiniSize.Large")
+        }
+    }
+}
+
+enum App_LinkStatus: Hashable, Sendable, BernCodable, CaseIterable {
+    case off
+    case needsId
+    case ready
+    case noDiscord
+    case connected
+    case refused
+
+    init(bern reader: inout BernReader) throws {
+        switch try reader.u32() {
+            case 0: self = .off
+            case 1: self = .needsId
+            case 2: self = .ready
+            case 3: self = .noDiscord
+            case 4: self = .connected
+            case 5: self = .refused
+            default: throw BernDecodeError(message: "invalid LinkStatus")
+        }
+    }
+
+    func encode(bern writer: inout BernWriter) {
+        switch self {
+            case .off: writer.u32(0)
+            case .needsId: writer.u32(1)
+            case .ready: writer.u32(2)
+            case .noDiscord: writer.u32(3)
+            case .connected: writer.u32(4)
+            case .refused: writer.u32(5)
+        }
+    }
+
+    /// The declared variant name, used by external entries.
+    var bernName: String {
+        switch self {
+            case .off: "Off"
+            case .needsId: "NeedsId"
+            case .ready: "Ready"
+            case .noDiscord: "NoDiscord"
+            case .connected: "Connected"
+            case .refused: "Refused"
+        }
+    }
+
+    init?(bernName: String) {
+        switch bernName {
+            case "Off": self = .off
+            case "NeedsId": self = .needsId
+            case "Ready": self = .ready
+            case "NoDiscord": self = .noDiscord
+            case "Connected": self = .connected
+            case "Refused": self = .refused
+            default: return nil
+        }
+    }
+}
+
+extension App_LinkStatus: BernLabeled {
+    var bernLabel: String {
+        switch self {
+            case .off: BernText.string("LinkStatus.Off")
+            case .needsId: BernText.string("LinkStatus.NeedsId")
+            case .ready: BernText.string("LinkStatus.Ready")
+            case .noDiscord: BernText.string("LinkStatus.NoDiscord")
+            case .connected: BernText.string("LinkStatus.Connected")
+            case .refused: BernText.string("LinkStatus.Refused")
+        }
+    }
+}
+
 enum App_Accent: Hashable, Sendable, BernCodable, CaseIterable {
     case enji
 
@@ -2208,136 +2505,6 @@ extension App_LyricLine: BernCodable {
     }
 }
 
-struct App_PluginSwitch: Hashable, Sendable {
-    var id: String
-    var label: String
-    var value: Bool
-}
-
-extension App_PluginSwitch: BernCodable {
-    init(bern reader: inout BernReader) throws {
-        self.init(id: try String(bern: &reader), label: try String(bern: &reader), value: try Bool(bern: &reader))
-    }
-
-    func encode(bern writer: inout BernWriter) {
-        id.encode(bern: &writer)
-        label.encode(bern: &writer)
-        value.encode(bern: &writer)
-    }
-}
-
-struct App_PluginNumber: Hashable, Sendable {
-    var id: String
-    var label: String
-    var value: Double
-    var position: Double
-}
-
-extension App_PluginNumber: BernCodable {
-    init(bern reader: inout BernReader) throws {
-        self.init(id: try String(bern: &reader), label: try String(bern: &reader), value: try Double(bern: &reader), position: try Double(bern: &reader))
-    }
-
-    func encode(bern writer: inout BernWriter) {
-        id.encode(bern: &writer)
-        label.encode(bern: &writer)
-        value.encode(bern: &writer)
-        position.encode(bern: &writer)
-    }
-}
-
-struct App_PluginOption: Hashable, Sendable {
-    var value: String
-}
-
-extension App_PluginOption: BernCodable {
-    init(bern reader: inout BernReader) throws {
-        self.init(value: try String(bern: &reader))
-    }
-
-    func encode(bern writer: inout BernWriter) {
-        value.encode(bern: &writer)
-    }
-}
-
-struct App_PluginChoice: Hashable, Sendable {
-    var id: String
-    var label: String
-    var value: String
-    var options: [App_PluginOption]
-}
-
-extension App_PluginChoice: BernCodable {
-    init(bern reader: inout BernReader) throws {
-        self.init(id: try String(bern: &reader), label: try String(bern: &reader), value: try String(bern: &reader), options: try [App_PluginOption](bern: &reader))
-    }
-
-    func encode(bern writer: inout BernWriter) {
-        id.encode(bern: &writer)
-        label.encode(bern: &writer)
-        value.encode(bern: &writer)
-        options.encode(bern: &writer)
-    }
-}
-
-struct App_PluginAction: Hashable, Sendable {
-    var id: String
-    var label: String
-}
-
-extension App_PluginAction: BernCodable {
-    init(bern reader: inout BernReader) throws {
-        self.init(id: try String(bern: &reader), label: try String(bern: &reader))
-    }
-
-    func encode(bern writer: inout BernWriter) {
-        id.encode(bern: &writer)
-        label.encode(bern: &writer)
-    }
-}
-
-struct App_Plugin: Hashable, Sendable {
-    var id: String
-    var name: String
-    var version: String
-    var description: String
-    var author: String
-    var enabled: Bool
-    var fits: Bool
-    var platforms: String
-    var playbackControl: Bool
-    var audioGain: Bool
-    var switches: [App_PluginSwitch]
-    var numbers: [App_PluginNumber]
-    var choices: [App_PluginChoice]
-    var trackActions: [App_PluginAction]
-    var playerActions: [App_PluginAction]
-}
-
-extension App_Plugin: BernCodable {
-    init(bern reader: inout BernReader) throws {
-        self.init(id: try String(bern: &reader), name: try String(bern: &reader), version: try String(bern: &reader), description: try String(bern: &reader), author: try String(bern: &reader), enabled: try Bool(bern: &reader), fits: try Bool(bern: &reader), platforms: try String(bern: &reader), playbackControl: try Bool(bern: &reader), audioGain: try Bool(bern: &reader), switches: try [App_PluginSwitch](bern: &reader), numbers: try [App_PluginNumber](bern: &reader), choices: try [App_PluginChoice](bern: &reader), trackActions: try [App_PluginAction](bern: &reader), playerActions: try [App_PluginAction](bern: &reader))
-    }
-
-    func encode(bern writer: inout BernWriter) {
-        id.encode(bern: &writer)
-        name.encode(bern: &writer)
-        version.encode(bern: &writer)
-        description.encode(bern: &writer)
-        author.encode(bern: &writer)
-        enabled.encode(bern: &writer)
-        fits.encode(bern: &writer)
-        platforms.encode(bern: &writer)
-        playbackControl.encode(bern: &writer)
-        audioGain.encode(bern: &writer)
-        switches.encode(bern: &writer)
-        numbers.encode(bern: &writer)
-        choices.encode(bern: &writer)
-        trackActions.encode(bern: &writer)
-        playerActions.encode(bern: &writer)
-    }
-}
-
 struct App_Profile: Hashable, Sendable {
     var id: Int64
     var signature: String
@@ -2439,40 +2606,6 @@ extension App_TogetherUser: BernCodable {
         id.encode(bern: &writer)
         name.encode(bern: &writer)
         avatar.encode(bern: &writer)
-    }
-}
-
-struct App_Offer: Hashable, Sendable {
-    var id: String
-    var name: String
-    var version: String
-    var description: String
-    var author: String
-    var installed: Bool
-    var newer: Bool
-    var fits: Bool
-    var platforms: String
-    var playbackControl: Bool
-    var audioGain: Bool
-}
-
-extension App_Offer: BernCodable {
-    init(bern reader: inout BernReader) throws {
-        self.init(id: try String(bern: &reader), name: try String(bern: &reader), version: try String(bern: &reader), description: try String(bern: &reader), author: try String(bern: &reader), installed: try Bool(bern: &reader), newer: try Bool(bern: &reader), fits: try Bool(bern: &reader), platforms: try String(bern: &reader), playbackControl: try Bool(bern: &reader), audioGain: try Bool(bern: &reader))
-    }
-
-    func encode(bern writer: inout BernWriter) {
-        id.encode(bern: &writer)
-        name.encode(bern: &writer)
-        version.encode(bern: &writer)
-        description.encode(bern: &writer)
-        author.encode(bern: &writer)
-        installed.encode(bern: &writer)
-        newer.encode(bern: &writer)
-        fits.encode(bern: &writer)
-        platforms.encode(bern: &writer)
-        playbackControl.encode(bern: &writer)
-        audioGain.encode(bern: &writer)
     }
 }
 
@@ -2588,3 +2721,18 @@ extension App_SearchWord: BernCodable {
     }
 }
 
+struct App_SoundOutput: Hashable, Sendable {
+    var id: String
+    var name: String
+}
+
+extension App_SoundOutput: BernCodable {
+    init(bern reader: inout BernReader) throws {
+        self.init(id: try String(bern: &reader), name: try String(bern: &reader))
+    }
+
+    func encode(bern writer: inout BernWriter) {
+        id.encode(bern: &writer)
+        name.encode(bern: &writer)
+    }
+}

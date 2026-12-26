@@ -1,0 +1,208 @@
+# 變更紀錄
+
+okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
+
+## 2026-12-27 Windows 的迷你視窗
+
+- 迷你視窗改成站在霧上的卡片，有小、中、大三種大小；播放佇列是旁邊的另一張卡片。行為見 `UI_FLOATING.md`。
+- 設定裡多了「大小」。半透明背景、外觀與文字效果在 Windows 不再顯示，新的卡片跟著主題。
+- 其他平台的迷你視窗不變。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 列舉 | `MiniSize`：`Small`、`Medium`、`Large` |
+| `State` 欄位 | `mini_size` |
+| 指令 | `set_mini_size` |
+
+| 檔案 | 用途 |
+|---|---|
+| `crates/oko-float/src/win/mini.rs` | 三種大小、拖曳邊緣與換大小時的位置 |
+| `crates/oko-float/src/win/ground.rs` | 霧上的視窗各自的角色，佇列跟著迷你視窗 |
+| `crates/oko-float/src/win/twig.rs` | 細枝的視窗，歌詞與迷你視窗共用 |
+| `modules/enji/kit/src/floating.rs` | 儲存迷你視窗的大小 |
+| `modules/enji/core/src/net.rs`、`modules/enji/core/src/net/floating.rs` | 開關迷你視窗與佇列，套用霧與大小 |
+| `modules/oko/ui/src/mini.rs` | 三種大小、佇列與設定列的畫面 |
+| `modules/enji/ui/src/lib.rs` | 設定頁的插槽 `mini_window_size` |
+| `shell/ui/src/lib.rs` | `mini_card` 與 `mini_queue` 兩個視窗、卡片按鈕的樣式 |
+| `patches/bern-window-mist.patch` | 告訴霧是哪一個視窗、哪一邊被拖曳；記住視窗的高度 |
+
+## 2026-12-27 播放頁右上角的按鈕（Windows）
+
+- 「睡眠計時器」、「歌詞顯示」與「收合」移到視窗按鈕下方。原本上緣有 13px 與最小化、最大化、關閉重疊，可能按成關閉視窗。
+- 這三個按鈕的工具提示改在下方出現，不再蓋住視窗按鈕。
+
+| 檔案 | 用途 |
+|---|---|
+| `shell/ui/src/lib.rs` | `Row.close_now` 在 Windows 的間距 |
+| `modules/enji/ui/src/lib.rs` | 三個按鈕的工具提示位置 |
+
+## 2026-12-26 Windows 的桌面歌詞
+
+- 桌面歌詞改成沒有邊框的霧，滑過時出現控制，間奏時淡出，樣式在旁邊的卡片調整。行為見 `UI_FLOATING.md`。
+- 其他平台的桌面歌詞不變。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 列舉 | `LyricSecondLine`：`Translation`、`Next`、`None` |
+| `State` 欄位 | `mist_supported`、`lyric_second_line`、`lyric_by_word`、`lyric_breaks`、`lyric_density`、`lyric_own_look` |
+| 指令 | `set_lyric_second_line`、`set_lyric_by_word`、`set_lyric_breaks`、`set_lyric_density`、`set_lyric_own_look`、`set_floating_size` |
+
+| 檔案 | 用途 |
+|---|---|
+| `crates/oko-float/` | 在 Windows 繪製霧、歌詞、控制與細枝 |
+| `modules/enji/kit/src/floating.rs` | 儲存第二行、逐字亮起、間奏與霧的選項 |
+| `modules/enji/core/src/net/floating.rs` | 決定每一刻顯示的歌詞、間奏與封面的光 |
+| `modules/enji/core/src/net.rs`、`modules/enji/core/src/net/desktop_style.rs` | 播放、主題與設定改變時更新桌面歌詞 |
+| `modules/enji/ui/src/lib.rs` | 桌面歌詞設定裡的插槽 `desktop_lyrics_style` |
+| `modules/oko/core/src/lib.rs`、`modules/oko/ui/src/lib.rs` | 設定頁的選項與樣式卡片 |
+| `shell/ui/src/lib.rs` | 樣式卡片的視窗 |
+| `patches/bern-window-mist.patch` | 讓 Bern 的視窗可以站在霧上 |
+| `patches/bern-escape-close.patch` | 修正用 Esc 關閉視窗後，切換語言會當掉 |
+
+## 2026-12-26 桌面歌詞與小視窗的規劃
+
+- 重新規劃 Windows 與 macOS 的桌面歌詞與小視窗，還沒實作。
+- 用小測試確認 Windows 可以把 WinUI 內容與歌詞透明地放在柔邊的霧上。
+
+| 檔案 | 用途 |
+|---|---|
+| `docs/UI_FLOATING.md`、`docs/ui/floating/` | 規劃、元件對照與示意圖 |
+| `spikes/floating/` | Windows 柔邊霧的小測試 |
+
+## 2026-12-26 輸出裝置
+
+- 電腦版可以在「設定 › 播放與音訊」選擇輸出裝置，預設跟隨系統。行為見 `okoPlayer.md`。
+- 音訊函式庫只提供裝置名稱，兩個同名的裝置無法分辨。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 紀錄型別 | `SoundOutput { id, name }` |
+| `State` 欄位 | `output_supported`、`outputs`、`output`、`output_missing` |
+| 指令 | `set_output`、`load_outputs` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/src/output.rs` | 儲存選擇的裝置，列出與尋找裝置 |
+| `modules/enji/core/src/audio.rs` | 播放到選擇的裝置，拔除時改用系統預設 |
+| `modules/oko/core/src/lib.rs`、`modules/oko/ui/src/lib.rs` | 裝置清單與設定 |
+
+## 2026-12-26 下載音質
+
+- 下載音質可以和播放音質分開，預設與播放相同。選項是原有的五級，沒有增加更高的音質。
+- `modules/oko` 開始有自己的介面，放在播放設定的「音質」下方。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 列舉 | `DownloadQuality`：`Playback`、`Standard`、`Higher`、`Exhigh`、`Lossless`、`Hires` |
+| `State` 欄位 | `download_quality` |
+| 指令 | `set_download_quality` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/src/downloads.rs` | 儲存下載的選項 |
+| `modules/enji/core/src/net.rs` | 下載時使用選擇的音質 |
+| `modules/enji/ui/src/lib.rs` | 播放設定裡的插槽 `playback_quality` |
+| `modules/oko/ui/src/lib.rs` | 下載音質的設定 |
+
+## 2026-12-26 Discord 狀態
+
+- 可以在 Discord 顯示正在聽的歌，預設關閉，使用自己的 Application ID。行為見 `okoPlayer.md`。
+- 測試使用假的 Discord，還沒有用真正的 Discord 與 Application ID 試過。
+- `modules/oko` 補上繁體中文。
+
+新的 `discord` 模組排在 `oko` 之後：
+
+| 種類 | 依序 |
+|---|---|
+| `State` 欄位 | `enabled`、`app_id`、`id_invalid`、`link` |
+| 指令 | `set_enabled`、`set_app_id`、`open_developer_page` |
+| `LinkStatus` 選項 | `Off`、`NeedsId`、`Ready`、`NoDiscord`、`Connected`、`Refused` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/discord/core/src/link.rs` | 和 Discord 的連線、限流與重試 |
+| `modules/discord/core/src/activity.rs` | 把歌曲轉成 Discord 顯示的內容 |
+| `modules/discord/core/src/lib.rs` | 設定與連線狀態 |
+| `modules/discord/ui/src/lib.rs` | 「選用功能」裡的設定 |
+| `modules/enji/kit/src/playing.rs` | 核心告訴其他模組目前播放的歌 |
+
+## 2026-12-26 設定裡的名稱
+
+- 設定最下方改為 okoPlayer，並註明以 Enji 為基礎。移除「檢查更新」，它檢查的是 Enji 的版本。
+
+## 2026-12-26 移除外掛商店與網頁遠端
+
+- 移除外掛商店、外掛執行環境與區域網路的網頁遠端。程式不再包含 JavaScript 引擎，也不會連到外掛目錄。
+- 只給外掛用的部分一併移除：節拍偵測、封面隨節拍跳動、由外掛建議的單曲增益。內建的音量平衡不變。
+- 播放時不再對每段音訊計算響度與節拍。
+- 已安裝的外掛檔案留在資料夾裡，不會載入，也不會刪除。
+
+`enji` 協定的 `State` 移除 24 個欄位：
+
+`plugins_open`、`plugins`、`has_plugins`、`has_gain_plugins`、`has_track_actions`、`has_player_actions`、`plugin_action_song`、`plugin_action_player`、`plugin_action_token`、`offers`、`has_offers`、`offers_loading`、`cover_pulse_soft`、`cover_pulse`、`cover_pulse_strong`、`loudness_provider`、`web_ui_available`、`web_ui_enabled`、`web_ui_port`、`web_ui_running`、`web_ui_local_url`、`web_ui_lan_url`、`web_ui_can_open`、`web_ui_error`
+
+移除 18 個指令：
+
+`set_loudness_provider`、`set_plugin_enabled`、`set_plugin_bool`、`set_plugin_number_position`、`set_plugin_choice`、`open_plugin_actions`、`close_plugin_actions`、`run_plugin_action`、`remove_plugin`、`open_plugins`、`close_plugins`、`load_offers`、`install_plugin`、`import_plugin`、`set_web_ui_enabled`、`set_web_ui_port`、`open_web_ui`、`copy_web_ui_url`
+
+移除的紀錄型別：`PluginSwitch`、`PluginNumber`、`PluginOption`、`PluginChoice`、`PluginAction`、`Plugin`、`Offer`。沒有新增欄位、指令或列舉選項；其餘項目的順序不變，編號往前遞補。`AppProfile` 移除 `plugins`。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/protocol/src/lib.rs` | 移除上列欄位與指令 |
+| `modules/enji/core/src/net.rs`、`net/normalization.rs`、`audio.rs` | 移除外掛、網頁遠端與節拍偵測 |
+| `modules/enji/ui/src/lib.rs`、`shell/ui/src/lib.rs` | 移除相關頁面、按鈕與選單 |
+| `Bern.toml` | 不再包含 JavaScript 引擎，也不要求區域網路權限 |
+
+## 2026-12-26 減少閒置負載
+
+- 正在播放頁的封面底下有一個看不見、也不會停止的載入動畫，暫停時仍讓視窗持續重繪。移除後改為只顯示灰底。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/ui/src/lib.rs` | 正在播放頁的封面 |
+
+## 2026-12-26 繁體中文
+
+- 介面、設定與核心訊息都有繁體中文，採台灣用語；系統語言是繁體中文時自動使用。
+- 外掛商店與網頁控制的核心訊息沒有翻譯，這兩項功能會移除。
+- 中文介面的標題改用真正的粗體；原本是把細體加粗，筆畫粗細不均。
+- 整理設定和 Enji、網易雲音樂的差異。
+
+| 檔案 | 用途 |
+|---|---|
+| `patches/bern-chinese-weights.patch` | 中文介面的標題字重 |
+| `scripts/build-windows.ps1` | 可以套用多個修正，已套用的會略過 |
+| `docs/SETTINGS.md` | 設定對照 |
+| `locales/zh-Hant.json` | 介面文字的譯文 |
+| `scripts/apply_zh_hant.py` | 把譯文寫進 `tr!`，並列出缺少的譯文 |
+| `modules/enji/kit/src/texts.rs` | 核心訊息的譯文與轉換 |
+
+## 2026-12-26 Windows 的四種主題與標準側邊欄
+
+- 設定只留一個「主題」：跟隨系統（預設）、淺色、深色、oko。取代原本的「外觀」與「封面背景」。
+- 改用系統強調色與 WinUI 標準的側邊欄選取樣式。
+- 封面環境光只在 oko 主題出現；正在播放頁跟著主題，不再固定深色。
+- 名稱、識別碼與資料夾改成 okoPlayer，可以和 Enji 同時執行。
+- 建置目標不再包含區域網路遠端介面；相關的 Rust 程式還沒刪除。
+- 修正 Bern 在程式與系統深淺色不同時用錯顏色的問題。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/protocol/src/lib.rs` | `Theme` 與 `set_theme` |
+| `modules/enji/core/src/` | 儲存主題，並推算 `appearance` |
+| `modules/enji/kit/src/store.rs` | Windows 的資料夾名稱 |
+| `modules/enji/ui/src/lib.rs` | 主題選擇器、正在播放頁 |
+| `shell/ui/src/lib.rs` | oko 的顏色與環境光、側邊欄 |
+| `patches/bern-theme-colors.patch` | Bern 的修正 |
+| `scripts/build-windows.ps1` | 取得並修正 Bern，再建置程式 |
+| `docs/okoPlayer.md` | 需求與 Enji 的差異 |
+| `docs/UI_WINDOWS.md`、`docs/ui/` | Windows 介面規劃與示意圖 |

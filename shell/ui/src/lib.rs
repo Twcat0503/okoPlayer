@@ -6,15 +6,11 @@
 //! where the shell leaves room for them.
 
 use bern::prelude::*;
-use enji_protocol::enji::{self, CloseAction, Detail, Login, LowPowerMode};
+use enji_protocol::enji::{self, CloseAction, Detail, Login, LowPowerMode, Theme};
 use enji_shell_protocol::shell;
 use enji_ui::*;
 
 style! {
-    accents {
-        enji: "#FF0732",
-    }
-
     motion {
         // A sheet's spring: quick to rise, settling with the faintest
         // overshoot.
@@ -59,15 +55,6 @@ style! {
         shadow: shadow(18, y: 6, opacity: 0.14),
     }
 
-    // The chosen page in the accent, not the system's selection color.
-    SidebarItem {
-        corner: 8,
-        hover: scale(1.03, snappy),
-        pressed: scale(0.94, press),
-        settle: jelly,
-        selected: fill(accent),
-    }
-
     // The small player over the tabs: the song pressed in, nothing more.
     Button.bare {
         pressed: scale(0.97, press),
@@ -99,7 +86,10 @@ style! {
     // and Android tablets the full-bleed playing sheet reaches under the
     // status bar and top multitasking/menu chrome, so the controls sit clearly
     // below the system bar rather than inside its non-interactive safe-area strip.
+    // On Windows they sit under the window's own buttons, 32pt high.
     Row.close_now { padding_x: 24, padding_y: 18 }
+    #[target(windows)]
+    Row.close_now { padding_x: 24, padding_y: 40 }
     #[target(ios)]
     Row.close_now { padding_x: 24, padding_y: 44 }
     #[target(android)]
@@ -203,6 +193,37 @@ style! {
         pressed: scale(0.90, press),
         settle: snappy,
     }
+    // The mini window on its mist, and the queue by it.
+    IconButton.card {
+        corner: 8,
+        foreground: icon.primary,
+        hover: background(fill.subtle),
+        pressed: scale(0.90, press),
+        settle: snappy,
+    }
+    IconButton.card_on {
+        corner: 8,
+        foreground: accent,
+        hover: background(fill.subtle),
+        pressed: scale(0.90, press),
+        settle: snappy,
+    }
+    IconButton.card_play {
+        corner: 18,
+        background: accent,
+        foreground: on_accent,
+        hover: scale(1.05, snappy),
+        pressed: scale(0.92, press),
+        settle: snappy,
+    }
+    IconButton.card_filled {
+        corner: 8,
+        background: color(light: "#E9E9EC", dark: "#3A3A3F"),
+        foreground: icon.primary,
+        hover: background(color(light: "#DCDCE0", dark: "#4A4A50")),
+        pressed: scale(0.90, press),
+        settle: snappy,
+    }
     Button.mini_row {
         corner: 0,
         hover: background(fill.subtle),
@@ -217,26 +238,20 @@ style! {
     }
 }
 
-#[bern::value]
-pub enum Accent {
-    #[label(tr! { "zh-Hans" => "臙脂", "en" => "Enji" })]
-    Enji,
-}
-
 /// The pages of the window. The modules add For You, Charts and Search,
 /// For You first, where the window opens.
 #[bern::value(pages = "main")]
 pub enum Page {
-    #[label(tr! { "zh-Hans" => "我的歌单", "en" => "My Playlists" })]
+    #[label(tr! { "zh-Hans" => "我的歌单", "zh-Hant" => "我的歌單", "en" => "My Playlists" })]
     Library,
-    #[label(tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" })]
+    #[label(tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" })]
     Local,
-    #[label(tr! { "zh-Hans" => "播放记录", "en" => "History" })]
+    #[label(tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" })]
     History,
-    #[label(tr! { "zh-Hans" => "设置", "en" => "Settings" })]
+    #[label(tr! { "zh-Hans" => "设置", "zh-Hant" => "設定", "en" => "Settings" })]
     Settings,
     /// A TV's tab for the playing song, which shows over the pages elsewhere.
-    #[label(tr! { "zh-Hans" => "正在播放", "en" => "Now Playing" })]
+    #[label(tr! { "zh-Hans" => "正在播放", "zh-Hant" => "正在播放", "en" => "Now Playing" })]
     Playing,
 }
 
@@ -252,52 +267,103 @@ pub fn app(
     windows: AppWindows,
 ) -> impl View {
     ui! {
-        WindowSet(handle: AppWindows, primary: main, accent: Accent::Enji, appearance: app.appearance, font_family: app.ui_font) {
+        WindowSet(handle: AppWindows, primary: main, appearance: app.appearance, palette: if app.theme == Theme::Oko { "{\"accent\":{\"light\":\"#B3265C\",\"dark\":\"#FF9DB8\"},\"on_accent\":{\"light\":\"#FFFFFF\",\"dark\":\"#3A0A1C\"}}" } else { "" }, font_family: app.ui_font) {
             MenuBar {
-                CommandMenu(label: tr! { "zh-Hans" => "播放控制", "en" => "Controls" }) {
-                    CommandItem(id: menu_toggle, label: tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" }, shortcut: app.keys.play_pause) => app.toggle()
-                    CommandItem(id: menu_previous, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }, shortcut: app.keys.previous_song) => app.previous_song()
-                    CommandItem(id: menu_next, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }, shortcut: app.keys.next_song) => app.next_song()
+                CommandMenu(label: tr! { "zh-Hans" => "播放控制", "zh-Hant" => "播放控制", "en" => "Controls" }) {
+                    CommandItem(id: menu_toggle, label: tr! { "zh-Hans" => "播放 / 暂停", "zh-Hant" => "播放／暫停", "en" => "Play / Pause" }, shortcut: app.keys.play_pause) => app.toggle()
+                    CommandItem(id: menu_previous, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }, shortcut: app.keys.previous_song) => app.previous_song()
+                    CommandItem(id: menu_next, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }, shortcut: app.keys.next_song) => app.next_song()
                     Divider
-                    CommandItem(id: menu_volume_up, label: tr! { "zh-Hans" => "提高音量", "en" => "Volume Up" }, shortcut: app.keys.volume_up) => app.step_volume(true)
-                    CommandItem(id: menu_volume_down, label: tr! { "zh-Hans" => "降低音量", "en" => "Volume Down" }, shortcut: app.keys.volume_down) => app.step_volume(false)
-                    CommandItem(id: menu_mute, label: tr! { "zh-Hans" => "静音", "en" => "Mute" }, shortcut: app.keys.mute, checked: app.volume < 1.0) => app.toggle_mute()
+                    CommandItem(id: menu_volume_up, label: tr! { "zh-Hans" => "提高音量", "zh-Hant" => "提高音量", "en" => "Volume Up" }, shortcut: app.keys.volume_up) => app.step_volume(true)
+                    CommandItem(id: menu_volume_down, label: tr! { "zh-Hans" => "降低音量", "zh-Hant" => "降低音量", "en" => "Volume Down" }, shortcut: app.keys.volume_down) => app.step_volume(false)
+                    CommandItem(id: menu_mute, label: tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" }, shortcut: app.keys.mute, checked: app.volume < 1.0) => app.toggle_mute()
                     Divider
-                    CommandItem(id: menu_mode, label: tr! { "zh-Hans" => "切换播放方式", "en" => "Next Play Mode" }, shortcut: app.keys.next_mode) => app.next_mode()
+                    CommandItem(id: menu_mode, label: tr! { "zh-Hans" => "切换播放方式", "zh-Hant" => "切換播放方式", "en" => "Next Play Mode" }, shortcut: app.keys.next_mode) => app.next_mode()
                     if app.netease {
-                        CommandItem(id: menu_like, label: tr! { "zh-Hans" => "喜欢 / 取消喜欢", "en" => "Like / Unlike" }, shortcut: app.keys.toggle_like, enabled: app.login == Login::In) => app.toggle_like()
+                        CommandItem(id: menu_like, label: tr! { "zh-Hans" => "喜欢 / 取消喜欢", "zh-Hant" => "喜歡／取消喜歡", "en" => "Like / Unlike" }, shortcut: app.keys.toggle_like, enabled: app.login == Login::In) => app.toggle_like()
                     }
                     if app.desktop_lyrics_supported || app.mini_window_supported {
                         Divider
                     }
                     if app.desktop_lyrics_supported {
-                        CommandItem(id: menu_desktop_lyrics, label: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" }, shortcut: app.keys.desktop_lyrics, checked: app.desktop_lyrics) => app.set_desktop_lyrics(!app.desktop_lyrics)
+                        CommandItem(id: menu_desktop_lyrics, label: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" }, shortcut: app.keys.desktop_lyrics, checked: app.desktop_lyrics) => app.set_desktop_lyrics(!app.desktop_lyrics)
                     }
                     if app.mini_window_supported {
-                        CommandItem(id: menu_mini, label: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" }, shortcut: app.keys.mini_window, checked: app.mini_window) => app.toggle_mini_window()
+                        CommandItem(id: menu_mini, label: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" }, shortcut: app.keys.mini_window, checked: app.mini_window) => app.toggle_mini_window()
                     }
                 }
             }
             // Set to stay in the background, closing the window leaves
             // Enji playing here.
-            StatusItem(shown: app.on_close == CloseAction::Background, image: "assets/tray.svg", label: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" }) {
+            StatusItem(shown: app.on_close == CloseAction::Background, image: "assets/tray.svg", label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" }) {
                 if app.mini_window_supported {
-                    CommandItem(id: tray_mini, label: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" }, checked: app.mini_window) => app.toggle_mini_window()
+                    CommandItem(id: tray_mini, label: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" }, checked: app.mini_window) => app.toggle_mini_window()
                     Divider
                 }
-                CommandItem(id: tray_toggle, label: tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" }) => app.toggle()
-                CommandItem(id: tray_previous, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }) => app.previous_song()
-                CommandItem(id: tray_next, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
+                CommandItem(id: tray_toggle, label: tr! { "zh-Hans" => "播放 / 暂停", "zh-Hant" => "播放／暫停", "en" => "Play / Pause" }) => app.toggle()
+                CommandItem(id: tray_previous, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
+                CommandItem(id: tray_next, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
             }
-            Window(id: main, title: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" }, initial: open, chrome: unified, width: 1200, height: 780, min_width: 960, min_height: 700) {
+            Window(id: main, title: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" }, initial: open, chrome: unified, width: 1200, height: 780, min_width: 960, min_height: 700) {
                 main_window(app: app)
             }
-            Window(id: desktop_lyrics_settings, title: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" }, initial: closed, role: utility, overlay: "lyrics", width: 340, height: 520) {
+            Window(id: desktop_lyrics_settings, title: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" }, initial: closed, role: utility, overlay: "lyrics", width: 340, height: 520) {
                 desktop_lyrics_window(app: app)
+            }
+            // Where the desktop lyrics float, their style is a card by them.
+            Window(
+                id: lyrics_style,
+                title: tr! { "zh-Hans" => "歌词样式", "zh-Hant" => "歌詞樣式", "en" => "Lyrics Style" },
+                initial: closed,
+                role: utility,
+                overlay: "floating",
+                chrome: borderless,
+                width: 288,
+                height: 356,
+                resizable: none,
+                backdrop: "mist"
+            ) {
+                Slot(id: lyrics_style_card)
+            }
+            // Where they stand on a mist, the mini window is a card in one of
+            // three sizes, and the queue another by it.
+            Window(
+                id: mini_card,
+                title: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" },
+                initial: closed,
+                chrome: borderless,
+                width: 320,
+                height: 144,
+                min_width: 256,
+                max_width: 320,
+                min_height: 72,
+                max_height: 432,
+                resizable: both,
+                always_on_top: true,
+                skip_taskbar: true,
+                persist_frame: true,
+                hover_leave_delay: 0.14,
+                backdrop: "mist"
+            ) {
+                Slot(id: mini_card)
+            }
+            Window(
+                id: mini_queue,
+                title: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" },
+                initial: closed,
+                role: utility,
+                overlay: "mini_card",
+                chrome: borderless,
+                width: 288,
+                height: 320,
+                resizable: none,
+                backdrop: "mist"
+            ) {
+                Slot(id: mini_queue)
             }
             Window(
                 id: mini,
-                title: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" },
+                title: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" },
                 initial: closed,
                 chrome: borderless,
                 width: 388,
@@ -319,7 +385,7 @@ pub fn app(
             }
             Window(
                 id: mini_lyric,
-                title: tr! { "zh-Hans" => "Mini 歌词", "en" => "Mini Lyrics" },
+                title: tr! { "zh-Hans" => "Mini 歌词", "zh-Hant" => "迷你歌詞", "en" => "Mini Lyrics" },
                 chrome: borderless,
                 attach_to: mini,
                 attach_edge: top,
@@ -338,7 +404,7 @@ pub fn app(
             }
             Window(
                 id: mini_info,
-                title: tr! { "zh-Hans" => "Mini 信息", "en" => "Mini Info" },
+                title: tr! { "zh-Hans" => "Mini 信息", "zh-Hant" => "迷你資訊", "en" => "Mini Info" },
                 chrome: borderless,
                 attach_to: mini,
                 attach_edge: bottom,
@@ -387,11 +453,11 @@ pub fn main_window(
                     Shortcut(key: app.keys.mini_window) => app.toggle_mini_window()
                 }
             }
-            // While a song plays, its cover blurred behind the whole window,
+            // In okoPlayer's own look, the cover blurred behind the whole window,
             // under the title bar too, washed so the pages stay easy to read;
             // hidden while the playing sheet covers the whole window.
             if let Some(song) = app.current {
-                if app.backdrop && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) && (!draft.now || window.tv || window.watch) && (!window.watch || nav.page == Page::Playing) {
+                if app.theme == Theme::Oko && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) && (!draft.now || window.tv || window.watch) && (!window.watch || nav.page == Page::Playing) {
                     Stack(under_bars: true) {
                         Canvas(label: song.name) {
                             Shape(kind: rect, fill: surface.canvas)
@@ -452,9 +518,6 @@ pub fn main_window(
             if app.playlist_edit_open && !window.tv && !window.watch {
                 playlist_edit_dialog(app: app)
             }
-            if app.plugins_open {
-                plugins_dialog(app: app)
-            }
             if app.together_open {
                 together_dialog(app: app)
             }
@@ -473,11 +536,6 @@ pub fn main_window(
             if let Some(song) = app.matching {
                 match_dialog(app: app, song: song)
             }
-            if let Some(song) = app.plugin_action_song {
-                if (app.plugin_action_player && app.has_player_actions) || (!app.plugin_action_player && app.has_track_actions) {
-                    plugin_actions_dialog(app: app, song: song, player: app.plugin_action_player, token: app.plugin_action_token)
-                }
-            }
             // On a phone, over the small player and the tabs.
             if app.has_notice {
                 Column(padding_x: if window.watch { 16 } else { 24 }, padding_y: if window.watch { 16 } else if window.compact || window.short && !window.tv { 124 } else { 24 }) {
@@ -494,9 +552,6 @@ pub fn main_window(
                     Toast(content: shortcut_notice, key: app.shortcut_notice_key, duration: 3)
                 }
             }
-            // The native queue popover gives way to the chooser for its song.
-            Watch(value: app.plugin_action_token) => draft.bar_queue_open.set(false)
-            Watch(value: app.plugin_action_token) => draft.now_queue_open.set(false)
             // Roaming that started with the app plays on the playing page. A
             // watch also runs once as it appears, before that has happened.
             Watch(value: app.fm_opened) => draft.now.set(app.fm_opened > 0)
@@ -521,17 +576,17 @@ pub fn desktop_shell(
             Sidebar(id: pages, selection: nav.page, fallback: Page::Local, persist_width: true) {
                 SidebarHeader(role: title) {
                     Row(gap: 8, align: center) {
-                        Image(source: "assets/mark.png", width: 22, height: 22, label: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" })
-                        Text(content: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" }, style: headline, bold: true)
+                        Image(source: "assets/mark.png", width: 22, height: 22, label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" })
+                        Text(content: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" }, style: headline, bold: true)
                     }
                 }
                 Pages(slot: main)
-                SidebarItem(value: Page::Local, label: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, icon: "music.note")
-                SidebarItem(value: Page::History, label: tr! { "zh-Hans" => "播放记录", "en" => "History" }, icon: "clock.arrow.circlepath")
+                SidebarItem(value: Page::Local, label: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, icon: "music.note")
+                SidebarItem(value: Page::History, label: tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" }, icon: "clock.arrow.circlepath")
                 if app.netease {
-                    SidebarItem(value: Page::Library, label: tr! { "zh-Hans" => "我的歌单", "en" => "My Playlists" }, icon: "music.note.list")
+                    SidebarItem(value: Page::Library, label: tr! { "zh-Hans" => "我的歌单", "zh-Hant" => "我的歌單", "en" => "My Playlists" }, icon: "music.note.list")
                 }
-                SidebarItem(value: Page::Settings, label: tr! { "zh-Hans" => "设置", "en" => "Settings" }, icon: "gearshape")
+                SidebarItem(value: Page::Settings, label: tr! { "zh-Hans" => "设置", "zh-Hant" => "設定", "en" => "Settings" }, icon: "gearshape")
                 SidebarFooter {
                     if app.netease {
                         account(app: app)
@@ -568,10 +623,10 @@ pub fn phone_shell(
         Stack(align: top_trailing) {
             Tabs(id: phone_tabs, selection: nav.page, fallback: Page::Library, bar: floating) {
                 Pages(slot: main)
-                Tab(value: Page::Library, label: tr! { "zh-Hans" => "我的", "en" => "Mine" }, icon: "music.note.list") {
+                Tab(value: Page::Library, label: tr! { "zh-Hans" => "我的", "zh-Hant" => "我的", "en" => "Mine" }, icon: "music.note.list") {
                     page_view(app: app, page: Page::Library, active: nav.page == Page::Library)
                 }
-                Tab(value: Page::Settings, label: tr! { "zh-Hans" => "设置", "en" => "Settings" }, icon: "gearshape") {
+                Tab(value: Page::Settings, label: tr! { "zh-Hans" => "设置", "zh-Hant" => "設定", "en" => "Settings" }, icon: "gearshape") {
                     page_view(app: app, page: Page::Settings, active: nav.page == Page::Settings)
                 }
                 TabAccessory {
@@ -595,13 +650,13 @@ pub fn tv_shell(
     ui! {
         Tabs(id: tv_tabs, selection: nav.page, fallback: Page::Library) {
             Pages(slot: main, all: true)
-            Tab(value: Page::Library, label: tr! { "zh-Hans" => "我的", "en" => "Mine" }, icon: "music.note.list") {
+            Tab(value: Page::Library, label: tr! { "zh-Hans" => "我的", "zh-Hant" => "我的", "en" => "Mine" }, icon: "music.note.list") {
                 page_view(app: app, page: Page::Library, active: nav.page == Page::Library)
             }
-            Tab(value: Page::Playing, label: tr! { "zh-Hans" => "正在播放", "en" => "Now Playing" }, icon: "play.fill") {
+            Tab(value: Page::Playing, label: tr! { "zh-Hans" => "正在播放", "zh-Hant" => "正在播放", "en" => "Now Playing" }, icon: "play.fill") {
                 tv_now_playing(app: app)
             }
-            Tab(value: Page::Settings, label: tr! { "zh-Hans" => "设置", "en" => "Settings" }, icon: "gearshape") {
+            Tab(value: Page::Settings, label: tr! { "zh-Hans" => "设置", "zh-Hant" => "設定", "en" => "Settings" }, icon: "gearshape") {
                 page_view(app: app, page: Page::Settings, active: nav.page == Page::Settings)
             }
         }
@@ -619,19 +674,19 @@ pub fn watch_shell(
         Stack {
             Tabs(id: watch_tabs, selection: nav.page, fallback: Page::Library) {
                 Pages(slot: main, all: true)
-                Tab(value: Page::Library, label: tr! { "zh-Hans" => "我的", "en" => "Mine" }, icon: "music.note.list") {
+                Tab(value: Page::Library, label: tr! { "zh-Hans" => "我的", "zh-Hant" => "我的", "en" => "Mine" }, icon: "music.note.list") {
                     page_view(app: app, page: Page::Library, active: nav.page == Page::Library)
                 }
-                Tab(value: Page::Playing, label: tr! { "zh-Hans" => "正在播放", "en" => "Now Playing" }, icon: "play.fill") {
+                Tab(value: Page::Playing, label: tr! { "zh-Hans" => "正在播放", "zh-Hant" => "正在播放", "en" => "Now Playing" }, icon: "play.fill") {
                     watch_now_playing(app: app)
                 }
-                Tab(value: Page::Settings, label: tr! { "zh-Hans" => "设置", "en" => "Settings" }, icon: "gearshape") {
+                Tab(value: Page::Settings, label: tr! { "zh-Hans" => "设置", "zh-Hant" => "設定", "en" => "Settings" }, icon: "gearshape") {
                     page_view(app: app, page: Page::Settings, active: nav.page == Page::Settings)
                 }
                 TabAccessory(shown: nav.page != Page::Playing && app.current_id != 0) {
                     if let Some(song) = app.current {
                         Row(gap: 6, align: center) {
-                            Button(id: watch_mini_open, label: tr! { "zh-Hans" => "正在播放：{name}", "en" => "Now playing: {name}"; name: song.name }, variant: bare, width: fill) {
+                            Button(id: watch_mini_open, label: tr! { "zh-Hans" => "正在播放：{name}", "zh-Hant" => "正在播放：{name}", "en" => "Now playing: {name}"; name: song.name }, variant: bare, width: fill) {
                                 Row(gap: 6, align: center) {
                                     Image(source: song.cover, width: 22, height: 22, fit: cover, corner: 11)
                                     Text(content: song.name, style: caption, lines: 1, font_family: app.track_font)
@@ -639,9 +694,9 @@ pub fn watch_shell(
                                 }
                             } => nav.page.set(Page::Playing)
                             if app.playing {
-                                IconButton(id: watch_mini_pause, icon: "pause.fill", font_size: 14, height: 28, prominence: plain, label: tr! { "zh-Hans" => "暂停", "en" => "Pause" }) => app.toggle()
+                                IconButton(id: watch_mini_pause, icon: "pause.fill", font_size: 14, height: 28, prominence: plain, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }) => app.toggle()
                             } else {
-                                IconButton(id: watch_mini_play, icon: "play.fill", font_size: 14, height: 28, prominence: plain, label: tr! { "zh-Hans" => "播放", "en" => "Play" }) => app.toggle()
+                                IconButton(id: watch_mini_play, icon: "play.fill", font_size: 14, height: 28, prominence: plain, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.toggle()
                             }
                         }
                     }
@@ -703,12 +758,12 @@ pub fn module_switches(app: enji::Client, shell: shell::Client) -> impl View {
                     Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                         Column(width: 22, align: center) {
                             Stack(variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "推荐", "en" => "For You" }, icon: "sparkles", display: icon, font_size: 15)
+                                Label(title: tr! { "zh-Hans" => "推荐", "zh-Hant" => "首頁", "en" => "For You" }, icon: "sparkles", display: icon, font_size: 15)
                             }
                         }
-                        Text(content: tr! { "zh-Hans" => "推荐", "en" => "For You" })
+                        Text(content: tr! { "zh-Hans" => "推荐", "zh-Hant" => "首頁", "en" => "For You" })
                         Spacer
-                        Switch(id: module_recommend, label: tr! { "zh-Hans" => "推荐", "en" => "For You" }, label_hidden: true, checked: shell.modules.recommend, style: switch) => shell.set_module("recommend", shell.modules.recommend)
+                        Switch(id: module_recommend, label: tr! { "zh-Hans" => "推荐", "zh-Hant" => "首頁", "en" => "For You" }, label_hidden: true, checked: shell.modules.recommend, style: switch) => shell.set_module("recommend", shell.modules.recommend)
                     }
                 }
                 if build.modules.charts && app.netease {
@@ -716,12 +771,12 @@ pub fn module_switches(app: enji::Client, shell: shell::Client) -> impl View {
                     Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                         Column(width: 22, align: center) {
                             Stack(variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "排行榜", "en" => "Charts" }, icon: "chart.bar", display: icon, font_size: 15)
+                                Label(title: tr! { "zh-Hans" => "排行榜", "zh-Hant" => "排行榜", "en" => "Charts" }, icon: "chart.bar", display: icon, font_size: 15)
                             }
                         }
-                        Text(content: tr! { "zh-Hans" => "排行榜", "en" => "Charts" })
+                        Text(content: tr! { "zh-Hans" => "排行榜", "zh-Hant" => "排行榜", "en" => "Charts" })
                         Spacer
-                        Switch(id: module_charts, label: tr! { "zh-Hans" => "排行榜", "en" => "Charts" }, label_hidden: true, checked: shell.modules.charts, style: switch) => shell.set_module("charts", shell.modules.charts)
+                        Switch(id: module_charts, label: tr! { "zh-Hans" => "排行榜", "zh-Hant" => "排行榜", "en" => "Charts" }, label_hidden: true, checked: shell.modules.charts, style: switch) => shell.set_module("charts", shell.modules.charts)
                     }
                 }
                 if build.modules.search {
@@ -729,24 +784,24 @@ pub fn module_switches(app: enji::Client, shell: shell::Client) -> impl View {
                     Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                         Column(width: 22, align: center) {
                             Stack(variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "搜索", "en" => "Search" }, icon: "magnifyingglass", display: icon, font_size: 15)
+                                Label(title: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search" }, icon: "magnifyingglass", display: icon, font_size: 15)
                             }
                         }
-                        Text(content: tr! { "zh-Hans" => "搜索", "en" => "Search" })
+                        Text(content: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search" })
                         Spacer
-                        Switch(id: module_search, label: tr! { "zh-Hans" => "搜索", "en" => "Search" }, label_hidden: true, checked: shell.modules.search, style: switch) => shell.set_module("search", shell.modules.search)
+                        Switch(id: module_search, label: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search" }, label_hidden: true, checked: shell.modules.search, style: switch) => shell.set_module("search", shell.modules.search)
                     }
                     if shell.modules.search && app.netease {
                         Column(padding_x: 16) { Divider }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "热搜榜", "en" => "Trending" }, icon: "list.bullet", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "热搜榜", "zh-Hant" => "熱搜榜", "en" => "Trending" }, icon: "list.bullet", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "热搜榜", "en" => "Trending" })
+                            Text(content: tr! { "zh-Hans" => "热搜榜", "zh-Hant" => "熱搜榜", "en" => "Trending" })
                             Spacer
-                            Switch(id: hot_search, label: tr! { "zh-Hans" => "热搜榜", "en" => "Trending" }, label_hidden: true, checked: app.hot_search, style: switch) => app.set_hot_search(app.hot_search)
+                            Switch(id: hot_search, label: tr! { "zh-Hans" => "热搜榜", "zh-Hant" => "熱搜榜", "en" => "Trending" }, label_hidden: true, checked: app.hot_search, style: switch) => app.set_hot_search(app.hot_search)
                         }
                     }
                 }
@@ -760,15 +815,15 @@ pub fn watch_module_switches(app: enji::Client, shell: shell::Client) -> impl Vi
     ui! {
         Section {
             if build.modules.recommend && app.netease {
-                Switch(id: module_recommend, label: tr! { "zh-Hans" => "推荐", "en" => "For You" }, checked: shell.modules.recommend, style: switch) => shell.set_module("recommend", shell.modules.recommend)
+                Switch(id: module_recommend, label: tr! { "zh-Hans" => "推荐", "zh-Hant" => "首頁", "en" => "For You" }, checked: shell.modules.recommend, style: switch) => shell.set_module("recommend", shell.modules.recommend)
             }
             if build.modules.charts && app.netease {
-                Switch(id: module_charts, label: tr! { "zh-Hans" => "排行榜", "en" => "Charts" }, checked: shell.modules.charts, style: switch) => shell.set_module("charts", shell.modules.charts)
+                Switch(id: module_charts, label: tr! { "zh-Hans" => "排行榜", "zh-Hant" => "排行榜", "en" => "Charts" }, checked: shell.modules.charts, style: switch) => shell.set_module("charts", shell.modules.charts)
             }
             if build.modules.search {
-                Switch(id: module_search, label: tr! { "zh-Hans" => "搜索", "en" => "Search" }, checked: shell.modules.search, style: switch) => shell.set_module("search", shell.modules.search)
+                Switch(id: module_search, label: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search" }, checked: shell.modules.search, style: switch) => shell.set_module("search", shell.modules.search)
                 if shell.modules.search && app.netease {
-                    Switch(id: hot_search, label: tr! { "zh-Hans" => "热搜榜", "en" => "Trending" }, checked: app.hot_search, style: switch) => app.set_hot_search(app.hot_search)
+                    Switch(id: hot_search, label: tr! { "zh-Hans" => "热搜榜", "zh-Hant" => "熱搜榜", "en" => "Trending" }, checked: app.hot_search, style: switch) => app.set_hot_search(app.hot_search)
                 }
             }
         }

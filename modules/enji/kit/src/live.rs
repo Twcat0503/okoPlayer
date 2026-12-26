@@ -16,15 +16,12 @@ pub struct Live {
     /// When that was, in seconds since the Unix epoch; zero while the song
     /// stands still.
     pub since: f64,
-    pub pulse_soft: i64,
-    pub pulse: i64,
-    pub pulse_strong: i64,
 }
 
 fn live() -> MutexGuard<'static, Live> {
     static LIVE: OnceLock<Mutex<Live>> = OnceLock::new();
     LIVE.get_or_init(|| {
-        Mutex::new(Live { progress: 0.0, elapsed: "0:00".into(), lit: -1.0, clock: 0.0, since: 0.0, pulse_soft: 0, pulse: 0, pulse_strong: 0 })
+        Mutex::new(Live { progress: 0.0, elapsed: "0:00".into(), lit: -1.0, clock: 0.0, since: 0.0 })
     })
     .lock()
     .unwrap_or_else(|e| e.into_inner())

@@ -92,17 +92,17 @@ pub mod enji {
     /// opened from it, the last opened on top.
     #[value]
     pub enum Detail {
-        #[label(tr! { "zh-Hans" => "页面", "en" => "Page" })]
+        #[label(tr! { "zh-Hans" => "页面", "zh-Hant" => "頁面", "en" => "Page" })]
         Page,
-        #[label(tr! { "zh-Hans" => "歌单", "en" => "Playlist" })]
+        #[label(tr! { "zh-Hans" => "歌单", "zh-Hant" => "歌單", "en" => "Playlist" })]
         Playlist,
-        #[label(tr! { "zh-Hans" => "专辑", "en" => "Album" })]
+        #[label(tr! { "zh-Hans" => "专辑", "zh-Hant" => "專輯", "en" => "Album" })]
         Album,
-        #[label(tr! { "zh-Hans" => "歌手", "en" => "Artist" })]
+        #[label(tr! { "zh-Hans" => "歌手", "zh-Hant" => "歌手", "en" => "Artist" })]
         Artist,
-        #[label(tr! { "zh-Hans" => "账号", "en" => "Account" })]
+        #[label(tr! { "zh-Hans" => "账号", "zh-Hant" => "帳號", "en" => "Account" })]
         Account,
-        #[label(tr! { "zh-Hans" => "用户", "en" => "User" })]
+        #[label(tr! { "zh-Hans" => "用户", "zh-Hant" => "使用者", "en" => "User" })]
         User,
     }
 
@@ -168,75 +168,75 @@ pub mod enji {
     /// a shuffled order.
     #[value]
     pub enum PlayMode {
-        #[label(tr! { "zh-Hans" => "列表循环", "en" => "Repeat All" })]
+        #[label(tr! { "zh-Hans" => "列表循环", "zh-Hant" => "循環播放", "en" => "Repeat All" })]
         RepeatAll,
-        #[label(tr! { "zh-Hans" => "单曲循环", "en" => "Repeat One" })]
+        #[label(tr! { "zh-Hans" => "单曲循环", "zh-Hant" => "單曲循環", "en" => "Repeat One" })]
         RepeatOne,
-        #[label(tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" })]
+        #[label(tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" })]
         Shuffle,
         /// NetEase's heart mode: after the playing song, songs it picks for
         /// the account.
-        #[label(tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" })]
+        #[label(tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" })]
         Heart,
     }
 
     /// What the playing page shows beside the cover.
     #[value]
     pub enum Panel {
-        #[label(tr! { "zh-Hans" => "歌词", "en" => "Lyrics" })]
+        #[label(tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" })]
         Lyrics,
-        #[label(tr! { "zh-Hans" => "评论", "en" => "Comments" })]
+        #[label(tr! { "zh-Hans" => "评论", "zh-Hant" => "留言", "en" => "Comments" })]
         Comments,
-        #[label(tr! { "zh-Hans" => "详情", "en" => "Details" })]
+        #[label(tr! { "zh-Hans" => "详情", "zh-Hant" => "詳細資訊", "en" => "Details" })]
         Details,
     }
 
     /// How the songs of a list are ordered.
     #[value]
     pub enum SongOrder {
-        #[label(tr! { "zh-Hans" => "默认顺序", "en" => "Default" })]
+        #[label(tr! { "zh-Hans" => "默认顺序", "zh-Hant" => "預設順序", "en" => "Default" })]
         Default,
-        #[label(tr! { "zh-Hans" => "播放次数", "en" => "Most Played" })]
+        #[label(tr! { "zh-Hans" => "播放次数", "zh-Hant" => "播放次數", "en" => "Most Played" })]
         Plays,
-        #[label(tr! { "zh-Hans" => "歌曲名", "en" => "Title" })]
+        #[label(tr! { "zh-Hans" => "歌曲名", "zh-Hant" => "歌曲名稱", "en" => "Title" })]
         Name,
-        #[label(tr! { "zh-Hans" => "歌手", "en" => "Artist" })]
+        #[label(tr! { "zh-Hans" => "歌手", "zh-Hant" => "歌手", "en" => "Artist" })]
         Artist,
-        #[label(tr! { "zh-Hans" => "收藏时间", "en" => "Date Added" })]
+        #[label(tr! { "zh-Hans" => "收藏时间", "zh-Hant" => "加入時間", "en" => "Date Added" })]
         Added,
     }
 
     /// The quality songs are fetched in; above 320k only for members.
     #[value]
     pub enum Quality {
-        #[label(tr! { "zh-Hans" => "标准", "en" => "Standard" })]
+        #[label(tr! { "zh-Hans" => "标准", "zh-Hant" => "標準", "en" => "Standard" })]
         Standard,
-        #[label(tr! { "zh-Hans" => "较高", "en" => "Higher" })]
+        #[label(tr! { "zh-Hans" => "较高", "zh-Hant" => "較高", "en" => "Higher" })]
         Higher,
-        #[label(tr! { "zh-Hans" => "极高", "en" => "Very High" })]
+        #[label(tr! { "zh-Hans" => "极高", "zh-Hant" => "極高", "en" => "Very High" })]
         Exhigh,
-        #[label(tr! { "zh-Hans" => "无损", "en" => "Lossless" })]
+        #[label(tr! { "zh-Hans" => "无损", "zh-Hant" => "無損", "en" => "Lossless" })]
         Lossless,
-        #[label(tr! { "zh-Hans" => "Hi-Res", "en" => "Hi-Res" })]
+        #[label(tr! { "zh-Hans" => "Hi-Res", "zh-Hant" => "Hi-Res", "en" => "Hi-Res" })]
         Hires,
     }
 
     /// What closing the window does, where the system has a place to stay.
     #[value]
     pub enum CloseAction {
-        #[label(tr! { "zh-Hans" => "退出", "en" => "Quit" })]
+        #[label(tr! { "zh-Hans" => "退出", "zh-Hant" => "結束程式", "en" => "Quit" })]
         Quit,
-        #[label(tr! { "zh-Hans" => "留在后台", "en" => "Stay in the Background" })]
+        #[label(tr! { "zh-Hans" => "留在后台", "zh-Hant" => "留在背景", "en" => "Stay in the Background" })]
         Background,
     }
 
     #[value]
     pub enum DesktopLyricEffect {
-        #[label(tr! { "zh-Hans" => "无", "en" => "None" })]
+        #[label(tr! { "zh-Hans" => "无", "zh-Hant" => "無", "en" => "None" })]
         None,
-        #[label(tr! { "zh-Hans" => "阴影", "en" => "Shadow" })]
+        #[label(tr! { "zh-Hans" => "阴影", "zh-Hant" => "陰影", "en" => "Shadow" })]
         Shadow,
-        #[label(tr! { "zh-Hans" => "描边", "en" => "Outline" })]
+        #[label(tr! { "zh-Hans" => "描边", "zh-Hant" => "外框", "en" => "Outline" })]
         Outline,
     }
 
@@ -258,24 +258,39 @@ pub mod enji {
         pub effect: DesktopLyricEffect,
     }
 
+    /// The look the user picks: the system's, its light or dark one, or
+    /// okoPlayer's own.
+    #[value]
+    pub enum Theme {
+        #[label(tr! { "zh-Hans" => "跟随系统", "zh-Hant" => "跟隨系統", "en" => "System" })]
+        System,
+        #[label(tr! { "zh-Hans" => "浅色", "zh-Hant" => "淺色", "en" => "Light" })]
+        Light,
+        #[label(tr! { "zh-Hans" => "深色", "zh-Hant" => "深色", "en" => "Dark" })]
+        Dark,
+        #[label(tr! { "zh-Hans" => "oko", "zh-Hant" => "oko", "en" => "oko" })]
+        Oko,
+    }
+
+    /// What the windows show for a `Theme`; Bern takes these three only.
     #[value]
     pub enum Appearance {
-        #[label(tr! { "zh-Hans" => "自动", "en" => "Auto" })]
+        #[label(tr! { "zh-Hans" => "自动", "zh-Hant" => "自動", "en" => "Auto" })]
         System,
-        #[label(tr! { "zh-Hans" => "浅色", "en" => "Light" })]
+        #[label(tr! { "zh-Hans" => "浅色", "zh-Hant" => "淺色", "en" => "Light" })]
         Light,
-        #[label(tr! { "zh-Hans" => "深色", "en" => "Dark" })]
+        #[label(tr! { "zh-Hans" => "深色", "zh-Hant" => "深色", "en" => "Dark" })]
         Dark,
     }
 
     /// Appearance override for the floating Mini window.
     #[value]
     pub enum MiniWindowTheme {
-        #[label(tr! { "zh-Hans" => "跟随外观", "en" => "Follow App" })]
+        #[label(tr! { "zh-Hans" => "跟随外观", "zh-Hant" => "跟隨程式", "en" => "Follow App" })]
         Follow,
-        #[label(tr! { "zh-Hans" => "浅色", "en" => "Light" })]
+        #[label(tr! { "zh-Hans" => "浅色", "zh-Hant" => "淺色", "en" => "Light" })]
         Light,
-        #[label(tr! { "zh-Hans" => "深色", "en" => "Dark" })]
+        #[label(tr! { "zh-Hans" => "深色", "zh-Hant" => "深色", "en" => "Dark" })]
         Dark,
     }
 
@@ -300,15 +315,15 @@ pub mod enji {
     /// Minimum severity level captured and displayed in the runtime log viewer.
     #[value]
     pub enum RuntimeLogLevel {
-        #[label(tr! { "zh-Hans" => "追踪", "en" => "Trace" })]
+        #[label(tr! { "zh-Hans" => "追踪", "zh-Hant" => "追蹤", "en" => "Trace" })]
         Trace,
-        #[label(tr! { "zh-Hans" => "调试", "en" => "Debug" })]
+        #[label(tr! { "zh-Hans" => "调试", "zh-Hant" => "除錯", "en" => "Debug" })]
         Debug,
-        #[label(tr! { "zh-Hans" => "信息", "en" => "Info" })]
+        #[label(tr! { "zh-Hans" => "信息", "zh-Hant" => "資訊", "en" => "Info" })]
         Info,
-        #[label(tr! { "zh-Hans" => "警告", "en" => "Warn" })]
+        #[label(tr! { "zh-Hans" => "警告", "zh-Hant" => "警告", "en" => "Warn" })]
         Warn,
-        #[label(tr! { "zh-Hans" => "错误", "en" => "Error" })]
+        #[label(tr! { "zh-Hans" => "错误", "zh-Hant" => "錯誤", "en" => "Error" })]
         Error,
     }
 
@@ -368,15 +383,15 @@ pub mod enji {
     /// Five discrete lyric text sizes for the full-screen player.
     #[value]
     pub enum LyricSize {
-        #[label(tr! { "zh-Hans" => "极小", "en" => "XS" })]
+        #[label(tr! { "zh-Hans" => "极小", "zh-Hant" => "極小", "en" => "XS" })]
         ExtraSmall,
-        #[label(tr! { "zh-Hans" => "小", "en" => "S" })]
+        #[label(tr! { "zh-Hans" => "小", "zh-Hant" => "小", "en" => "S" })]
         Small,
-        #[label(tr! { "zh-Hans" => "标准", "en" => "M" })]
+        #[label(tr! { "zh-Hans" => "标准", "zh-Hant" => "標準", "en" => "M" })]
         Standard,
-        #[label(tr! { "zh-Hans" => "大", "en" => "L" })]
+        #[label(tr! { "zh-Hans" => "大", "zh-Hant" => "大", "en" => "L" })]
         Large,
-        #[label(tr! { "zh-Hans" => "特大", "en" => "XL" })]
+        #[label(tr! { "zh-Hans" => "特大", "zh-Hant" => "特大", "en" => "XL" })]
         ExtraLarge,
     }
 
@@ -392,11 +407,11 @@ pub mod enji {
     /// Horizontal alignment of lyrics in the player.
     #[value]
     pub enum LyricAlign {
-        #[label(tr! { "zh-Hans" => "左对齐", "en" => "Left" })]
+        #[label(tr! { "zh-Hans" => "左对齐", "zh-Hant" => "靠左", "en" => "Left" })]
         Leading,
-        #[label(tr! { "zh-Hans" => "居中", "en" => "Center" })]
+        #[label(tr! { "zh-Hans" => "居中", "zh-Hant" => "置中", "en" => "Center" })]
         Center,
-        #[label(tr! { "zh-Hans" => "右对齐", "en" => "Right" })]
+        #[label(tr! { "zh-Hans" => "右对齐", "zh-Hant" => "靠右", "en" => "Right" })]
         Trailing,
     }
 
@@ -451,80 +466,6 @@ pub mod enji {
         /// beside it, more towards the edges, none while the lyrics are
         /// browsed.
         pub blur: f64,
-    }
-
-    /// Settings and actions use ids local to their declaring plugin. Labels
-    /// and enum options are content supplied by that plugin, not UI strings.
-    #[value]
-    pub struct PluginSwitch {
-        pub id: String,
-        #[content]
-        pub label: String,
-        pub value: bool,
-    }
-
-    #[value]
-    pub struct PluginNumber {
-        pub id: String,
-        #[content]
-        pub label: String,
-        /// The setting in the plugin's own units.
-        pub value: f64,
-        /// The same value in the native slider's fixed range, 0 to 1.
-        pub position: f64,
-    }
-
-    #[value]
-    pub struct PluginOption {
-        #[content]
-        pub value: String,
-    }
-
-    #[value]
-    pub struct PluginChoice {
-        pub id: String,
-        #[content]
-        pub label: String,
-        #[content]
-        pub value: String,
-        pub options: Vec<PluginOption>,
-    }
-
-    #[value]
-    pub struct PluginAction {
-        pub id: String,
-        #[content]
-        pub label: String,
-    }
-
-    /// An installed plugin.
-    #[value]
-    pub struct Plugin {
-        #[content]
-        pub id: String,
-        #[content]
-        pub name: String,
-        #[content]
-        pub version: String,
-        #[content]
-        pub description: String,
-        #[content]
-        pub author: String,
-        pub enabled: bool,
-        /// It works on this system.
-        pub fits: bool,
-        /// The systems it works on, when not all, such as `Windows`.
-        #[content]
-        pub platforms: String,
-        /// Write capabilities requested by the installed manifest, including
-        /// when the plugin is disabled. Only enabled gain providers are selectable.
-        pub playback_control: bool,
-        pub audio_gain: bool,
-        pub switches: Vec<PluginSwitch>,
-        pub numbers: Vec<PluginNumber>,
-        pub choices: Vec<PluginChoice>,
-        pub track_actions: Vec<PluginAction>,
-        pub player_actions: Vec<PluginAction>,
     }
 
     /// What NetEase says of the signed-in account, its numbers as they
@@ -593,9 +534,9 @@ pub mod enji {
     /// Which listening the account page ranks.
     #[value]
     pub enum TopRange {
-        #[label(tr! { "zh-Hans" => "全部", "en" => "All Time" })]
+        #[label(tr! { "zh-Hans" => "全部", "zh-Hant" => "全部", "en" => "All Time" })]
         All,
-        #[label(tr! { "zh-Hans" => "本周", "en" => "This Week" })]
+        #[label(tr! { "zh-Hans" => "本周", "zh-Hant" => "本週", "en" => "This Week" })]
         Week,
     }
 
@@ -606,30 +547,6 @@ pub mod enji {
         #[content]
         pub name: String,
         pub avatar: MediaSource,
-    }
-
-    /// A plugin the plugin market lists.
-    #[value]
-    pub struct Offer {
-        #[content]
-        pub id: String,
-        #[content]
-        pub name: String,
-        #[content]
-        pub version: String,
-        #[content]
-        pub description: String,
-        #[content]
-        pub author: String,
-        pub installed: bool,
-        /// A newer version than the installed one.
-        pub newer: bool,
-        pub fits: bool,
-        #[content]
-        pub platforms: String,
-        /// What this version in the market declares, before installation or update.
-        pub playback_control: bool,
-        pub audio_gain: bool,
     }
 
     /// A song being downloaded, and how far along.
@@ -647,74 +564,74 @@ pub mod enji {
     /// The list a song is played from.
     #[value]
     pub enum Source {
-        #[label(tr! { "zh-Hans" => "每日推荐", "en" => "Daily" })]
+        #[label(tr! { "zh-Hans" => "每日推荐", "zh-Hant" => "每日推薦", "en" => "Daily" })]
         Daily,
-        #[label(tr! { "zh-Hans" => "歌单", "en" => "Playlist" })]
+        #[label(tr! { "zh-Hans" => "歌单", "zh-Hant" => "歌單", "en" => "Playlist" })]
         Playlist,
-        #[label(tr! { "zh-Hans" => "搜索结果", "en" => "Search" })]
+        #[label(tr! { "zh-Hans" => "搜索结果", "zh-Hant" => "搜尋結果", "en" => "Search" })]
         Search,
-        #[label(tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" })]
+        #[label(tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" })]
         Local,
-        #[label(tr! { "zh-Hans" => "本地搜索结果", "en" => "Local Results" })]
+        #[label(tr! { "zh-Hans" => "本地搜索结果", "zh-Hant" => "本機搜尋結果", "en" => "Local Results" })]
         LocalResults,
-        #[label(tr! { "zh-Hans" => "播放记录", "en" => "History" })]
+        #[label(tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" })]
         History,
-        #[label(tr! { "zh-Hans" => "专辑", "en" => "Album" })]
+        #[label(tr! { "zh-Hans" => "专辑", "zh-Hant" => "專輯", "en" => "Album" })]
         Album,
-        #[label(tr! { "zh-Hans" => "最常听", "en" => "Most Played" })]
+        #[label(tr! { "zh-Hans" => "最常听", "zh-Hant" => "最常聽", "en" => "Most Played" })]
         Top,
-        #[label(tr! { "zh-Hans" => "歌手的热门歌曲", "en" => "Artist's Top Songs" })]
+        #[label(tr! { "zh-Hans" => "歌手的热门歌曲", "zh-Hant" => "歌手的熱門歌曲", "en" => "Artist's Top Songs" })]
         Artist,
-        #[label(tr! { "zh-Hans" => "用户听歌排行", "en" => "User's Most Played" })]
+        #[label(tr! { "zh-Hans" => "用户听歌排行", "zh-Hant" => "使用者聽歌排行", "en" => "User's Most Played" })]
         UserTop,
-        #[label(tr! { "zh-Hans" => "相似歌曲", "en" => "Similar Songs" })]
+        #[label(tr! { "zh-Hans" => "相似歌曲", "zh-Hant" => "相似歌曲", "en" => "Similar Songs" })]
         Similar,
     }
 
     #[value]
     pub enum Login {
-        #[label(tr! { "zh-Hans" => "未登录", "en" => "Signed out" })]
+        #[label(tr! { "zh-Hans" => "未登录", "zh-Hant" => "尚未登入", "en" => "Signed out" })]
         Out,
-        #[label(tr! { "zh-Hans" => "正在获取二维码", "en" => "Getting the code" })]
+        #[label(tr! { "zh-Hans" => "正在获取二维码", "zh-Hant" => "正在取得 QR Code", "en" => "Getting the code" })]
         Loading,
-        #[label(tr! { "zh-Hans" => "等待扫码", "en" => "Waiting for the scan" })]
+        #[label(tr! { "zh-Hans" => "等待扫码", "zh-Hant" => "等待掃描", "en" => "Waiting for the scan" })]
         Waiting,
-        #[label(tr! { "zh-Hans" => "已扫码", "en" => "Scanned" })]
+        #[label(tr! { "zh-Hans" => "已扫码", "zh-Hant" => "已掃描", "en" => "Scanned" })]
         Scanned,
-        #[label(tr! { "zh-Hans" => "二维码已失效", "en" => "Code expired" })]
+        #[label(tr! { "zh-Hans" => "二维码已失效", "zh-Hant" => "QR Code 已失效", "en" => "Code expired" })]
         Expired,
-        #[label(tr! { "zh-Hans" => "已登录", "en" => "Signed in" })]
+        #[label(tr! { "zh-Hans" => "已登录", "zh-Hant" => "已登入", "en" => "Signed in" })]
         In,
     }
 
     /// Every action that can be bound to a keyboard shortcut.
     #[value]
     pub enum KeyAction {
-        #[label(tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" })]
+        #[label(tr! { "zh-Hans" => "播放 / 暂停", "zh-Hant" => "播放／暫停", "en" => "Play / Pause" })]
         PlayPause,
-        #[label(tr! { "zh-Hans" => "上一首", "en" => "Previous" })]
+        #[label(tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" })]
         PreviousSong,
-        #[label(tr! { "zh-Hans" => "下一首", "en" => "Next" })]
+        #[label(tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" })]
         NextSong,
-        #[label(tr! { "zh-Hans" => "提高音量", "en" => "Volume Up" })]
+        #[label(tr! { "zh-Hans" => "提高音量", "zh-Hant" => "提高音量", "en" => "Volume Up" })]
         VolumeUp,
-        #[label(tr! { "zh-Hans" => "降低音量", "en" => "Volume Down" })]
+        #[label(tr! { "zh-Hans" => "降低音量", "zh-Hant" => "降低音量", "en" => "Volume Down" })]
         VolumeDown,
-        #[label(tr! { "zh-Hans" => "静音", "en" => "Mute" })]
+        #[label(tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" })]
         Mute,
-        #[label(tr! { "zh-Hans" => "切换播放方式", "en" => "Next Play Mode" })]
+        #[label(tr! { "zh-Hans" => "切换播放方式", "zh-Hant" => "切換播放方式", "en" => "Next Play Mode" })]
         NextMode,
-        #[label(tr! { "zh-Hans" => "喜欢 / 取消喜欢", "en" => "Like / Unlike" })]
+        #[label(tr! { "zh-Hans" => "喜欢 / 取消喜欢", "zh-Hant" => "喜歡／取消喜歡", "en" => "Like / Unlike" })]
         ToggleLike,
-        #[label(tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" })]
+        #[label(tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" })]
         DesktopLyrics,
-        #[label(tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" })]
+        #[label(tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" })]
         MiniWindow,
-        #[label(tr! { "zh-Hans" => "增大歌词字号", "en" => "Larger Lyrics" })]
+        #[label(tr! { "zh-Hans" => "增大歌词字号", "zh-Hant" => "放大歌詞", "en" => "Larger Lyrics" })]
         LyricLarger,
-        #[label(tr! { "zh-Hans" => "减小歌词字号", "en" => "Smaller Lyrics" })]
+        #[label(tr! { "zh-Hans" => "减小歌词字号", "zh-Hant" => "縮小歌詞", "en" => "Smaller Lyrics" })]
         LyricSmaller,
-        #[label(tr! { "zh-Hans" => "标准歌词字号", "en" => "Standard Lyric Size" })]
+        #[label(tr! { "zh-Hans" => "标准歌词字号", "zh-Hant" => "標準歌詞大小", "en" => "Standard Lyric Size" })]
         LyricReset,
     }
 
@@ -741,25 +658,25 @@ pub mod enji {
     /// global shortcut.
     #[value]
     pub enum GlobalKeyAction {
-        #[label(tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" })]
+        #[label(tr! { "zh-Hans" => "播放 / 暂停", "zh-Hant" => "播放／暫停", "en" => "Play / Pause" })]
         PlayPause,
-        #[label(tr! { "zh-Hans" => "上一首", "en" => "Previous" })]
+        #[label(tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" })]
         PreviousSong,
-        #[label(tr! { "zh-Hans" => "下一首", "en" => "Next" })]
+        #[label(tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" })]
         NextSong,
-        #[label(tr! { "zh-Hans" => "提高音量", "en" => "Volume Up" })]
+        #[label(tr! { "zh-Hans" => "提高音量", "zh-Hant" => "提高音量", "en" => "Volume Up" })]
         VolumeUp,
-        #[label(tr! { "zh-Hans" => "降低音量", "en" => "Volume Down" })]
+        #[label(tr! { "zh-Hans" => "降低音量", "zh-Hant" => "降低音量", "en" => "Volume Down" })]
         VolumeDown,
-        #[label(tr! { "zh-Hans" => "静音", "en" => "Mute" })]
+        #[label(tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" })]
         Mute,
-        #[label(tr! { "zh-Hans" => "切换播放方式", "en" => "Next Play Mode" })]
+        #[label(tr! { "zh-Hans" => "切换播放方式", "zh-Hant" => "切換播放方式", "en" => "Next Play Mode" })]
         NextMode,
-        #[label(tr! { "zh-Hans" => "喜欢 / 取消喜欢", "en" => "Like / Unlike" })]
+        #[label(tr! { "zh-Hans" => "喜欢 / 取消喜欢", "zh-Hant" => "喜歡／取消喜歡", "en" => "Like / Unlike" })]
         ToggleLike,
-        #[label(tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" })]
+        #[label(tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" })]
         DesktopLyrics,
-        #[label(tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" })]
+        #[label(tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" })]
         MiniWindow,
     }
 
@@ -781,28 +698,28 @@ pub mod enji {
     /// Localized feedback shown when editing or resetting keyboard shortcuts.
     #[value]
     pub enum ShortcutNotice {
-        #[label(tr! { "zh-Hans" => "{keys} 已用于「{action}」，没有更改", "en" => "{keys} already does “{action}”; nothing changed" })]
+        #[label(tr! { "zh-Hans" => "{keys} 已用于「{action}」，没有更改", "zh-Hant" => "{keys} 已用於「{action}」，沒有變更", "en" => "{keys} already does “{action}”; nothing changed" })]
         Taken {
             #[content]
             keys: String,
             action: KeyAction,
         },
-        #[label(tr! { "zh-Hans" => "快捷键已全部恢复默认", "en" => "Every shortcut is back to its default" })]
+        #[label(tr! { "zh-Hans" => "快捷键已全部恢复默认", "zh-Hant" => "所有快速鍵都已恢復預設", "en" => "Every shortcut is back to its default" })]
         Reset,
-        #[label(tr! { "zh-Hans" => "{keys} 已用于全局「{action}」，没有更改", "en" => "{keys} already does global “{action}”; nothing changed" })]
+        #[label(tr! { "zh-Hans" => "{keys} 已用于全局「{action}」，没有更改", "zh-Hant" => "{keys} 已用於全域「{action}」，沒有變更", "en" => "{keys} already does global “{action}”; nothing changed" })]
         GlobalTaken {
             #[content]
             keys: String,
             action: GlobalKeyAction,
         },
-        #[label(tr! { "zh-Hans" => "{keys} 已被其他应用或系统占用，未能注册", "en" => "{keys} is already used by another app or the system" })]
+        #[label(tr! { "zh-Hans" => "{keys} 已被其他应用或系统占用，未能注册", "zh-Hant" => "{keys} 已被其他程式或系統使用，無法註冊", "en" => "{keys} is already used by another app or the system" })]
         GlobalSystemTaken {
             #[content]
             keys: String,
         },
-        #[label(tr! { "zh-Hans" => "全局快捷键需要包含至少一个修饰键", "en" => "Global shortcuts require at least one modifier key" })]
+        #[label(tr! { "zh-Hans" => "全局快捷键需要包含至少一个修饰键", "zh-Hant" => "全域快速鍵至少要包含一個修飾鍵", "en" => "Global shortcuts require at least one modifier key" })]
         GlobalNeedsModifier,
-        #[label(tr! { "zh-Hans" => "全局快捷键已全部恢复默认", "en" => "Every global shortcut is back to its default" })]
+        #[label(tr! { "zh-Hans" => "全局快捷键已全部恢复默认", "zh-Hant" => "所有全域快速鍵都已恢復預設", "en" => "Every global shortcut is back to its default" })]
         GlobalReset,
     }
 
@@ -1072,28 +989,6 @@ pub mod enji {
         /// The report's own close button, as a CSS selector.
         #[content]
         pub report_close: String,
-        /// The plugins' window is open.
-        pub plugins_open: bool,
-        /// The installed plugins, by name.
-        #[keyed(id)]
-        pub plugins: Vec<Plugin>,
-        pub has_plugins: bool,
-        /// Whether an enabled plugin offers a gain strategy or actions here.
-        pub has_gain_plugins: bool,
-        pub has_track_actions: bool,
-        pub has_player_actions: bool,
-        /// The exact song for an open action chooser, not a place in a list.
-        pub plugin_action_song: Option<Song>,
-        /// True for actions declared for the player, false for track menus.
-        pub plugin_action_player: bool,
-        /// Each opening gets a new token so obsolete controls cannot act on
-        /// a subsequently opened song.
-        pub plugin_action_token: i64,
-        /// What the plugin market lists, once asked.
-        #[keyed(id)]
-        pub offers: Vec<Offer>,
-        pub has_offers: bool,
-        pub offers_loading: bool,
         /// The songs being downloaded, the first started first.
         #[keyed(id)]
         pub downloads: Vec<Download>,
@@ -1139,13 +1034,6 @@ pub mod enji {
         /// song stands still.
         #[stream]
         pub lyric_since: f64,
-        /// Beat pulses for the playing cover, by strength.
-        #[stream]
-        pub cover_pulse_soft: i64,
-        #[stream]
-        pub cover_pulse: i64,
-        #[stream]
-        pub cover_pulse_strong: i64,
         /// Player volume as a percentage (0–100).
         pub volume: f64,
         #[keyed(key)]
@@ -1184,8 +1072,6 @@ pub mod enji {
         // Settings, kept on this computer.
         /// Match the loudness of songs for ordinary playback, off by default.
         pub loudness_enabled: bool,
-        /// The selected audio_gain plugin id, or empty for built-in normalization.
-        pub loudness_provider: String,
         /// The NetEase Cloud Music module; off, Enji plays local music only.
         pub netease: bool,
         /// Lyrics and covers looked up on NetEase for local songs without them.
@@ -1242,8 +1128,6 @@ pub mod enji {
         pub lyric_align: LyricAlign,
         /// Derived font sizes and row padding for `lyric_size`.
         pub lyric_metrics: LyricMetrics,
-        /// The playing song's cover, blurred, behind the whole window.
-        pub backdrop: bool,
         /// Pointer-following highlight glow over album, playlist and playing covers.
         pub cover_glow: bool,
         /// Low performance mode: `Auto` follows `window.low_ram`, `Off`/`On` override it.
@@ -1287,29 +1171,14 @@ pub mod enji {
         /// cover, and its desktop lyrics, with no pointer over them, unlock
         /// in Settings.
         pub phone: bool,
+        pub theme: Theme,
+        /// Follows `theme`.
         pub appearance: Appearance,
-        /// This build carries an embedded WebUI page.
-        pub web_ui_available: bool,
         /// Send a Chinese `realIP` header with NetEase requests for overseas playback.
         pub real_ip_enabled: bool,
         /// Optional custom IPv4/IPv6 address for `realIP`; empty uses a random Chinese IP.
         #[content]
         pub real_ip: String,
-        /// The embedded WebUI server is enabled by the user.
-        pub web_ui_enabled: bool,
-        /// Port configured by the user; empty or `0` lets the system pick a free port.
-        #[content]
-        pub web_ui_port: String,
-        /// The embedded WebUI server is currently listening.
-        pub web_ui_running: bool,
-        #[content]
-        pub web_ui_local_url: String,
-        #[content]
-        pub web_ui_lan_url: String,
-        /// The host can hand `web_ui_local_url` to a local browser.
-        pub web_ui_can_open: bool,
-        #[content]
-        pub web_ui_error: String,
 
         /// A short word that something went well, such as a welcome.
         #[content]
@@ -1516,8 +1385,6 @@ pub mod enji {
         fn set_volume(&mut self, volume: f64) -> Result<(), CommandError>;
         /// Apply loudness normalization starting with the next playback.
         fn set_loudness_enabled(&mut self, on: bool) -> Result<(), CommandError>;
-        /// Select an enabled audio_gain plugin; the empty id selects built-in normalization.
-        fn set_loudness_provider(&mut self, id: String) -> Result<(), CommandError>;
         /// No sound, or the volume from before again.
         fn toggle_mute(&mut self) -> Result<(), CommandError>;
         /// Like the playing song, or no longer; it needs an account.
@@ -1572,7 +1439,6 @@ pub mod enji {
         fn set_lyric_size(&mut self, size: LyricSize) -> Result<(), CommandError>;
         fn step_lyric_size(&mut self, larger: bool) -> Result<(), CommandError>;
         fn set_lyric_align(&mut self, align: LyricAlign) -> Result<(), CommandError>;
-        fn set_backdrop(&mut self, shown: bool) -> Result<(), CommandError>;
         fn set_cover_glow(&mut self, shown: bool) -> Result<(), CommandError>;
         fn set_low_power(&mut self, enabled: bool) -> Result<(), CommandError>;
         fn set_show_format(&mut self, shown: bool) -> Result<(), CommandError>;
@@ -1581,19 +1447,6 @@ pub mod enji {
         fn download(&mut self, source: Source, index: i64) -> Result<(), CommandError>;
         /// Download the playing song.
         fn download_current(&mut self) -> Result<(), CommandError>;
-        /// Turn an installed plugin on or off.
-        fn set_plugin_enabled(&mut self, id: String, on: bool) -> Result<(), CommandError>;
-        /// Set a declared preference, addressed by both plugin and setting id.
-        fn set_plugin_bool(&mut self, plugin: String, id: String, value: bool) -> Result<(), CommandError>;
-        /// Map a slider position in 0..=1 into the plugin's declared numeric range.
-        fn set_plugin_number_position(&mut self, plugin: String, id: String, position: f64) -> Result<(), CommandError>;
-        fn set_plugin_choice(&mut self, plugin: String, id: String, value: String) -> Result<(), CommandError>;
-        /// Open actions for the supplied song snapshot, even if playback or its list changes.
-        fn open_plugin_actions(&mut self, song: Song, player: bool) -> Result<(), CommandError>;
-        fn close_plugin_actions(&mut self, token: i64) -> Result<(), CommandError>;
-        /// Run only an action for this chooser's token and context, on its captured song.
-        fn run_plugin_action(&mut self, plugin: String, id: String, token: i64) -> Result<(), CommandError>;
-        fn remove_plugin(&mut self, id: String) -> Result<(), CommandError>;
         /// Show what NetEase says of the account.
         fn open_account(&mut self) -> Result<(), CommandError>;
         /// Rank what the account listened to over `range`.
@@ -1605,15 +1458,6 @@ pub mod enji {
         /// Show NetEase's annual listening report of the account for `year`.
         fn open_report(&mut self, year: i64) -> Result<(), CommandError>;
         fn close_report(&mut self) -> Result<(), CommandError>;
-        /// Show the installed plugins and what the market lists.
-        fn open_plugins(&mut self) -> Result<(), CommandError>;
-        fn close_plugins(&mut self) -> Result<(), CommandError>;
-        /// Ask the plugin market what it lists.
-        fn load_offers(&mut self) -> Result<(), CommandError>;
-        /// Install, or update, a plugin the market lists.
-        fn install_plugin(&mut self, id: String) -> Result<(), CommandError>;
-        /// Install a plugin from a `.enj` package.
-        fn import_plugin(&mut self, file: MediaSource) -> Result<(), CommandError>;
         fn set_cover_lyrics(&mut self, shown: bool) -> Result<(), CommandError>;
         fn set_word_lyrics(&mut self, on: bool) -> Result<(), CommandError>;
         fn set_hot_search(&mut self, on: bool) -> Result<(), CommandError>;
@@ -1632,13 +1476,9 @@ pub mod enji {
         /// Copy a localized prompt pointing external AI assistants to this build's `SKILL.md`.
         fn copy_external_ai_prompt(&mut self) -> Result<(), CommandError>;
         fn set_speaker_lyrics(&mut self, shown: bool) -> Result<(), CommandError>;
-        fn set_appearance(&mut self, appearance: Appearance) -> Result<(), CommandError>;
+        fn set_theme(&mut self, theme: Theme) -> Result<(), CommandError>;
         fn set_real_ip_enabled(&mut self, enabled: bool) -> Result<(), CommandError>;
         fn set_real_ip(&mut self, ip: String) -> Result<(), CommandError>;
-        fn set_web_ui_enabled(&mut self, enabled: bool) -> Result<(), CommandError>;
-        fn set_web_ui_port(&mut self, port: String) -> Result<(), CommandError>;
-        fn open_web_ui(&mut self) -> Result<(), CommandError>;
-        fn copy_web_ui_url(&mut self, url: String) -> Result<(), CommandError>;
         /// Copy a song name, artist name, lyric line, or lyric translation to the clipboard.
         fn copy_text(&mut self, kind: CopyKind, text: String) -> Result<(), CommandError>;
         fn dismiss_error(&mut self) -> Result<(), CommandError>;

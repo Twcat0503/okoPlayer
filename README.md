@@ -123,7 +123,6 @@
 - **桌面歌词**：电脑和 Android 上，歌词可以浮在所有窗口上面，拖到哪里就停在哪里。鼠标移上去（Android 上点一下）就能切歌、暂停、锁定，或点齿轮在旁边弹出小窗口实时调整主副行字号、颜色、透明度与阴影/描边效果（也可以在「设置 › 桌面歌词」子页面调整）；锁定后鼠标点击会穿过它。
 - **Mini 窗口**：在 macOS、Windows 和 Linux 上，可以从播放栏按钮、菜单栏、托盘或快捷键（`⌘+Shift+M` / `Ctrl+Shift+M`）打开一个置顶迷你播放条。鼠标移上去会在上方拉出实时歌词、下方显示歌曲信息；可展开音量条（也支持在音量图标上滚轮微调）和播放列表，左右边缘可拖动调宽并记住位置与宽度；「设置 › Mini 窗口」里可以单独调整外观、毛玻璃背景和歌词文字效果。
 - **音响歌词**：Windows 上通过 USB 连接支持显示歌词的屏幕音响时，正在唱的歌词会直接显示在音响屏幕上，保留音响上设好的字体和动画，可在设置里开关。
-- **插件**：在设置里的插件商店安装 [Windows 任务栏歌词、鼓点封面等插件](https://github.com/MCDFsteve/enji-plugins)（直连不上 GitHub 时自动回退到镜像/加速节点）。想用 JavaScript 写自己的插件，见 [插件 API v2 中文参考](docs/plugins/README.md)，附编辑器类型声明、响度策略和歌曲书签示例。
 - **播放记录**：最近听过什么，每首歌听了几次。听过的歌同步到网易云账号（可在设置里关闭），计入听歌排行和年度报告。
 - **心动模式**：在设置里打开后，它和列表循环、随机播放在一起，从正在放的歌开始，接上网易云为你挑的歌。
 - **一起听**：在设置里打开后，用网易云的房间和朋友一起听：切歌、暂停、拖进度都会同步。
@@ -255,5 +254,4 @@ iPhone 17（iOS 26.5）模拟器已实际检查注音开关、重启保持，以
 - [ncm-api-rs](https://github.com/SPlayer-Dev/ncm-api-rs)：网易云音乐接口
 - [Misuzu Music](https://github.com/AimesSoft/MisuzuMusic)：随机播放、本地歌曲识别和封面光效的做法
 - [symphonia](https://github.com/pdeljanov/Symphonia)、[rodio](https://github.com/RustAudio/rodio)、[lofty](https://github.com/Serial-ATA/lofty-rs)：解码、播放和标签
-- [Boa](https://github.com/boa-dev/boa)：Apple TV 和 Apple Watch 上运行插件的 JavaScript 引擎，其他平台用系统自带的；插件的格式参照 NipaPlay Next
 - [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)：图标里的均衡器图形

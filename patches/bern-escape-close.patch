@@ -1,0 +1,21 @@
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
+index 99a8078..455e0cf 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
+@@ -6587,7 +6587,15 @@ inline std::string Open(std::string const& kindId, std::string const& key = {},
+     std::weak_ptr<Win> weak = win;
+     auto closeNow = [weak](auto&&, xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args) {
+         args.Handled(true);
+-        if (auto win = weak.lock()) RequestCloseSafely(win);
++        auto close = [weak] {
++            if (auto win = weak.lock()) RequestCloseSafely(win);
++        };
++#if BERN_WINUI
++        // The key is still on its way through the window's content.
++        auto queue = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
++        if (queue && queue.TryEnqueue(close)) return;
++#endif
++        close();
+     };
+     if (def.settings || def.utility) {
+         xaml::Input::KeyboardAccelerator escape;

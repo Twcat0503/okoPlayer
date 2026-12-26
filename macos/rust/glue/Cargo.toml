@@ -19,6 +19,12 @@ path = "../../../modules/charts/core"
 [dependencies.charts-protocol]
 path = "../../../modules/charts/protocol"
 
+[dependencies.discord-core]
+path = "../../../modules/discord/core"
+
+[dependencies.discord-protocol]
+path = "../../../modules/discord/protocol"
+
 [dependencies.enji-core]
 path = "../../../modules/enji/core"
 

@@ -1,0 +1,128 @@
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_motion.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_motion.inl
+index d50e9ef..bef896f 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_motion.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_motion.inl
+@@ -860,6 +860,9 @@ inline std::optional<winrt::Windows::UI::Color> LookupSystemBrushColor(wchar_t c
+     try {
+         auto resources = xaml::Application::Current().Resources();
+         auto boxedKey = winrt::box_value(key);
++        std::wstring_view name = key, suffix = L"Brush";
++        winrt::Windows::Foundation::IInspectable colorKey{nullptr};
++        if (name.ends_with(suffix)) colorKey = winrt::box_value(winrt::hstring(name.substr(0, name.size() - suffix.size())));
+         std::vector<std::wstring> names = dark ? std::vector<std::wstring>{L"Dark", L"Default"} : std::vector<std::wstring>{L"Light"};
+         auto findIn = [&](auto&& self, xaml::ResourceDictionary const& dict, std::wstring const& theme, int depth) -> std::optional<winrt::Windows::UI::Color> {
+             if (!dict || depth > 8) return std::nullopt;
+@@ -868,6 +871,12 @@ inline std::optional<winrt::Windows::UI::Color> LookupSystemBrushColor(wchar_t c
+                 auto boxedTheme = winrt::box_value(theme);
+                 if (themes.HasKey(boxedTheme)) {
+                     if (auto inner = themes.Lookup(boxedTheme).try_as<xaml::ResourceDictionary>()) {
++                        // Looking a brush up makes it, with the colors of the
++                        // application's theme rather than its dictionary's, and
++                        // every control shares it from then on. The color a
++                        // brush is named after is a plain value: read that.
++                        if (colorKey && inner.HasKey(colorKey))
++                            if (auto color = inner.Lookup(colorKey).try_as<winrt::Windows::UI::Color>()) return *color;
+                         if (inner.HasKey(boxedKey))
+                             if (auto brush = inner.Lookup(boxedKey).try_as<media::SolidColorBrush>()) {
+                                 auto color = brush.Color();
+@@ -992,7 +1001,9 @@ inline winrt::Windows::UI::Color ColorOf(Win* win, bool dark, Paint const& paint
+         probes->themes[dark ? 1 : 0].Children().Append(border);
+         found = probes->borders.emplace(id, border).first;
+     }
+-    if (auto solid = found->second.Background().try_as<media::SolidColorBrush>()) {
++    // Until it is in the window, the probe shows the application's theme.
++    bool settled = found->second.IsLoaded() || (xaml::Application::Current().RequestedTheme() == xaml::ApplicationTheme::Dark) == dark;
++    if (auto solid = found->second.Background().try_as<media::SolidColorBrush>(); solid && settled) {
+         auto color = solid.Color();
+         // A brush's own opacity is part of its color.
+         color.A = static_cast<uint8_t>(std::lround(color.A * solid.Opacity()));
+@@ -1377,6 +1388,35 @@ inline void FindMergedThemeBrushes(xaml::ResourceDictionary const& resources, st
+     }
+ }
+ 
++/// The brush the control key `key` of `TintBrushes()` stands for, or null when
++/// it is not a solid one. Control keys are `<StaticResource>` aliases:
++/// resolving one from code ties it, for every control made later, to the brush
++/// of the application's theme, the wrong one in a window of the other theme.
++inline wchar_t const* SharedBrushKey(wchar_t const* key) {
++    static auto const* shared = [] {
++        auto* map = new std::map<std::wstring_view, wchar_t const*>();
++        auto const& entries = TintBrushes();
++        for (auto const& entry : entries) {
++            std::wstring_view name = entry.key;
++            if (name.starts_with(L"SystemControl")) continue;
++            if (name == L"AccentButtonBorderBrush" || name == L"TextControlBorderBrushFocused") {
++                map->emplace(name, nullptr);
++                continue;
++            }
++            for (auto const& base : entries) {
++                if (base.light != entry.light || base.dark != entry.dark || base.opacity != entry.opacity || base.on != entry.on
++                    || base.selectedText != entry.selectedText)
++                    continue;
++                map->emplace(name, base.key);
++                break;
++            }
++        }
++        return map;
++    }();
++    auto it = shared->find(key);
++    return it == shared->end() ? key : it->second;
++}
++
+ /// Split system theme brushes for `key` into strictly isolated light and dark
+ /// sets. WinUI 3 control-level aliases (such as `AccentButtonForeground`,
+ /// `ToggleSwitchKnobFillOn`, `CheckBoxCheckGlyphForegroundChecked`,
+@@ -1389,6 +1429,8 @@ inline void FindMergedThemeBrushes(xaml::ResourceDictionary const& resources, st
+ /// (or vice versa).
+ inline void FindIsolatedSystemThemeBrushes(xaml::ResourceDictionary const& resources, wchar_t const* key,
+     std::vector<media::SolidColorBrush>& lightOut, std::vector<media::SolidColorBrush>& darkOut) {
++    if (kWinUI) key = SharedBrushKey(key);
++    if (!key) return;
+     std::vector<media::SolidColorBrush> lightRaw, darkRaw;
+     FindMergedThemeBrushes(resources, L"Light", key, lightRaw);
+     FindMergedThemeBrushes(resources, L"Dark", key, darkRaw);
+@@ -1404,6 +1446,18 @@ inline void FindIsolatedSystemThemeBrushes(xaml::ResourceDictionary const& resou
+         if (!contains(lightRaw, brush) && !contains(darkOut, brush)) darkOut.push_back(brush);
+ }
+ 
++/// The color and opacity `brush` had when first seen. Control keys are
++/// aliases of a few shared brushes, so by the time a second key is saved its
++/// brush already shows the palette.
++inline std::pair<winrt::Windows::UI::Color, double> OriginalOf(media::SolidColorBrush const& brush) {
++    static auto* seen = new std::vector<std::pair<media::SolidColorBrush, std::pair<winrt::Windows::UI::Color, double>>>();
++    for (auto const& [known, look] : *seen)
++        if (known == brush) return look;
++    std::pair<winrt::Windows::UI::Color, double> look{brush.Color(), brush.Opacity()};
++    seen->emplace_back(brush, look);
++    return look;
++}
++
+ inline void SaveSystemBrushOriginals(wchar_t const* key, std::vector<media::SolidColorBrush> const& lightBrushes,
+     std::vector<media::SolidColorBrush> const& darkBrushes) {
+     if (!key) return;
+@@ -1412,7 +1466,7 @@ inline void SaveSystemBrushOriginals(wchar_t const* key, std::vector<media::Soli
+         auto saveKey = std::pair<std::wstring, int>{std::wstring(key), dark};
+         if (savedSystemBrushes.find(saveKey) != savedSystemBrushes.end()) return;
+         try {
+-            savedSystemBrushes.emplace(saveKey, std::pair{brushes.front().Color(), brushes.front().Opacity()});
++            savedSystemBrushes.emplace(saveKey, OriginalOf(brushes.front()));
+         } catch (winrt::hresult_error const&) {
+         }
+     };
+@@ -1682,6 +1736,16 @@ inline void ApplyPalette(std::string const& text) {
+             applyKey(L"TextControlButtonForegroundPressed", fg, 0.7);
+         }
+     }
++    if (colors.find("accent") == colors.end()) {
++        for (wchar_t const* key : {L"SystemAccentColor", L"SystemAccentColorLight1", L"SystemAccentColorLight2", L"SystemAccentColorLight3",
++                 L"SystemAccentColorDark1", L"SystemAccentColorDark2", L"SystemAccentColorDark3"}) {
++            try {
++                auto boxedKey = winrt::box_value(key);
++                if (resources.HasKey(boxedKey)) resources.Remove(boxedKey);
++            } catch (winrt::hresult_error const&) {
++            }
++        }
++    }
+     // Restore any previously mutated system brushes and remove app-level theme
+     // overrides that are no longer part of the active palette, so removed roles
+     // or a cleared palette revert to platform defaults cleanly.

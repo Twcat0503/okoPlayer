@@ -1,0 +1,13 @@
+[package]
+name = "oko-ui"
+description = "okoPlayer: the settings of its own additions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bern.workspace = true
+oko-protocol = { path = "../protocol" }
+enji-protocol.workspace = true

@@ -3,7 +3,7 @@
 
 [module]
 id = "recommend"
-name = { "zh-Hans" = "推荐", "en" = "For You" }
+name = { "zh-Hans" = "推荐", "zh-Hant" = "首頁", "en" = "For You" }
 depends = ["enji"]
 optional = true
 
@@ -21,14 +21,14 @@ package = "recommend-ui"
 sources = "ui/src"
 
 [languages]
-supported = ["zh-Hans", "en"]
+supported = ["zh-Hans", "zh-Hant", "en"]
 default = "zh-Hans"
 
 # Listed while NetEase is on; the window opens on it.
 [[pages]]
 slot = "main"
 id = "home"
-label = { "zh-Hans" = "推荐", "en" = "For You" }
+label = { "zh-Hans" = "推荐", "zh-Hant" = "首頁", "en" = "For You" }
 icon = "sparkles"
 component = "recommend_page"
 when = "available"

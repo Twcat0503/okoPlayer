@@ -3,6 +3,7 @@ resolver = "3"
 # Bern's own workspace: the framework the application builds with.
 members = [
     "crates/enji-probe",
+    "crates/oko-float",
     "shell/protocol",
     "shell/core",
     "shell/ui",
@@ -21,6 +22,10 @@ members = [
     "modules/search/ui",
     "modules/oko/protocol",
     "modules/oko/core",
+    "modules/oko/ui",
+    "modules/discord/protocol",
+    "modules/discord/core",
+    "modules/discord/ui",
 ]
 
 [workspace.package]
@@ -44,8 +49,6 @@ codegen-units = 1
 [workspace.dependencies]
 # Framework and build tool use the same immutable source commit.
 bern = { git = "https://github.com/AimesSoft/Bern.git", rev = "3f9f9d88e10c498de07bb6128f051d50b921febb" }
-bern-script = { git = "https://github.com/AimesSoft/Bern.git", rev = "3f9f9d88e10c498de07bb6128f051d50b921febb" }
-aimes-plugin-mirror-client = { git = "https://github.com/AimesSoft/plugin-mirror.git", rev = "cf426735c8641c9a2baa5f5e07642fe189754782", features = ["reqwest"] }
 enji-protocol = { path = "modules/enji/protocol" }
 enji-kit = { path = "modules/enji/kit" }
 enji-ui = { path = "modules/enji/ui" }

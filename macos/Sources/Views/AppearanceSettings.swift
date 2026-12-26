@@ -33,8 +33,8 @@ struct AppView_appearance_settings: View {
                                     .bernFont()
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                SwiftUI.Picker(selection: SwiftUI.Binding(get: { bernEngine.module_enji_appearance }, set: { newValue in bernEngine.enjiSetAppearance(newValue, from: bernWindow) })) {
-                                    SwiftUI.ForEach(App_Appearance.allCases, id: \.self) { option in
+                                SwiftUI.Picker(selection: SwiftUI.Binding(get: { bernEngine.module_enji_theme }, set: { newValue in bernEngine.enjiSetTheme(newValue, from: bernWindow) })) {
+                                    SwiftUI.ForEach([App_Theme.system, .light, .dark], id: \.self) { option in
                                         SwiftUI.Text(verbatim: option.bernLabel).tag(option)
                                     }
                                 } label: {
@@ -43,7 +43,7 @@ struct AppView_appearance_settings: View {
                                 .labelsHidden()
                                 .pickerStyle(.segmented).tint(SwiftUI.Color.secondary)
                                 .labelsHidden()
-                                .bernControl("appearance_settings.appearance", role: "picker", label: BernText.string("appearance_settings.0.0.1.0.0.3.label"), actions: BernControlActions(select: { name in guard let value = App_Appearance(bernName: name) else { return false }; ({ newValue in bernEngine.enjiSetAppearance(newValue, from: bernWindow) })(value); return true }, value: { bernEngine.module_enji_appearance.bernName }))
+                                .bernControl("appearance_settings.appearance", role: "picker", label: BernText.string("appearance_settings.0.0.1.0.0.3.label"), actions: BernControlActions(select: { name in guard let value = App_Theme(bernName: name), value != .oko else { return false }; ({ newValue in bernEngine.enjiSetTheme(newValue, from: bernWindow) })(value); return true }, value: { bernEngine.module_enji_theme.bernName }))
                             }
                             .padding(.horizontal, 16.0)
                             .padding(.vertical, 10.0)

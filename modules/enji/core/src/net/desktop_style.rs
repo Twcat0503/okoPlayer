@@ -7,7 +7,9 @@ use enji_protocol::enji::{
 use serde_json::{Value, json};
 
 pub(super) const OVERLAY_ID: &str = "lyrics";
-pub(super) const SETTINGS_WINDOW_ID: &str = "desktop_lyrics_settings";
+/// The window the lyrics' style is changed in, by them.
+pub(super) const SETTINGS_WINDOW_ID: &str =
+    if enji_kit::floating::SUPPORTED { "lyrics_style" } else { "desktop_lyrics_settings" };
 
 pub(super) fn load(saved: &Value) -> Style {
     let number = |key: &str, fallback: f64, min: f64, max: f64| {
@@ -24,15 +26,16 @@ pub(super) fn load(saved: &Value) -> Style {
             .filter(|v| (0..=0xffffff).contains(v))
             .unwrap_or(0xffffff)
     };
-    let phone = cfg!(target_os = "android");
+    let (primary, secondary) = if cfg!(target_os = "android") {
+        (20.0, 14.0)
+    } else if enji_kit::floating::SUPPORTED {
+        (28.0, 16.0)
+    } else {
+        (30.0, 18.0)
+    };
     Style {
-        primary_size: number("primary_size", if phone { 20.0 } else { 30.0 }, 10.0, 72.0),
-        secondary_size: number(
-            "secondary_size",
-            if phone { 14.0 } else { 18.0 },
-            10.0,
-            72.0,
-        ),
+        primary_size: number("primary_size", primary, 10.0, 72.0),
+        secondary_size: number("secondary_size", secondary, 10.0, 72.0),
         primary_rgb: rgb("primary_rgb"),
         secondary_rgb: rgb("secondary_rgb"),
         opacity: number("opacity", 100.0, 0.0, 100.0),

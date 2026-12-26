@@ -8,17 +8,18 @@ use bern::prelude::*;
 use enji_protocol::enji::{
     self, CopyKind, DesktopLyricValue, Detail, GlobalKeyAction, KeyAction, Login, LowPowerMode,
     LyricAlign, LyricLine, LyricSize, Panel, PlayMode, RuntimeLogEntry, RuntimeLogLevel, Source,
+    Theme,
 };
 
 /// What a phone's own tab shows: its overview, or one of the lists it
 /// leads to.
 #[bern::value]
 pub enum Shelf {
-    #[label(tr! { "zh-Hans" => "我的", "en" => "Mine" })]
+    #[label(tr! { "zh-Hans" => "我的", "zh-Hant" => "我的", "en" => "Mine" })]
     Mine,
-    #[label(tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" })]
+    #[label(tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" })]
     Local,
-    #[label(tr! { "zh-Hans" => "播放记录", "en" => "History" })]
+    #[label(tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" })]
     History,
 }
 
@@ -33,8 +34,6 @@ pub enum SettingsRoute {
     MiniWindow,
     Keys,
     Features,
-    Plugins,
-    WebUi,
     RuntimeLogs,
 }
 
@@ -48,8 +47,7 @@ pub struct MiniDraft {
 pub struct MainDraft {
     /// The playing song is shown over everything.
     pub now: bool,
-    /// Close a queue popover when one of its songs opens a modal chooser.
-    /// The window bar and the full player may both be mounted, so their
+    /// Whether a queue popover is open. The window bar and the full player may both be mounted, so their
     /// presentation bindings must not be shared.
     pub bar_queue_open: bool,
     pub now_queue_open: bool,
@@ -71,8 +69,6 @@ pub struct MainDraft {
     pub settings_path: Vec<SettingsRoute>,
     /// A folder chosen to add to the local library.
     pub folder: MediaSource,
-    /// A plugin package chosen to install.
-    pub plugin_file: MediaSource,
     /// A custom font file chosen to import.
     pub font_file: MediaSource,
     /// A new playlist's name.
@@ -81,8 +77,6 @@ pub struct MainDraft {
     pub match_words: String,
     /// An invitation pasted to listen together.
     pub together_link: String,
-    /// Port edited for the embedded WebUI.
-    pub web_ui_port: String,
     /// Optional custom Chinese IP edited for overseas playback (`realIP`).
     pub real_ip: String,
     /// Editing the signed-in account's profile.
@@ -123,12 +117,12 @@ pub fn account(app: enji::Client) -> impl View {
                         }
                     } => app.open_account()
                 }
-                IconButton(id: sign_out, icon: "rectangle.portrait.and.arrow.right", prominence: plain, label: tr! { "zh-Hans" => "退出登录", "en" => "Sign Out" }) => app.sign_out()
+                IconButton(id: sign_out, icon: "rectangle.portrait.and.arrow.right", prominence: plain, label: tr! { "zh-Hans" => "退出登录", "zh-Hant" => "登出", "en" => "Sign Out" }) => app.sign_out()
             }
         } else if window.rail {
-            IconButton(id: sign_in_rail, icon: "person.crop.circle", prominence: prominent, height: 48, font_size: 20, label: tr! { "zh-Hans" => "登录网易云音乐", "en" => "Sign In" }) => app.sign_in()
+            IconButton(id: sign_in_rail, icon: "person.crop.circle", prominence: prominent, height: 48, font_size: 20, label: tr! { "zh-Hans" => "登录网易云音乐", "zh-Hant" => "登入網易雲音樂", "en" => "Sign In" }) => app.sign_in()
         } else {
-            Button(id: sign_in, label: tr! { "zh-Hans" => "登录网易云音乐", "en" => "Sign In" }, icon: "person.crop.circle", prominence: prominent, width: fill) => app.sign_in()
+            Button(id: sign_in, label: tr! { "zh-Hans" => "登录网易云音乐", "zh-Hant" => "登入網易雲音樂", "en" => "Sign In" }, icon: "person.crop.circle", prominence: prominent, width: fill) => app.sign_in()
         }
     }
 }
@@ -148,8 +142,8 @@ pub fn sign_in(app: enji::Client) -> impl View {
                         Row(gap: 28, padding_x: 28, padding_y: 24, align: center) {
                             sign_in_picture(app: app)
                             Column(gap: 16, align: leading) {
-                                Image(source: "assets/mark.png", width: 36, height: 36, label: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" })
-                                Text(content: tr! { "zh-Hans" => "登录网易云音乐", "en" => "Sign In to NetEase Cloud Music" }, style: title3, bold: true)
+                                Image(source: "assets/mark.png", width: 36, height: 36, label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" })
+                                Text(content: tr! { "zh-Hans" => "登录网易云音乐", "zh-Hant" => "登入網易雲音樂", "en" => "Sign In to NetEase Cloud Music" }, style: title3, bold: true)
                                 sign_in_steps(app: app)
                             }
                         }
@@ -157,15 +151,15 @@ pub fn sign_in(app: enji::Client) -> impl View {
                         Row(padding_x: if window.compact { 20 } else { 32 }, padding_y: 32) {
                             Spacer
                             Column(gap: 20, align: center) {
-                                Image(source: "assets/mark.png", width: 44, height: 44, label: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" })
-                                Text(content: tr! { "zh-Hans" => "登录网易云音乐", "en" => "Sign In to NetEase Cloud Music" }, style: title2, bold: true)
+                                Image(source: "assets/mark.png", width: 44, height: 44, label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" })
+                                Text(content: tr! { "zh-Hans" => "登录网易云音乐", "zh-Hant" => "登入網易雲音樂", "en" => "Sign In to NetEase Cloud Music" }, style: title2, bold: true)
                                 sign_in_code(app: app)
                             }
                             Spacer
                         }
                     }
                     Column(padding: 14) {
-                        IconButton(id: close_sign_in, icon: "xmark", prominence: plain, label: tr! { "zh-Hans" => "关闭", "en" => "Close" }) => app.cancel_sign_in()
+                        IconButton(id: close_sign_in, icon: "xmark", prominence: plain, label: tr! { "zh-Hans" => "关闭", "zh-Hant" => "關閉", "en" => "Close" }) => app.cancel_sign_in()
                     }
                     Shortcut(key: "escape") => app.cancel_sign_in()
                 }
@@ -180,10 +174,10 @@ pub fn watch_sign_in(app: enji::Client) -> impl View {
         Modal(width: 220) {
             ScrollView {
                 Column(gap: 8, variant: watch_modal, align: center) {
-                    Text(content: tr! { "zh-Hans" => "扫码登录", "en" => "Sign In" }, style: headline, bold: true)
+                    Text(content: tr! { "zh-Hans" => "扫码登录", "zh-Hant" => "掃描登入", "en" => "Sign In" }, style: headline, bold: true)
                     sign_in_picture(app: app)
                     sign_in_steps(app: app)
-                    Button(id: close_sign_in, label: tr! { "zh-Hans" => "关闭", "en" => "Close" }, width: fill) => app.cancel_sign_in()
+                    Button(id: close_sign_in, label: tr! { "zh-Hans" => "关闭", "zh-Hant" => "關閉", "en" => "Close" }, width: fill) => app.cancel_sign_in()
                 }
             }
             Shortcut(key: "escape") => app.cancel_sign_in()
@@ -212,7 +206,7 @@ pub fn sign_in_picture(app: enji::Client) -> impl View {
             Column(padding: if window.watch { 6 } else { 16 }) {
                 match app.login {
                     Login::Waiting => {
-                        Image(source: app.qr, width: if window.watch { 96 } else { 200 }, height: if window.watch { 96 } else { 200 }, label: tr! { "zh-Hans" => "登录二维码", "en" => "Sign-in code" }, appear: fade)
+                        Image(source: app.qr, width: if window.watch { 96 } else { 200 }, height: if window.watch { 96 } else { 200 }, label: tr! { "zh-Hans" => "登录二维码", "zh-Hant" => "登入用的 QR Code", "en" => "Sign-in code" }, appear: fade)
                     }
                     Login::Scanned => {
                         Column(gap: if window.watch { 4 } else { 10 }, width: if window.watch { 96 } else { 200 }, height: if window.watch { 96 } else { 200 }, align: center, appear: pop) {
@@ -223,7 +217,7 @@ pub fn sign_in_picture(app: enji::Client) -> impl View {
                             } else {
                                 Text(content: app.scanner, style: headline, lines: 1)
                             }
-                            Text(content: tr! { "zh-Hans" => "在手机上确认登录", "en" => "Confirm on your phone" }, style: caption, emphasis: secondary)
+                            Text(content: tr! { "zh-Hans" => "在手机上确认登录", "zh-Hant" => "在手機上確認登入", "en" => "Confirm on your phone" }, style: caption, emphasis: secondary)
                             Spacer
                         }
                     }
@@ -232,18 +226,18 @@ pub fn sign_in_picture(app: enji::Client) -> impl View {
                             Image(source: app.qr, width: if window.watch { 96 } else { 200 }, height: if window.watch { 96 } else { 200 }, blur: 10)
                             Column(gap: 8, align: center) {
                                 if window.watch {
-                                    Text(content: tr! { "zh-Hans" => "二维码已失效", "en" => "The code has expired" }, style: caption)
+                                    Text(content: tr! { "zh-Hans" => "二维码已失效", "zh-Hant" => "QR Code 已失效", "en" => "The code has expired" }, style: caption)
                                 } else {
-                                    Text(content: tr! { "zh-Hans" => "二维码已失效", "en" => "The code has expired" }, style: headline)
+                                    Text(content: tr! { "zh-Hans" => "二维码已失效", "zh-Hant" => "QR Code 已失效", "en" => "The code has expired" }, style: headline)
                                 }
-                                Button(id: refresh_code, label: tr! { "zh-Hans" => "刷新", "en" => "Refresh" }, icon: "arrow.clockwise", prominence: prominent) => app.sign_in()
+                                Button(id: refresh_code, label: tr! { "zh-Hans" => "刷新", "zh-Hant" => "重新整理", "en" => "Refresh" }, icon: "arrow.clockwise", prominence: prominent) => app.sign_in()
                             }
                         }
                     }
                     _ => {
                         Column(width: if window.watch { 96 } else { 200 }, height: if window.watch { 96 } else { 200 }, align: center) {
                             Spacer
-                            Progress(label: tr! { "zh-Hans" => "正在获取二维码", "en" => "Getting the code" })
+                            Progress(label: tr! { "zh-Hans" => "正在获取二维码", "zh-Hant" => "正在取得 QR Code", "en" => "Getting the code" })
                             Spacer
                         }
                     }
@@ -261,24 +255,24 @@ pub fn sign_in_steps(app: enji::Client) -> impl View {
             if app.saves_code && !window.watch {
                 Column(gap: 10, align: center) {
                     if app.code_saved {
-                        Button(id: code_saved, label: tr! { "zh-Hans" => "已存到相册", "en" => "Saved to Photos" }, icon: "checkmark.circle", shape: capsule, height: 40, enabled: false) => app.save_sign_in_code()
+                        Button(id: code_saved, label: tr! { "zh-Hans" => "已存到相册", "zh-Hant" => "已儲存到相簿", "en" => "Saved to Photos" }, icon: "checkmark.circle", shape: capsule, height: 40, enabled: false) => app.save_sign_in_code()
                     } else {
-                        Button(id: save_code, label: tr! { "zh-Hans" => "存到相册", "en" => "Save to Photos" }, icon: "arrow.down.circle", prominence: prominent, shape: capsule, height: 40, enabled: app.login == Login::Waiting) => app.save_sign_in_code()
+                        Button(id: save_code, label: tr! { "zh-Hans" => "存到相册", "zh-Hant" => "儲存到相簿", "en" => "Save to Photos" }, icon: "arrow.down.circle", prominence: prominent, shape: capsule, height: 40, enabled: app.login == Login::Waiting) => app.save_sign_in_code()
                     }
                     if app.save_error != "" {
                         Text(content: app.save_error, style: footnote, color: status.error, lines: 2)
                     }
-                    Text(content: tr! { "zh-Hans" => "在网易云音乐 App 里扫一扫，从相册选这张图", "en" => "In the NetEase Cloud Music app, tap Scan and pick this picture from your photos" }, style: footnote, emphasis: secondary, lines: 2)
+                    Text(content: tr! { "zh-Hans" => "在网易云音乐 App 里扫一扫，从相册选这张图", "zh-Hant" => "在網易雲音樂 App 裡使用掃一掃，從相簿選這張圖", "en" => "In the NetEase Cloud Music app, tap Scan and pick this picture from your photos" }, style: footnote, emphasis: secondary, lines: 2)
                 }
             } else if window.watch {
-                Text(content: tr! { "zh-Hans" => "用手机网易云扫码", "en" => "Scan on your phone" }, style: caption, emphasis: secondary)
+                Text(content: tr! { "zh-Hans" => "用手机网易云扫码", "zh-Hant" => "用手機的網易雲音樂掃描", "en" => "Scan on your phone" }, style: caption, emphasis: secondary)
             } else {
                 // Across the sheet, so the way to close it stays in its corner.
                 Row(gap: 18, align: center) {
                     Spacer
-                    Label(title: tr! { "zh-Hans" => "打开 App", "en" => "Open the app" }, icon: "iphone", style: caption)
-                    Label(title: tr! { "zh-Hans" => "扫一扫", "en" => "Scan" }, icon: "qrcode.viewfinder", style: caption)
-                    Label(title: tr! { "zh-Hans" => "确认登录", "en" => "Confirm" }, icon: "checkmark.circle", style: caption)
+                    Label(title: tr! { "zh-Hans" => "打开 App", "zh-Hant" => "開啟 App", "en" => "Open the app" }, icon: "iphone", style: caption)
+                    Label(title: tr! { "zh-Hans" => "扫一扫", "zh-Hant" => "掃一掃", "en" => "Scan" }, icon: "qrcode.viewfinder", style: caption)
+                    Label(title: tr! { "zh-Hans" => "确认登录", "zh-Hant" => "確認登入", "en" => "Confirm" }, icon: "checkmark.circle", style: caption)
                     Spacer
                 }
             }
@@ -294,10 +288,10 @@ pub fn library_page(app: enji::Client) -> impl View {
             Column(gap: 20, padding: if window.compact { 18 } else { 32 }) {
                 Watch(value: true) => app.ensure_playlists()
                 Row(gap: 12, align: center) {
-                    Text(content: tr! { "zh-Hans" => "我的歌单", "en" => "My Playlists" }, style: large_title)
+                    Text(content: tr! { "zh-Hans" => "我的歌单", "zh-Hant" => "我的歌單", "en" => "My Playlists" }, style: large_title)
                     Spacer
                     if app.login == Login::In {
-                        Button(id: new_playlist, label: tr! { "zh-Hans" => "新建歌单", "en" => "New Playlist" }, icon: "plus", shape: capsule, height: 32) => app.begin_naming()
+                        Button(id: new_playlist, label: tr! { "zh-Hans" => "新建歌单", "zh-Hant" => "建立歌單", "en" => "New Playlist" }, icon: "plus", shape: capsule, height: 32) => app.begin_naming()
                     }
                 }
                 if app.login == Login::In {
@@ -308,7 +302,7 @@ pub fn library_page(app: enji::Client) -> impl View {
                     }
                     if app.has_created {
                     Column(gap: 14, align: leading) {
-                        Text(content: tr! { "zh-Hans" => "创建的歌单", "en" => "Your Playlists" }, style: title3, bold: true)
+                        Text(content: tr! { "zh-Hans" => "创建的歌单", "zh-Hant" => "建立的歌單", "en" => "Your Playlists" }, style: title3, bold: true)
                         Grid(min_width: 160, gap: 22, cell_ratio: 1, cell_extra: if window.tv { 124 } else { 58 }) {
                             ForEach(items: app.created, key: id, stagger: 0.03) |list| {
                                 playlist_card(app: app, list: list)
@@ -318,7 +312,7 @@ pub fn library_page(app: enji::Client) -> impl View {
                     }
                     if app.has_collected {
                     Column(gap: 14, align: leading) {
-                        Text(content: tr! { "zh-Hans" => "收藏的歌单", "en" => "Saved Playlists" }, style: title3, bold: true)
+                        Text(content: tr! { "zh-Hans" => "收藏的歌单", "zh-Hant" => "收藏的歌單", "en" => "Saved Playlists" }, style: title3, bold: true)
                         Grid(min_width: 160, gap: 22, cell_ratio: 1, cell_extra: if window.tv { 124 } else { 58 }) {
                             ForEach(items: app.collected, key: id, stagger: 0.03) |list| {
                                 playlist_card(app: app, list: list)
@@ -328,7 +322,7 @@ pub fn library_page(app: enji::Client) -> impl View {
                     }
                     if app.has_collected_albums {
                     Column(gap: 14, align: leading) {
-                        Text(content: tr! { "zh-Hans" => "收藏的专辑", "en" => "Saved Albums" }, style: title3, bold: true)
+                        Text(content: tr! { "zh-Hans" => "收藏的专辑", "zh-Hant" => "收藏的專輯", "en" => "Saved Albums" }, style: title3, bold: true)
                         Grid(min_width: 160, gap: 22, cell_ratio: 1, cell_extra: if window.tv { 124 } else { 58 }) {
                             ForEach(items: app.collected_albums, key: id, stagger: 0.03) |album| {
                                 album_card(app: app, album: album)
@@ -376,10 +370,10 @@ pub fn mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                         Column(gap: 22, padding: 18) {
                             Watch(value: true) => app.ensure_local(false)
                             Watch(value: true) => app.ensure_playlists()
-                            Text(content: tr! { "zh-Hans" => "我的", "en" => "Mine" }, style: large_title)
+                            Text(content: tr! { "zh-Hans" => "我的", "zh-Hant" => "我的", "en" => "Mine" }, style: large_title)
                             if app.netease && app.login == Login::In {
                                 Stack(variant: card) {
-                                    Button(id: mine_account, label: tr! { "zh-Hans" => "账号：{name}", "en" => "Account: {name}"; name: app.nickname }, variant: row, width: fill) {
+                                    Button(id: mine_account, label: tr! { "zh-Hans" => "账号：{name}", "zh-Hant" => "帳號：{name}", "en" => "Account: {name}"; name: app.nickname }, variant: row, width: fill) {
                                         Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
                                             Image(source: app.avatar, width: 42, height: 42, fit: cover, corner: 21)
                                             Text(content: app.nickname, style: headline, bold: true, lines: 1)
@@ -387,12 +381,12 @@ pub fn mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                                             if app.accounts_count > 1 {
                                                 Stack(variant: tag) {
                                                     Column(padding_x: 8, padding_y: 3) {
-                                                        Text(content: tr! { "zh-Hans" => "{count} 个账号", "en" => "{count} accounts"; count: app.accounts_count }, style: caption, emphasis: secondary, lines: 1)
+                                                        Text(content: tr! { "zh-Hans" => "{count} 个账号", "zh-Hant" => "{count} 個帳號", "en" => "{count} accounts"; count: app.accounts_count }, style: caption, emphasis: secondary, lines: 1)
                                                     }
                                                 }
                                             }
                                             Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "打开", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
+                                                Label(title: tr! { "zh-Hans" => "打开", "zh-Hant" => "開啟", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
                                             }
                                         }
                                     } => app.open_account()
@@ -400,33 +394,33 @@ pub fn mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                             }
                             Stack(variant: card) {
                                 Column(gap: 0) {
-                                    Button(id: open_local, label: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, variant: row) {
+                                    Button(id: open_local, label: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, variant: row) {
                                         Row(gap: 12, padding_x: 16, padding_y: 13, align: center) {
                                             Column(width: 22, align: center) {
                                                 Stack(variant: tint) {
-                                                    Label(title: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, icon: "music.note", display: icon, font_size: 16)
+                                                    Label(title: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, icon: "music.note", display: icon, font_size: 16)
                                                 }
                                             }
-                                            Text(content: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" })
+                                            Text(content: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" })
                                             Spacer
-                                            Text(content: tr! { "zh-Hans" => "{count} 首", "en" => "{count} songs"; count: app.local_count }, emphasis: secondary)
+                                            Text(content: tr! { "zh-Hans" => "{count} 首", "zh-Hant" => "{count} 首", "en" => "{count} songs"; count: app.local_count }, emphasis: secondary)
                                             Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "打开", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
+                                                Label(title: tr! { "zh-Hans" => "打开", "zh-Hant" => "開啟", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
                                             }
                                         }
                                     } => draft.shelf.set(Shelf::Local)
                                     Column(padding_x: 16) { Divider }
-                                    Button(id: open_history, label: tr! { "zh-Hans" => "播放记录", "en" => "History" }, variant: row) {
+                                    Button(id: open_history, label: tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" }, variant: row) {
                                         Row(gap: 12, padding_x: 16, padding_y: 13, align: center) {
                                             Column(width: 22, align: center) {
                                                 Stack(variant: tint) {
-                                                    Label(title: tr! { "zh-Hans" => "播放记录", "en" => "History" }, icon: "clock.arrow.circlepath", display: icon, font_size: 16)
+                                                    Label(title: tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" }, icon: "clock.arrow.circlepath", display: icon, font_size: 16)
                                                 }
                                             }
-                                            Text(content: tr! { "zh-Hans" => "播放记录", "en" => "History" })
+                                            Text(content: tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" })
                                             Spacer
                                             Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "打开", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
+                                                Label(title: tr! { "zh-Hans" => "打开", "zh-Hant" => "開啟", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
                                             }
                                         }
                                     } => draft.shelf.set(Shelf::History)
@@ -435,9 +429,9 @@ pub fn mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                             if app.netease {
                                 if app.login == Login::In {
                                     Row(gap: 12, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "我的歌单", "en" => "My Playlists" }, style: title2, bold: true)
+                                        Text(content: tr! { "zh-Hans" => "我的歌单", "zh-Hant" => "我的歌單", "en" => "My Playlists" }, style: title2, bold: true)
                                         Spacer
-                                        IconButton(id: new_playlist_phone, icon: "plus", font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "新建歌单", "en" => "New Playlist" }) => app.begin_naming()
+                                        IconButton(id: new_playlist_phone, icon: "plus", font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "新建歌单", "zh-Hant" => "建立歌單", "en" => "New Playlist" }) => app.begin_naming()
                                     }
                                 }
                                 if app.login == Login::In {
@@ -446,7 +440,7 @@ pub fn mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                                     }
                                     if app.has_created {
                                     Column(gap: 14, align: leading) {
-                            Text(content: tr! { "zh-Hans" => "创建的歌单", "en" => "Your Playlists" }, style: title3, bold: true)
+                            Text(content: tr! { "zh-Hans" => "创建的歌单", "zh-Hant" => "建立的歌單", "en" => "Your Playlists" }, style: title3, bold: true)
                             Grid(min_width: 150, gap: 18, cell_ratio: 1, cell_extra: if window.tv { 124 } else { 58 }) {
                                 ForEach(items: app.created, key: id, stagger: 0.03) |list| {
                                     playlist_card(app: app, list: list)
@@ -456,7 +450,7 @@ pub fn mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                                     }
                                     if app.has_collected {
                                     Column(gap: 14, align: leading) {
-                            Text(content: tr! { "zh-Hans" => "收藏的歌单", "en" => "Saved Playlists" }, style: title3, bold: true)
+                            Text(content: tr! { "zh-Hans" => "收藏的歌单", "zh-Hant" => "收藏的歌單", "en" => "Saved Playlists" }, style: title3, bold: true)
                             Grid(min_width: 150, gap: 18, cell_ratio: 1, cell_extra: if window.tv { 124 } else { 58 }) {
                                 ForEach(items: app.collected, key: id, stagger: 0.03) |list| {
                                     playlist_card(app: app, list: list)
@@ -466,7 +460,7 @@ pub fn mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                                     }
                                     if app.has_collected_albums {
                                     Column(gap: 14, align: leading) {
-                            Text(content: tr! { "zh-Hans" => "收藏的专辑", "en" => "Saved Albums" }, style: title3, bold: true)
+                            Text(content: tr! { "zh-Hans" => "收藏的专辑", "zh-Hant" => "收藏的專輯", "en" => "Saved Albums" }, style: title3, bold: true)
                             Grid(min_width: 150, gap: 18, cell_ratio: 1, cell_extra: if window.tv { 124 } else { 58 }) {
                                 ForEach(items: app.collected_albums, key: id, stagger: 0.03) |album| {
                                     album_card(app: app, album: album)
@@ -495,25 +489,25 @@ pub fn watch_mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl V
                 Watch(value: true) => app.ensure_playlists()
                 Row(align: center) {
                     Spacer
-                    Text(content: tr! { "zh-Hans" => "我的", "en" => "Mine" }, style: headline, bold: true)
+                    Text(content: tr! { "zh-Hans" => "我的", "zh-Hant" => "我的", "en" => "Mine" }, style: headline, bold: true)
                     Spacer
                 }
-                Button(id: open_local, label: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, variant: row, width: fill) {
+                Button(id: open_local, label: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, variant: row, width: fill) {
                     Row(gap: 10, variant: watch_row, align: center) {
                         Stack(variant: tint) {
-                            Label(title: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, icon: "music.note", display: icon, font_size: 16)
+                            Label(title: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, icon: "music.note", display: icon, font_size: 16)
                         }
-                        Text(content: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, style: callout, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, style: callout, lines: 1)
                         Spacer
-                        Text(content: tr! { "zh-Hans" => "{count}", "en" => "{count}"; count: app.local_count }, style: caption, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "{count}", "zh-Hant" => "{count}", "en" => "{count}"; count: app.local_count }, style: caption, emphasis: secondary)
                     }
                 } => draft.shelf.set(Shelf::Local)
-                Button(id: open_history, label: tr! { "zh-Hans" => "播放记录", "en" => "History" }, variant: row, width: fill) {
+                Button(id: open_history, label: tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" }, variant: row, width: fill) {
                     Row(gap: 10, variant: watch_row, align: center) {
                         Stack(variant: tint) {
-                            Label(title: tr! { "zh-Hans" => "播放记录", "en" => "History" }, icon: "clock.arrow.circlepath", display: icon, font_size: 16)
+                            Label(title: tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" }, icon: "clock.arrow.circlepath", display: icon, font_size: 16)
                         }
-                        Text(content: tr! { "zh-Hans" => "播放记录", "en" => "History" }, style: callout, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" }, style: callout, lines: 1)
                         Spacer
                     }
                 } => draft.shelf.set(Shelf::History)
@@ -524,7 +518,7 @@ pub fn watch_mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl V
                         }
                         if app.has_created {
                             Column(padding_x: 4, padding_y: 2) {
-                                Text(content: tr! { "zh-Hans" => "创建的歌单", "en" => "Your Playlists" }, style: caption, emphasis: secondary)
+                                Text(content: tr! { "zh-Hans" => "创建的歌单", "zh-Hant" => "建立的歌單", "en" => "Your Playlists" }, style: caption, emphasis: secondary)
                             }
                             ForEach(items: app.created, key: id) |list| {
                                 watch_playlist_row(app: app, list: list)
@@ -532,7 +526,7 @@ pub fn watch_mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl V
                         }
                         if app.has_collected {
                             Column(padding_x: 4, padding_y: 2) {
-                                Text(content: tr! { "zh-Hans" => "收藏的歌单", "en" => "Saved Playlists" }, style: caption, emphasis: secondary)
+                                Text(content: tr! { "zh-Hans" => "收藏的歌单", "zh-Hant" => "收藏的歌單", "en" => "Saved Playlists" }, style: caption, emphasis: secondary)
                             }
                             ForEach(items: app.collected, key: id) |list| {
                                 watch_playlist_row(app: app, list: list)
@@ -540,15 +534,15 @@ pub fn watch_mine_page(app: enji::Client, #[session] draft: MainDraft) -> impl V
                         }
                         if app.has_collected_albums {
                             Column(padding_x: 4, padding_y: 2) {
-                                Text(content: tr! { "zh-Hans" => "收藏的专辑", "en" => "Saved Albums" }, style: caption, emphasis: secondary)
+                                Text(content: tr! { "zh-Hans" => "收藏的专辑", "zh-Hant" => "收藏的專輯", "en" => "Saved Albums" }, style: caption, emphasis: secondary)
                             }
                             ForEach(items: app.collected_albums, key: id) |album| {
                                 watch_album_row(app: app, album: album)
                             }
                         }
-                        Button(id: new_playlist_phone, label: tr! { "zh-Hans" => "新建歌单", "en" => "New Playlist" }, icon: "plus", width: fill) => app.begin_naming()
+                        Button(id: new_playlist_phone, label: tr! { "zh-Hans" => "新建歌单", "zh-Hant" => "建立歌單", "en" => "New Playlist" }, icon: "plus", width: fill) => app.begin_naming()
                     } else {
-                        Button(id: card_sign_in, label: tr! { "zh-Hans" => "扫码登录", "en" => "Sign In" }, icon: "qrcode", prominence: prominent, width: fill) => app.sign_in()
+                        Button(id: card_sign_in, label: tr! { "zh-Hans" => "扫码登录", "zh-Hant" => "掃描登入", "en" => "Sign In" }, icon: "qrcode", prominence: prominent, width: fill) => app.sign_in()
                     }
                 }
             }
@@ -563,7 +557,7 @@ pub fn sleeve_art() -> impl View {
         Stack(align: center) {
             // The record black in a dark window too, as records are.
             Stack(appearance: light) {
-                Canvas(width: 220, height: 160, label: tr! { "zh-Hans" => "唱片", "en" => "Record" }) {
+                Canvas(width: 220, height: 160, label: tr! { "zh-Hans" => "唱片", "zh-Hant" => "唱片", "en" => "Record" }) {
                     Shape(kind: ellipse, x: 92, y: 26, width: 108, height: 108, fill: text.primary, opacity: 0.92)
                     Shape(kind: ellipse, x: 103, y: 37, width: 86, height: 86, stroke: surface.canvas, stroke_width: 1, opacity: 0.16)
                     Shape(kind: ellipse, x: 114, y: 48, width: 64, height: 64, stroke: surface.canvas, stroke_width: 1, opacity: 0.12)
@@ -588,7 +582,7 @@ pub fn sleeve_art() -> impl View {
 pub fn turntable_art() -> impl View {
     ui! {
         Stack(align: center) {
-            Canvas(width: 220, height: 160, label: tr! { "zh-Hans" => "唱机", "en" => "Turntable" }) {
+            Canvas(width: 220, height: 160, label: tr! { "zh-Hans" => "唱机", "zh-Hant" => "唱盤", "en" => "Turntable" }) {
                 Shape(kind: rounded, x: 26, y: 16, width: 168, height: 128, corner: 20, fill: surface.raised)
                 Shape(kind: rounded, x: 26, y: 16, width: 168, height: 128, corner: 20, stroke: control.border, stroke_width: 1)
                 Shape(kind: ellipse, x: 162, y: 28, width: 18, height: 18, fill: fill.strong)
@@ -614,13 +608,13 @@ pub fn turntable_art() -> impl View {
 pub fn covers_art() -> impl View {
     ui! {
         Stack(align: center) {
-            Canvas(width: 240, height: 150, label: tr! { "zh-Hans" => "歌单", "en" => "Playlists" }) {
+            Canvas(width: 240, height: 150, label: tr! { "zh-Hans" => "歌单", "zh-Hant" => "歌單", "en" => "Playlists" }) {
                 Shape(kind: rounded, x: 106, y: 6, width: 100, height: 100, corner: 16, fill: accent, opacity: 0.16)
                 Shape(kind: rounded, x: 87, y: 13, width: 106, height: 106, corner: 17, fill: accent, opacity: 0.32)
                 Shape(kind: rounded, x: 65, y: 20, width: 110, height: 110, corner: 18, fill: accent)
             }
             Stack(appearance: dark) {
-                Label(title: tr! { "zh-Hans" => "喜欢的音乐", "en" => "Liked Songs" }, icon: "heart.fill", display: icon, font_size: 40)
+                Label(title: tr! { "zh-Hans" => "喜欢的音乐", "zh-Hant" => "喜歡的音樂", "en" => "Liked Songs" }, icon: "heart.fill", display: icon, font_size: 40)
             }
         }
     }
@@ -636,34 +630,34 @@ pub fn sign_in_card(app: enji::Client) -> impl View {
                 Spacer
                 Column(gap: 22, align: center) {
                     covers_art()
-                    Text(content: tr! { "zh-Hans" => "登录网易云音乐", "en" => "Sign In to NetEase Cloud Music" }, style: title2, bold: true)
+                    Text(content: tr! { "zh-Hans" => "登录网易云音乐", "zh-Hant" => "登入網易雲音樂", "en" => "Sign In to NetEase Cloud Music" }, style: title2, bold: true)
                     Flow(gap: 8, align: center) {
                         Stack(variant: tag) {
                             Row(gap: 6, padding_x: 12, padding_y: 7, align: center) {
                                 Stack(variant: tint) {
-                                    Label(title: tr! { "zh-Hans" => "我喜欢的音乐", "en" => "Liked Songs" }, icon: "heart.fill", display: icon, font_size: 13)
+                                    Label(title: tr! { "zh-Hans" => "我喜欢的音乐", "zh-Hant" => "我喜歡的音樂", "en" => "Liked Songs" }, icon: "heart.fill", display: icon, font_size: 13)
                                 }
-                                Text(content: tr! { "zh-Hans" => "我喜欢的音乐", "en" => "Liked Songs" }, style: subheadline)
+                                Text(content: tr! { "zh-Hans" => "我喜欢的音乐", "zh-Hant" => "我喜歡的音樂", "en" => "Liked Songs" }, style: subheadline)
                             }
                         }
                         Stack(variant: tag) {
                             Row(gap: 6, padding_x: 12, padding_y: 7, align: center) {
                                 Stack(variant: tint) {
-                                    Label(title: tr! { "zh-Hans" => "创建的歌单", "en" => "Your Playlists" }, icon: "music.note.list", display: icon, font_size: 13)
+                                    Label(title: tr! { "zh-Hans" => "创建的歌单", "zh-Hant" => "建立的歌單", "en" => "Your Playlists" }, icon: "music.note.list", display: icon, font_size: 13)
                                 }
-                                Text(content: tr! { "zh-Hans" => "创建的歌单", "en" => "Your Playlists" }, style: subheadline)
+                                Text(content: tr! { "zh-Hans" => "创建的歌单", "zh-Hant" => "建立的歌單", "en" => "Your Playlists" }, style: subheadline)
                             }
                         }
                         Stack(variant: tag) {
                             Row(gap: 6, padding_x: 12, padding_y: 7, align: center) {
                                 Stack(variant: tint) {
-                                    Label(title: tr! { "zh-Hans" => "收藏的歌单", "en" => "Saved Playlists" }, icon: "star.fill", display: icon, font_size: 13)
+                                    Label(title: tr! { "zh-Hans" => "收藏的歌单", "zh-Hant" => "收藏的歌單", "en" => "Saved Playlists" }, icon: "star.fill", display: icon, font_size: 13)
                                 }
-                                Text(content: tr! { "zh-Hans" => "收藏的歌单", "en" => "Saved Playlists" }, style: subheadline)
+                                Text(content: tr! { "zh-Hans" => "收藏的歌单", "zh-Hant" => "收藏的歌單", "en" => "Saved Playlists" }, style: subheadline)
                             }
                         }
                     }
-                    Button(id: card_sign_in, label: tr! { "zh-Hans" => "登录", "en" => "Sign In" }, icon: "person.crop.circle", prominence: prominent, shape: capsule, height: 40) => app.sign_in()
+                    Button(id: card_sign_in, label: tr! { "zh-Hans" => "登录", "zh-Hant" => "登入", "en" => "Sign In" }, icon: "person.crop.circle", prominence: prominent, shape: capsule, height: 40) => app.sign_in()
                 }
                 Spacer
             }
@@ -689,14 +683,14 @@ pub fn liked_card(app: enji::Client, list: enji::Playlist) -> impl View {
                                 Stack(variant: tint) {
                                     Label(title: list.name, icon: "heart.fill", display: icon, font_size: 18)
                                 }
-                                Text(content: tr! { "zh-Hans" => "我喜欢的音乐", "en" => "Liked Songs" }, style: title2, bold: true)
+                                Text(content: tr! { "zh-Hans" => "我喜欢的音乐", "zh-Hant" => "我喜歡的音樂", "en" => "Liked Songs" }, style: title2, bold: true)
                             }
                             Text(content: list.detail, style: subheadline, emphasis: secondary)
                         }
                         Spacer
                     }
                 } => app.show_playlist(list)
-                IconButton(id: play_liked, icon: "play.fill", prominence: prominent, height: 48, font_size: 20, label: tr! { "zh-Hans" => "播放", "en" => "Play" }) => app.play_playlist(list.id)
+                IconButton(id: play_liked, icon: "play.fill", prominence: prominent, height: 48, font_size: 20, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.play_playlist(list.id)
                 Column(width: 8) { Spacer }
             }
         }
@@ -709,7 +703,7 @@ pub fn liked_card(app: enji::Client, list: enji::Playlist) -> impl View {
 pub fn shelf_back(#[session] draft: MainDraft) -> impl View {
     ui! {
         Column(padding_x: 16, padding_y: 12) {
-            IconButton(id: shelf_back, icon: "chevron.left", height: 44, font_size: 19, variant: round, label: tr! { "zh-Hans" => "返回", "en" => "Back" }) => draft.shelf.set(Shelf::Mine)
+            IconButton(id: shelf_back, icon: "chevron.left", height: 44, font_size: 19, variant: round, label: tr! { "zh-Hans" => "返回", "zh-Hant" => "返回", "en" => "Back" }) => draft.shelf.set(Shelf::Mine)
         }
     }
 }
@@ -719,7 +713,7 @@ pub fn shelf_back(#[session] draft: MainDraft) -> impl View {
 pub fn shelf_room(#[session] draft: MainDraft) -> impl View {
     ui! {
         if window.watch {
-            IconButton(id: watch_shelf_back, icon: "chevron.left", height: 32, font_size: 15, label: tr! { "zh-Hans" => "返回", "en" => "Back" }) => draft.shelf.set(Shelf::Mine)
+            IconButton(id: watch_shelf_back, icon: "chevron.left", height: 32, font_size: 15, label: tr! { "zh-Hans" => "返回", "zh-Hant" => "返回", "en" => "Back" }) => draft.shelf.set(Shelf::Mine)
         } else if window.compact || window.short && !window.tv {
             Column(height: 52) {
                 Spacer
@@ -742,26 +736,26 @@ pub fn local_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                     shelf_room()
                     Row(gap: 12, padding_x: 8, padding_y: 12, align: center) {
                         Column(gap: 6, align: leading) {
-                            Text(content: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, style: large_title)
+                            Text(content: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, style: large_title)
                             if app.has_local && app.local_hours > 0 {
-                                Text(content: tr! { "zh-Hans" => "{count} 首 · {hours} 小时 {minutes} 分钟", "en" => "{count} songs · {hours} h {minutes} min"; count: app.local_count, hours: app.local_hours, minutes: app.local_minutes }, style: subheadline, emphasis: secondary)
+                                Text(content: tr! { "zh-Hans" => "{count} 首 · {hours} 小时 {minutes} 分钟", "zh-Hant" => "{count} 首 · {hours} 小時 {minutes} 分鐘", "en" => "{count} songs · {hours} h {minutes} min"; count: app.local_count, hours: app.local_hours, minutes: app.local_minutes }, style: subheadline, emphasis: secondary)
                             } else if app.has_local {
-                                Text(content: tr! { "zh-Hans" => "{count} 首 · {minutes} 分钟", "en" => "{count} songs · {minutes} min"; count: app.local_count, minutes: app.local_minutes }, style: subheadline, emphasis: secondary)
+                                Text(content: tr! { "zh-Hans" => "{count} 首 · {minutes} 分钟", "zh-Hant" => "{count} 首 · {minutes} 分鐘", "en" => "{count} songs · {minutes} min"; count: app.local_count, minutes: app.local_minutes }, style: subheadline, emphasis: secondary)
                             }
                         }
                         Spacer
                         if app.scanning && app.scan_total > 0 {
-                            Progress(label: tr! { "zh-Hans" => "正在读取 {done}/{total}", "en" => "Reading {done} of {total}"; done: app.scan_done, total: app.scan_total })
+                            Progress(label: tr! { "zh-Hans" => "正在读取 {done}/{total}", "zh-Hant" => "正在讀取 {done}/{total}", "en" => "Reading {done} of {total}"; done: app.scan_done, total: app.scan_total })
                         } else if app.scanning {
-                            Progress(label: tr! { "zh-Hans" => "正在读取文件夹", "en" => "Reading the folders" })
+                            Progress(label: tr! { "zh-Hans" => "正在读取文件夹", "zh-Hant" => "正在讀取資料夾", "en" => "Reading the folders" })
                         } else if app.auto_matching {
-                            Progress(label: tr! { "zh-Hans" => "正在匹配网易云 {done}/{total}", "en" => "Matching on NetEase {done}/{total}"; done: app.match_done, total: app.match_total })
+                            Progress(label: tr! { "zh-Hans" => "正在匹配网易云 {done}/{total}", "zh-Hant" => "正在比對網易雲音樂 {done}/{total}", "en" => "Matching on NetEase {done}/{total}"; done: app.match_done, total: app.match_total })
                         }
                     }
                     // What is downloading, each with how far along it is.
                     if app.has_downloads {
                         Column(gap: 6, padding_x: 8, padding_y: 8) {
-                            Text(content: tr! { "zh-Hans" => "正在下载", "en" => "Downloading" }, style: footnote, bold: true, emphasis: secondary)
+                            Text(content: tr! { "zh-Hans" => "正在下载", "zh-Hant" => "正在下載", "en" => "Downloading" }, style: footnote, bold: true, emphasis: secondary)
                             ForEach(items: app.downloads, key: id) |download| {
                                 Row(gap: 12, padding_y: 4, align: center) {
                                     Column(gap: 2, align: leading) {
@@ -770,7 +764,7 @@ pub fn local_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                                     }
                                     Spacer
                                     Column(width: if window.compact { 96 } else { 200 }) {
-                                        Progress(value: download.progress, total: 1, label: tr! { "zh-Hans" => "下载进度", "en" => "Download Progress" })
+                                        Progress(value: download.progress, total: 1, label: tr! { "zh-Hans" => "下载进度", "zh-Hant" => "下載進度", "en" => "Download Progress" })
                                     }
                                 }
                             }
@@ -779,16 +773,16 @@ pub fn local_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                     if app.has_local {
                         Column(padding_x: 8, padding_y: 8) {
                             Flow(gap: 10) {
-                                Button(id: play_local, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36) => app.play(Source::Local, 0)
+                                Button(id: play_local, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36) => app.play(Source::Local, 0)
                                 if app.phone_folder == "" && !window.tv {
-                                    Button(id: add_folder, label: tr! { "zh-Hans" => "添加文件夹", "en" => "Add Folder" }, icon: "plus", shape: capsule, height: 36, pick: draft.folder, files: "folder") => app.add_folder(draft.folder)
+                                    Button(id: add_folder, label: tr! { "zh-Hans" => "添加文件夹", "zh-Hant" => "加入資料夾", "en" => "Add Folder" }, icon: "plus", shape: capsule, height: 36, pick: draft.folder, files: "folder") => app.add_folder(draft.folder)
                                     if app.desktop || app.android {
-                                        Button(id: auto_scan_local, label: tr! { "zh-Hans" => "扫描本机音乐", "en" => "Scan Device Music" }, icon: "magnifyingglass", shape: capsule, height: 36) => app.auto_scan_local()
+                                        Button(id: auto_scan_local, label: tr! { "zh-Hans" => "扫描本机音乐", "zh-Hant" => "掃描本機音樂", "en" => "Scan Device Music" }, icon: "magnifyingglass", shape: capsule, height: 36) => app.auto_scan_local()
                                     }
                                 }
-                                Picker(id: local_order, label: tr! { "zh-Hans" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu, shape: capsule, height: 36) => app.set_order(app.order)
+                                Picker(id: local_order, label: tr! { "zh-Hans" => "排序", "zh-Hant" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu, shape: capsule, height: 36) => app.set_order(app.order)
                                 reverse_order_button(app: app)
-                                IconButton(id: rescan, icon: "arrow.clockwise", font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "重新扫描", "en" => "Scan Again" }) => app.rescan()
+                                IconButton(id: rescan, icon: "arrow.clockwise", font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "重新扫描", "zh-Hant" => "重新掃描", "en" => "Scan Again" }) => app.rescan()
                             }
                         }
                         song_header(app: app)
@@ -802,19 +796,19 @@ pub fn local_page(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                             Spacer
                             Column(gap: 20, padding_y: 64, align: center, appear: rise) {
                                 sleeve_art()
-                                Text(content: tr! { "zh-Hans" => "添加你的音乐", "en" => "Bring In Your Music" }, style: title2, bold: true)
+                                Text(content: tr! { "zh-Hans" => "添加你的音乐", "zh-Hant" => "加入你的音樂", "en" => "Bring In Your Music" }, style: title2, bold: true)
                                 if app.phone_folder != "" {
-                                    Text(content: tr! { "zh-Hans" => "放进「文件」App 的「我的 iPhone › Enji」", "en" => "Put it in “On My iPhone › Enji” in the Files app" }, style: subheadline, emphasis: secondary)
-                                    Button(id: rescan_phone, label: tr! { "zh-Hans" => "重新扫描", "en" => "Scan Again" }, icon: "arrow.clockwise", prominence: prominent, shape: capsule, height: 40) => app.rescan()
+                                    Text(content: tr! { "zh-Hans" => "放进「文件」App 的「我的 iPhone › Enji」", "zh-Hant" => "放進「檔案」App 的「我的 iPhone › Enji」", "en" => "Put it in “On My iPhone › Enji” in the Files app" }, style: subheadline, emphasis: secondary)
+                                    Button(id: rescan_phone, label: tr! { "zh-Hans" => "重新扫描", "zh-Hant" => "重新掃描", "en" => "Scan Again" }, icon: "arrow.clockwise", prominence: prominent, shape: capsule, height: 40) => app.rescan()
                                 } else if (app.desktop || app.android) && !window.tv {
                                     Flow(gap: 10, align: center) {
-                                        Button(id: auto_scan_first, label: tr! { "zh-Hans" => "扫描本机音乐", "en" => "Scan Device Music" }, icon: "magnifyingglass", prominence: prominent, shape: capsule, height: 40) => app.auto_scan_local()
-                                        Button(id: add_first_folder, label: tr! { "zh-Hans" => "添加文件夹", "en" => "Add Folder" }, icon: "folder", shape: capsule, height: 40, pick: draft.folder, files: "folder") => app.add_folder(draft.folder)
+                                        Button(id: auto_scan_first, label: tr! { "zh-Hans" => "扫描本机音乐", "zh-Hant" => "掃描本機音樂", "en" => "Scan Device Music" }, icon: "magnifyingglass", prominence: prominent, shape: capsule, height: 40) => app.auto_scan_local()
+                                        Button(id: add_first_folder, label: tr! { "zh-Hans" => "添加文件夹", "zh-Hant" => "加入資料夾", "en" => "Add Folder" }, icon: "folder", shape: capsule, height: 40, pick: draft.folder, files: "folder") => app.add_folder(draft.folder)
                                     }
                                 } else {
-                                    Button(id: choose_first_folder, label: tr! { "zh-Hans" => "选择文件夹", "en" => "Choose a Folder" }, icon: "folder", prominence: prominent, shape: capsule, height: 40, pick: draft.folder, files: "folder") => app.add_folder(draft.folder)
+                                    Button(id: choose_first_folder, label: tr! { "zh-Hans" => "选择文件夹", "zh-Hant" => "選擇資料夾", "en" => "Choose a Folder" }, icon: "folder", prominence: prominent, shape: capsule, height: 40, pick: draft.folder, files: "folder") => app.add_folder(draft.folder)
                                 }
-                                Text(content: tr! { "zh-Hans" => "FLAC · ALAC · WAV · AIFF · MP3 · AAC · OGG", "en" => "FLAC · ALAC · WAV · AIFF · MP3 · AAC · OGG" }, style: caption, emphasis: tertiary)
+                                Text(content: tr! { "zh-Hans" => "FLAC · ALAC · WAV · AIFF · MP3 · AAC · OGG", "zh-Hant" => "FLAC · ALAC · WAV · AIFF · MP3 · AAC · OGG", "en" => "FLAC · ALAC · WAV · AIFF · MP3 · AAC · OGG" }, style: caption, emphasis: tertiary)
                             }
                             Spacer
                         }
@@ -833,15 +827,15 @@ pub fn watch_local_page(app: enji::Client) -> impl View {
                 Watch(value: true) => app.ensure_local(true)
                 Row(gap: 6, padding_x: 2, align: center) {
                     shelf_room()
-                    Text(content: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, style: headline, bold: true, lines: 1)
+                    Text(content: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, style: headline, bold: true, lines: 1)
                     Spacer
                 }
                 if app.scanning {
-                    Progress(label: tr! { "zh-Hans" => "正在读取", "en" => "Reading" })
+                    Progress(label: tr! { "zh-Hans" => "正在读取", "zh-Hant" => "正在讀取", "en" => "Reading" })
                 }
                 if app.has_local {
-                    Button(id: play_local, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, width: fill) => app.play(Source::Local, 0)
-                    Picker(id: local_order, label: tr! { "zh-Hans" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu) => app.set_order(app.order)
+                    Button(id: play_local, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, width: fill) => app.play(Source::Local, 0)
+                    Picker(id: local_order, label: tr! { "zh-Hans" => "排序", "zh-Hant" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu) => app.set_order(app.order)
                     watch_reverse_order_button(app: app)
                     Column(gap: 2) {
                         ForEach(items: app.local, key: id) |song| {
@@ -850,8 +844,8 @@ pub fn watch_local_page(app: enji::Client) -> impl View {
                     }
                 } else if !app.scanning {
                     Column(gap: 10, padding_y: 12, align: center) {
-                        Text(content: tr! { "zh-Hans" => "暂无本地音乐", "en" => "No Local Music" }, style: callout, emphasis: secondary)
-                        Button(id: rescan_phone, label: tr! { "zh-Hans" => "重新扫描", "en" => "Scan Again" }, icon: "arrow.clockwise", width: fill) => app.rescan()
+                        Text(content: tr! { "zh-Hans" => "暂无本地音乐", "zh-Hant" => "沒有本機音樂", "en" => "No Local Music" }, style: callout, emphasis: secondary)
+                        Button(id: rescan_phone, label: tr! { "zh-Hans" => "重新扫描", "zh-Hant" => "重新掃描", "en" => "Scan Again" }, icon: "arrow.clockwise", width: fill) => app.rescan()
                     }
                 }
             }
@@ -871,10 +865,10 @@ pub fn history_page(app: enji::Client) -> impl View {
                     Watch(value: true) => app.ensure_history()
                     shelf_room()
                     Row(gap: 12, padding_x: 8, padding_y: 12, align: center) {
-                        Text(content: tr! { "zh-Hans" => "播放记录", "en" => "History" }, style: large_title)
+                        Text(content: tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" }, style: large_title)
                         Spacer
                         if app.has_history {
-                            Button(id: clear_history, label: tr! { "zh-Hans" => "清空", "en" => "Clear" }, prominence: plain) => app.clear_history()
+                            Button(id: clear_history, label: tr! { "zh-Hans" => "清空", "zh-Hant" => "清除", "en" => "Clear" }, prominence: plain) => app.clear_history()
                         }
                     }
                     if app.has_history {
@@ -888,10 +882,10 @@ pub fn history_page(app: enji::Client) -> impl View {
                             Spacer
                             Column(gap: 20, padding_y: 64, align: center, appear: rise) {
                                 turntable_art()
-                                Text(content: tr! { "zh-Hans" => "还没有听过的歌", "en" => "Nothing Played Yet" }, style: title2, bold: true)
+                                Text(content: tr! { "zh-Hans" => "还没有听过的歌", "zh-Hant" => "還沒有聽過的歌", "en" => "Nothing Played Yet" }, style: title2, bold: true)
                                 Row(gap: 10, align: center) {
                                     if app.has_local {
-                                        Button(id: play_local_first, label: tr! { "zh-Hans" => "播放本地音乐", "en" => "Play Local Music" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 40) => app.play(Source::Local, 0)
+                                        Button(id: play_local_first, label: tr! { "zh-Hans" => "播放本地音乐", "zh-Hant" => "播放本機音樂", "en" => "Play Local Music" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 40) => app.play(Source::Local, 0)
                                     }
                                     // Where else to find something to play.
                                     Slot(id: history_empty)
@@ -914,7 +908,7 @@ pub fn watch_history_page(app: enji::Client) -> impl View {
                 Watch(value: true) => app.ensure_history()
                 Row(gap: 6, padding_x: 2, align: center) {
                     shelf_room()
-                    Text(content: tr! { "zh-Hans" => "播放记录", "en" => "History" }, style: headline, bold: true, lines: 1)
+                    Text(content: tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" }, style: headline, bold: true, lines: 1)
                     Spacer
                 }
                 if app.has_history {
@@ -923,12 +917,12 @@ pub fn watch_history_page(app: enji::Client) -> impl View {
                             history_row(app: app, played: played)
                         }
                     }
-                    Button(id: clear_history, label: tr! { "zh-Hans" => "清空", "en" => "Clear" }, width: fill) => app.clear_history()
+                    Button(id: clear_history, label: tr! { "zh-Hans" => "清空", "zh-Hant" => "清除", "en" => "Clear" }, width: fill) => app.clear_history()
                 } else {
                     Column(gap: 10, padding_y: 12, align: center) {
-                        Text(content: tr! { "zh-Hans" => "还没有听过的歌", "en" => "Nothing Played Yet" }, style: callout, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "还没有听过的歌", "zh-Hant" => "還沒有聽過的歌", "en" => "Nothing Played Yet" }, style: callout, emphasis: secondary)
                         if app.has_local {
-                            Button(id: play_local_first, label: tr! { "zh-Hans" => "播放本地音乐", "en" => "Play Local Music" }, icon: "play.fill", prominence: prominent, width: fill) => app.play(Source::Local, 0)
+                            Button(id: play_local_first, label: tr! { "zh-Hans" => "播放本地音乐", "zh-Hant" => "播放本機音樂", "en" => "Play Local Music" }, icon: "play.fill", prominence: prominent, width: fill) => app.play(Source::Local, 0)
                         }
                     }
                 }
@@ -942,38 +936,20 @@ pub fn watch_history_page(app: enji::Client) -> impl View {
 #[component]
 pub fn history_row(app: enji::Client, played: enji::Played) -> impl View {
     ui! {
-        if app.has_track_actions {
-            Button(id: played_with_plugins, label: played.song.name, variant: row) {
-                history_line(app: app, played: played)
-                ContextMenu {
-                    MenuItem(id: played_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(Source::History, played.key)
-                    MenuItem(id: played_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(Source::History, played.key)
-                    MenuItem(id: played_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: played.song.id > 0 && app.login == Login::In) => app.choose_playlist(Source::History, played.key)
-                    MenuItem(id: played_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: played.song.artist_id > 0) => app.open_artist(played.song.artist_id)
-                    MenuItem(id: played_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: played.song.album_id > 0) => app.open_album(played.song.album_id)
-                    MenuItem(id: played_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: played.song.name != "") => app.copy_text(CopyKind::SongName, played.song.name)
-                    MenuItem(id: played_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: played.song.artists != "") => app.copy_text(CopyKind::ArtistName, played.song.artists)
-                    MenuItem(id: played_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(played.song, false)
-                    Divider
-                    MenuItem(id: played_remove, label: tr! { "zh-Hans" => "从播放记录中删除", "en" => "Remove from History" }, icon: "trash", role: destructive) => app.remove_history(played.key)
-                }
-            } => app.play(Source::History, played.key)
-        } else {
-            Button(id: played_song, label: played.song.name, variant: row) {
-                history_line(app: app, played: played)
-                ContextMenu {
-                    MenuItem(id: history_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(Source::History, played.key)
-                    MenuItem(id: history_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(Source::History, played.key)
-                    MenuItem(id: history_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: played.song.id > 0 && app.login == Login::In) => app.choose_playlist(Source::History, played.key)
-                    MenuItem(id: history_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: played.song.artist_id > 0) => app.open_artist(played.song.artist_id)
-                    MenuItem(id: history_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: played.song.album_id > 0) => app.open_album(played.song.album_id)
-                    MenuItem(id: history_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: played.song.name != "") => app.copy_text(CopyKind::SongName, played.song.name)
-                    MenuItem(id: history_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: played.song.artists != "") => app.copy_text(CopyKind::ArtistName, played.song.artists)
-                    Divider
-                    MenuItem(id: history_remove, label: tr! { "zh-Hans" => "从播放记录中删除", "en" => "Remove from History" }, icon: "trash", role: destructive) => app.remove_history(played.key)
-                }
-            } => app.play(Source::History, played.key)
-        }
+        Button(id: played_song, label: played.song.name, variant: row) {
+            history_line(app: app, played: played)
+            ContextMenu {
+                MenuItem(id: history_next, label: tr! { "zh-Hans" => "下一首播放", "zh-Hant" => "接著播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(Source::History, played.key)
+                MenuItem(id: history_queue, label: tr! { "zh-Hans" => "加入播放队列", "zh-Hant" => "加入播放佇列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(Source::History, played.key)
+                MenuItem(id: history_add, label: tr! { "zh-Hans" => "添加到歌单…", "zh-Hant" => "加入歌單…", "en" => "Add to Playlist…" }, icon: "plus", enabled: played.song.id > 0 && app.login == Login::In) => app.choose_playlist(Source::History, played.key)
+                MenuItem(id: history_artist, label: tr! { "zh-Hans" => "查看歌手", "zh-Hant" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: played.song.artist_id > 0) => app.open_artist(played.song.artist_id)
+                MenuItem(id: history_album, label: tr! { "zh-Hans" => "查看专辑", "zh-Hant" => "查看專輯", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: played.song.album_id > 0) => app.open_album(played.song.album_id)
+                MenuItem(id: history_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: played.song.name != "") => app.copy_text(CopyKind::SongName, played.song.name)
+                MenuItem(id: history_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: played.song.artists != "") => app.copy_text(CopyKind::ArtistName, played.song.artists)
+                Divider
+                MenuItem(id: history_remove, label: tr! { "zh-Hans" => "从播放记录中删除", "zh-Hant" => "從播放記錄中移除", "en" => "Remove from History" }, icon: "trash", role: destructive) => app.remove_history(played.key)
+            }
+        } => app.play(Source::History, played.key)
     }
 }
 
@@ -1117,12 +1093,12 @@ pub fn back_over(app: enji::Client) -> impl View {
         if window.compact || window.short {
             if !window.tv && !window.watch {
                 Column(padding_x: 16, padding_y: 12) {
-                    IconButton(id: back, icon: "chevron.left", height: 44, font_size: 19, variant: round, label: tr! { "zh-Hans" => "返回", "en" => "Back" }) => app.back()
+                    IconButton(id: back, icon: "chevron.left", height: 44, font_size: 19, variant: round, label: tr! { "zh-Hans" => "返回", "zh-Hant" => "返回", "en" => "Back" }) => app.back()
                 }
             }
         } else if !window.tv && !window.watch {
             Column(padding_x: 24, padding_y: 12) {
-                IconButton(id: back_small, icon: "chevron.left", height: 36, font_size: 15, variant: round, label: tr! { "zh-Hans" => "返回", "en" => "Back" }) => app.back()
+                IconButton(id: back_small, icon: "chevron.left", height: 36, font_size: 15, variant: round, label: tr! { "zh-Hans" => "返回", "zh-Hant" => "返回", "en" => "Back" }) => app.back()
             }
         }
     }
@@ -1135,12 +1111,12 @@ pub fn back_row(app: enji::Client) -> impl View {
     ui! {
         if window.watch {
             Row(padding_x: 2) {
-                IconButton(id: watch_back, icon: "chevron.left", height: 32, font_size: 15, label: tr! { "zh-Hans" => "返回", "en" => "Back" }) => app.back()
+                IconButton(id: watch_back, icon: "chevron.left", height: 32, font_size: 15, label: tr! { "zh-Hans" => "返回", "zh-Hant" => "返回", "en" => "Back" }) => app.back()
                 Spacer
             }
         } else if window.tv {
             Row(padding_x: 4) {
-                IconButton(id: tv_back, icon: "chevron.left", font_size: 17, prominence: plain, label: tr! { "zh-Hans" => "返回", "en" => "Back" }) => app.back()
+                IconButton(id: tv_back, icon: "chevron.left", font_size: 17, prominence: plain, label: tr! { "zh-Hans" => "返回", "zh-Hant" => "返回", "en" => "Back" }) => app.back()
                 Spacer
             }
         } else {
@@ -1178,21 +1154,21 @@ pub fn account_hero(app: enji::Client) -> impl View {
                         Row(gap: 8, align: center) {
                             Stack(variant: level) {
                                 Column(padding_x: 8, padding_y: 2) {
-                                    Text(content: tr! { "zh-Hans" => "Lv.{level}", "en" => "Lv.{level}"; level: profile.level }, style: caption, bold: true)
+                                    Text(content: tr! { "zh-Hans" => "Lv.{level}", "zh-Hant" => "Lv.{level}", "en" => "Lv.{level}"; level: profile.level }, style: caption, bold: true)
                                 }
                             }
                             if profile.vip_until != "" {
-                                Image(source: profile.vip_badge, width: 44, height: 18, fit: contain, label: tr! { "zh-Hans" => "黑胶 VIP", "en" => "VIP" })
-                                Text(content: tr! { "zh-Hans" => "{date} 到期", "en" => "Until {date}"; date: profile.vip_until }, style: caption, emphasis: secondary, lines: 1)
+                                Image(source: profile.vip_badge, width: 44, height: 18, fit: contain, label: tr! { "zh-Hans" => "黑胶 VIP", "zh-Hant" => "黑膠 VIP", "en" => "VIP" })
+                                Text(content: tr! { "zh-Hans" => "{date} 到期", "zh-Hant" => "{date} 到期", "en" => "Until {date}"; date: profile.vip_until }, style: caption, emphasis: secondary, lines: 1)
                             }
                         }
                         if profile.signature != "" {
                             Text(content: profile.signature, style: subheadline, emphasis: secondary, lines: 2)
                         }
                         Row(gap: 20, align: center) {
-                            Text(content: tr! { "zh-Hans" => "{n} 关注", "en" => "{n} Following"; n: profile.follows }, style: footnote)
-                            Text(content: tr! { "zh-Hans" => "{n} 粉丝", "en" => "{n} Followers"; n: profile.fans }, style: footnote)
-                            Text(content: tr! { "zh-Hans" => "{n} 动态", "en" => "{n} Posts"; n: profile.events }, style: footnote)
+                            Text(content: tr! { "zh-Hans" => "{n} 关注", "zh-Hant" => "{n} 追蹤中", "en" => "{n} Following"; n: profile.follows }, style: footnote)
+                            Text(content: tr! { "zh-Hans" => "{n} 粉丝", "zh-Hant" => "{n} 粉絲", "en" => "{n} Followers"; n: profile.fans }, style: footnote)
+                            Text(content: tr! { "zh-Hans" => "{n} 动态", "zh-Hant" => "{n} 則動態", "en" => "{n} Posts"; n: profile.events }, style: footnote)
                         }
                     }
                     Spacer
@@ -1210,10 +1186,10 @@ pub fn account_year(year: enji::ListenYear, opens: bool) -> impl View {
             Row(gap: 8, align: center) {
                 Text(content: year.name, style: subheadline)
                 Spacer
-                Text(content: tr! { "zh-Hans" => "{n} 小时", "en" => "{n} h"; n: year.hours }, style: caption, emphasis: secondary, lines: 1)
+                Text(content: tr! { "zh-Hans" => "{n} 小时", "zh-Hant" => "{n} 小時", "en" => "{n} h"; n: year.hours }, style: caption, emphasis: secondary, lines: 1)
                 if opens {
                     Stack(variant: quiet) {
-                        Label(title: tr! { "zh-Hans" => "打开", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
+                        Label(title: tr! { "zh-Hans" => "打开", "zh-Hant" => "開啟", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
                     }
                 }
             }
@@ -1228,13 +1204,13 @@ pub fn account_years(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 8) {
             Column(padding_x: 16) {
-                Text(content: tr! { "zh-Hans" => "每年听歌", "en" => "Year by Year" }, style: footnote, bold: true, emphasis: secondary)
+                Text(content: tr! { "zh-Hans" => "每年听歌", "zh-Hant" => "每年聽歌", "en" => "Year by Year" }, style: footnote, bold: true, emphasis: secondary)
             }
             Stack(variant: card) {
                 Column(gap: 0) {
                     ForEach(items: app.listen_years, key: year) |year| {
                         if year.has_report && app.annual_report && !window.tv && !window.watch {
-                            Button(id: open_report, label: tr! { "zh-Hans" => "{year} 年度听歌报告", "en" => "{year} Annual Report"; year: year.name }, variant: row) {
+                            Button(id: open_report, label: tr! { "zh-Hans" => "{year} 年度听歌报告", "zh-Hant" => "{year} 年度聽歌報告", "en" => "{year} Annual Report"; year: year.name }, variant: row) {
                                 account_year(year: year, opens: true)
                             } => app.open_report(year.year)
                         } else {
@@ -1256,32 +1232,21 @@ pub fn account_top(app: enji::Client) -> impl View {
                 watch_account_top_header(app: app)
             } else {
                 Row(gap: 12, padding_x: 16, align: center) {
-                    Text(content: tr! { "zh-Hans" => "最常听", "en" => "Most Played" }, style: footnote, bold: true, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "最常听", "zh-Hant" => "最常聽", "en" => "Most Played" }, style: footnote, bold: true, emphasis: secondary)
                     Spacer
-                    Picker(id: top_range, label: tr! { "zh-Hans" => "范围", "en" => "Range" }, label_hidden: true, selected: app.top_range, style: segmented) => app.set_top_range(app.top_range)
+                    Picker(id: top_range, label: tr! { "zh-Hans" => "范围", "zh-Hant" => "範圍", "en" => "Range" }, label_hidden: true, selected: app.top_range, style: segmented) => app.set_top_range(app.top_range)
                 }
             }
             Stack(variant: card) {
                 Column(gap: 0) {
                     ForEach(items: app.top_songs, key: id) |song| {
-                        if app.has_track_actions {
-                            Button(id: top_song_with_plugins, label: song.name, variant: row) {
-                                top_song_line(app: app, song: song)
-                                ContextMenu {
-                                    MenuItem(id: top_song_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                                    MenuItem(id: top_song_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                                    MenuItem(id: top_song_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
-                                }
-                            } => app.play(Source::Top, song.index)
-                        } else {
-                            Button(id: top_song, label: song.name, variant: row) {
-                                top_song_line(app: app, song: song)
-                                ContextMenu {
-                                    MenuItem(id: top_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                                    MenuItem(id: top_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                                }
-                            } => app.play(Source::Top, song.index)
-                        }
+                        Button(id: top_song, label: song.name, variant: row) {
+                            top_song_line(app: app, song: song)
+                            ContextMenu {
+                                MenuItem(id: top_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                                MenuItem(id: top_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
+                            }
+                        } => app.play(Source::Top, song.index)
                     }
                 }
             }
@@ -1295,7 +1260,7 @@ pub fn top_song_line(app: enji::Client, song: enji::Song) -> impl View {
         Row(gap: if window.watch { 8 } else { 12 }, padding_x: if window.watch { 8 } else { 12 }, padding_y: if window.watch { 6 } else { 8 }, align: center) {
             if !window.watch {
                 Column(width: 20, align: center) {
-                    Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: song.rank }, style: caption, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: song.rank }, style: caption, emphasis: secondary)
                 }
             }
             Image(source: song.cover, width: if window.watch { 34 } else { 42 }, height: if window.watch { 34 } else { 42 }, fit: cover, corner: 6)
@@ -1305,7 +1270,7 @@ pub fn top_song_line(app: enji::Client, song: enji::Song) -> impl View {
             }
             Spacer
             if !window.watch {
-                Text(content: tr! { "zh-Hans" => "{n} 次", "en" => "{n}×"; n: song.plays }, style: caption, emphasis: secondary, lines: 1)
+                Text(content: tr! { "zh-Hans" => "{n} 次", "zh-Hant" => "{n} 次", "en" => "{n}×"; n: song.plays }, style: caption, emphasis: secondary, lines: 1)
             }
         }
     }
@@ -1315,8 +1280,8 @@ pub fn top_song_line(app: enji::Client, song: enji::Song) -> impl View {
 pub fn watch_account_top_header(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 6) {
-            Text(content: tr! { "zh-Hans" => "最常听", "en" => "Most Played" }, style: footnote, bold: true, emphasis: secondary)
-            Picker(id: top_range, label: tr! { "zh-Hans" => "范围", "en" => "Range" }, label_hidden: true, selected: app.top_range, style: menu) => app.set_top_range(app.top_range)
+            Text(content: tr! { "zh-Hans" => "最常听", "zh-Hant" => "最常聽", "en" => "Most Played" }, style: footnote, bold: true, emphasis: secondary)
+            Picker(id: top_range, label: tr! { "zh-Hans" => "范围", "zh-Hant" => "範圍", "en" => "Range" }, label_hidden: true, selected: app.top_range, style: menu) => app.set_top_range(app.top_range)
         }
     }
 }
@@ -1338,8 +1303,8 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                     if !window.tv {
                         Column(gap: 8, align: center) {
                             Row(gap: 10, align: center) {
-                                Button(id: pick_avatar, label: tr! { "zh-Hans" => "更换头像", "en" => "Change Avatar" }, icon: "photo", shape: capsule, enabled: !app.account_busy, pick: draft.avatar_file, files: ".webp .gif .png .jpg .jpeg") => app.upload_avatar(draft.avatar_file)
-                                Button(id: edit_profile, label: tr! { "zh-Hans" => "编辑资料", "en" => "Edit Profile" }, icon: "square.and.pencil", shape: capsule, enabled: !app.account_busy) => app.begin_edit_profile()
+                                Button(id: pick_avatar, label: tr! { "zh-Hans" => "更换头像", "zh-Hant" => "更換大頭貼", "en" => "Change Avatar" }, icon: "photo", shape: capsule, enabled: !app.account_busy, pick: draft.avatar_file, files: ".webp .gif .png .jpg .jpeg") => app.upload_avatar(draft.avatar_file)
+                                Button(id: edit_profile, label: tr! { "zh-Hans" => "编辑资料", "zh-Hant" => "編輯個人資料", "en" => "Edit Profile" }, icon: "square.and.pencil", shape: capsule, enabled: !app.account_busy) => app.begin_edit_profile()
                             }
                             if app.account_busy {
                                 Row(gap: 8, align: center) {
@@ -1361,9 +1326,9 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                                         Column(gap: 2, align: leading) {
                                             Row(gap: 3, align: baseline) {
                                                 Text(content: profile.hours, style: title2, bold: true, lines: 1)
-                                                Text(content: tr! { "zh-Hans" => "小时", "en" => "h" }, style: caption, emphasis: secondary, lines: 1)
+                                                Text(content: tr! { "zh-Hans" => "小时", "zh-Hant" => "小時", "en" => "h" }, style: caption, emphasis: secondary, lines: 1)
                                             }
-                                            Text(content: tr! { "zh-Hans" => "听歌时长", "en" => "Time Listened" }, style: caption, emphasis: secondary, lines: 1)
+                                            Text(content: tr! { "zh-Hans" => "听歌时长", "zh-Hant" => "聽歌時間", "en" => "Time Listened" }, style: caption, emphasis: secondary, lines: 1)
                                         }
                                         Spacer
                                     }
@@ -1373,9 +1338,9 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                                         Column(gap: 2, align: leading) {
                                             Row(gap: 3, align: baseline) {
                                                 Text(content: profile.songs, style: title2, bold: true, lines: 1)
-                                                Text(content: tr! { "zh-Hans" => "首", "en" => "" }, style: caption, emphasis: secondary, lines: 1)
+                                                Text(content: tr! { "zh-Hans" => "首", "zh-Hant" => "首", "en" => "" }, style: caption, emphasis: secondary, lines: 1)
                                             }
-                                            Text(content: tr! { "zh-Hans" => "累计听歌", "en" => "Songs Listened" }, style: caption, emphasis: secondary, lines: 1)
+                                            Text(content: tr! { "zh-Hans" => "累计听歌", "zh-Hant" => "累計聽歌", "en" => "Songs Listened" }, style: caption, emphasis: secondary, lines: 1)
                                         }
                                         Spacer
                                     }
@@ -1385,9 +1350,9 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                                         Column(gap: 2, align: leading) {
                                             Row(gap: 3, align: baseline) {
                                                 Text(content: profile.years, style: title2, bold: true, lines: 1)
-                                                Text(content: tr! { "zh-Hans" => "年", "en" => "yr" }, style: caption, emphasis: secondary, lines: 1)
+                                                Text(content: tr! { "zh-Hans" => "年", "zh-Hant" => "年", "en" => "yr" }, style: caption, emphasis: secondary, lines: 1)
                                             }
-                                            Text(content: tr! { "zh-Hans" => "注册", "en" => "Member For" }, style: caption, emphasis: secondary, lines: 1)
+                                            Text(content: tr! { "zh-Hans" => "注册", "zh-Hant" => "註冊", "en" => "Member For" }, style: caption, emphasis: secondary, lines: 1)
                                         }
                                         Spacer
                                     }
@@ -1400,7 +1365,7 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                                             Row(gap: 3, align: baseline) {
                                                 Text(content: profile.own_playlists, style: title2, bold: true, lines: 1)
                                             }
-                                            Text(content: tr! { "zh-Hans" => "创建的歌单", "en" => "Own Playlists" }, style: caption, emphasis: secondary, lines: 1)
+                                            Text(content: tr! { "zh-Hans" => "创建的歌单", "zh-Hant" => "建立的歌單", "en" => "Own Playlists" }, style: caption, emphasis: secondary, lines: 1)
                                         }
                                         Spacer
                                     }
@@ -1411,7 +1376,7 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                                             Row(gap: 3, align: baseline) {
                                                 Text(content: profile.saved_playlists, style: title2, bold: true, lines: 1)
                                             }
-                                            Text(content: tr! { "zh-Hans" => "收藏的歌单", "en" => "Saved Playlists" }, style: caption, emphasis: secondary, lines: 1)
+                                            Text(content: tr! { "zh-Hans" => "收藏的歌单", "zh-Hant" => "收藏的歌單", "en" => "Saved Playlists" }, style: caption, emphasis: secondary, lines: 1)
                                         }
                                         Spacer
                                     }
@@ -1422,7 +1387,7 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                                             Row(gap: 3, align: baseline) {
                                                 Text(content: profile.artists, style: title2, bold: true, lines: 1)
                                             }
-                                            Text(content: tr! { "zh-Hans" => "收藏的歌手", "en" => "Saved Artists" }, style: caption, emphasis: secondary, lines: 1)
+                                            Text(content: tr! { "zh-Hans" => "收藏的歌手", "zh-Hant" => "收藏的歌手", "en" => "Saved Artists" }, style: caption, emphasis: secondary, lines: 1)
                                         }
                                         Spacer
                                     }
@@ -1433,9 +1398,9 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                             Stack(variant: card) {
                                 Column(gap: 8, padding_x: 16, padding_y: 14) {
                                     Row(gap: 8, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "Lv.{level}", "en" => "Lv.{level}"; level: profile.level }, style: subheadline, bold: true)
+                                        Text(content: tr! { "zh-Hans" => "Lv.{level}", "zh-Hant" => "Lv.{level}", "en" => "Lv.{level}"; level: profile.level }, style: subheadline, bold: true)
                                         Spacer
-                                        Text(content: tr! { "zh-Hans" => "{now} / {goal} 首", "en" => "{now} / {goal} songs"; now: profile.level_songs, goal: profile.level_goal }, style: caption, emphasis: secondary)
+                                        Text(content: tr! { "zh-Hans" => "{now} / {goal} 首", "zh-Hant" => "{now} / {goal} 首", "en" => "{now} / {goal} songs"; now: profile.level_songs, goal: profile.level_goal }, style: caption, emphasis: secondary)
                                     }
                                     Progress(value: profile.level_progress, total: 1)
                                 }
@@ -1453,9 +1418,9 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                     if app.has_medals {
                         Column(gap: 8) {
                             Row(gap: 8, padding_x: 16, align: center) {
-                                Text(content: tr! { "zh-Hans" => "勋章", "en" => "Medals" }, style: footnote, bold: true, emphasis: secondary)
+                                Text(content: tr! { "zh-Hans" => "勋章", "zh-Hant" => "勳章", "en" => "Medals" }, style: footnote, bold: true, emphasis: secondary)
                                 Spacer
-                                Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: app.medal_count }, style: footnote, emphasis: secondary)
+                                Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: app.medal_count }, style: footnote, emphasis: secondary)
                             }
                             ScrollView(axis: horizontal, indicators: hidden) {
                                 Row(gap: 10, padding_x: 8) {
@@ -1468,7 +1433,7 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                     }
                     Column(gap: 8) {
                         Column(padding_x: 16) {
-                            Text(content: tr! { "zh-Hans" => "账号", "en" => "Accounts" }, style: footnote, bold: true, emphasis: secondary)
+                            Text(content: tr! { "zh-Hans" => "账号", "zh-Hant" => "帳號", "en" => "Accounts" }, style: footnote, bold: true, emphasis: secondary)
                         }
                         Stack(variant: card) {
                             Column(gap: 0) {
@@ -1479,7 +1444,7 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                                             Text(content: acc.nickname, style: subheadline, bold: true, lines: 1)
                                             Spacer
                                             Stack(variant: tint) {
-                                                Label(title: tr! { "zh-Hans" => "当前账号", "en" => "Current Account" }, icon: "checkmark", display: icon, font_size: 14)
+                                                Label(title: tr! { "zh-Hans" => "当前账号", "zh-Hant" => "目前的帳號", "en" => "Current Account" }, icon: "checkmark", display: icon, font_size: 14)
                                             }
                                         }
                                     } else {
@@ -1491,17 +1456,17 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                                                     Spacer
                                                 }
                                             } => app.switch_account(acc.uid)
-                                            IconButton(id: remove_acc, icon: "trash", prominence: plain, label: tr! { "zh-Hans" => "移除账号", "en" => "Remove Account" }) => app.remove_account(acc.uid)
+                                            IconButton(id: remove_acc, icon: "trash", prominence: plain, label: tr! { "zh-Hans" => "移除账号", "zh-Hant" => "移除帳號", "en" => "Remove Account" }) => app.remove_account(acc.uid)
                                         }
                                     }
                                     Column(padding_x: 16) { Divider }
                                 }
-                                Button(id: add_account, label: tr! { "zh-Hans" => "添加账号", "en" => "Add Account" }, variant: row, width: fill) {
+                                Button(id: add_account, label: tr! { "zh-Hans" => "添加账号", "zh-Hant" => "新增帳號", "en" => "Add Account" }, variant: row, width: fill) {
                                     Row(gap: 10, padding_x: 16, padding_y: 12, align: center) {
                                         Stack(variant: tint) {
-                                            Label(title: tr! { "zh-Hans" => "添加账号", "en" => "Add Account" }, icon: "plus", display: icon, font_size: 15)
+                                            Label(title: tr! { "zh-Hans" => "添加账号", "zh-Hant" => "新增帳號", "en" => "Add Account" }, icon: "plus", display: icon, font_size: 15)
                                         }
-                                        Text(content: tr! { "zh-Hans" => "添加账号", "en" => "Add Account" }, color: accent)
+                                        Text(content: tr! { "zh-Hans" => "添加账号", "zh-Hant" => "新增帳號", "en" => "Add Account" }, color: accent)
                                         Spacer
                                     }
                                 } => app.add_account()
@@ -1510,10 +1475,10 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                     }
                     Column(padding_y: 8) {
                         Stack(variant: card) {
-                            Button(id: settings_sign_out, label: tr! { "zh-Hans" => "退出登录", "en" => "Sign Out" }, variant: row) {
+                            Button(id: settings_sign_out, label: tr! { "zh-Hans" => "退出登录", "zh-Hant" => "登出", "en" => "Sign Out" }, variant: row) {
                                 Row(padding_x: 16, padding_y: 13) {
                                     Spacer
-                                    Text(content: tr! { "zh-Hans" => "退出登录", "en" => "Sign Out" }, color: accent)
+                                    Text(content: tr! { "zh-Hans" => "退出登录", "zh-Hant" => "登出", "en" => "Sign Out" }, color: accent)
                                     Spacer
                                 }
                             } => app.sign_out()
@@ -1535,13 +1500,13 @@ pub fn watch_account_page(app: enji::Client, active: bool) -> impl View {
                     Image(source: app.avatar, width: 56, height: 56, fit: cover, corner: 28)
                     Text(content: app.nickname, style: headline, bold: true, lines: 1)
                     if let Some(profile) = app.profile {
-                        Text(content: tr! { "zh-Hans" => "Lv.{level} · {hours} 小时", "en" => "Lv.{level} · {hours} h"; level: profile.level, hours: profile.hours }, style: caption, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "Lv.{level} · {hours} 小时", "zh-Hant" => "Lv.{level} · {hours} 小時", "en" => "Lv.{level} · {hours} h"; level: profile.level, hours: profile.hours }, style: caption, emphasis: secondary)
                     }
                 }
                 if app.has_top_songs {
                     account_top(app: app)
                 }
-                Button(id: settings_sign_out, label: tr! { "zh-Hans" => "退出登录", "en" => "Sign Out" }, role: destructive, width: fill) => app.sign_out()
+                Button(id: settings_sign_out, label: tr! { "zh-Hans" => "退出登录", "zh-Hant" => "登出", "en" => "Sign Out" }, role: destructive, width: fill) => app.sign_out()
             }
         }
     }
@@ -1641,11 +1606,11 @@ pub fn album_actions(app: enji::Client) -> impl View {
         } else {
             Row(gap: 10) {
                 if window.tv {
-                    Button(id: tv_play_album, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.album_loading, default_focus: true) => app.play(Source::Album, 0)
+                    Button(id: tv_play_album, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.album_loading, default_focus: true) => app.play(Source::Album, 0)
                 } else {
-                    Button(id: play_album, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.album_loading) => app.play(Source::Album, 0)
+                    Button(id: play_album, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.album_loading) => app.play(Source::Album, 0)
                 }
-                Button(id: shuffle_album, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }, icon: "shuffle", shape: capsule, height: 36, enabled: !app.album_loading) => app.shuffle(Source::Album)
+                Button(id: shuffle_album, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }, icon: "shuffle", shape: capsule, height: 36, enabled: !app.album_loading) => app.shuffle(Source::Album)
             }
         }
     }
@@ -1655,8 +1620,8 @@ pub fn album_actions(app: enji::Client) -> impl View {
 pub fn watch_album_actions(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 6) {
-            Button(id: play_album, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, width: fill, enabled: !app.album_loading) => app.play(Source::Album, 0)
-            Button(id: shuffle_album, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }, icon: "shuffle", width: fill, enabled: !app.album_loading) => app.shuffle(Source::Album)
+            Button(id: play_album, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, width: fill, enabled: !app.album_loading) => app.play(Source::Album, 0)
+            Button(id: shuffle_album, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }, icon: "shuffle", width: fill, enabled: !app.album_loading) => app.shuffle(Source::Album)
         }
     }
 }
@@ -1677,7 +1642,7 @@ pub fn artist_page(app: enji::Client, artist: enji::Artist, active: bool) -> imp
                         artist_actions(app: app)
                     }
                     Column(padding_x: 4, padding_y: 8) {
-                        Text(content: tr! { "zh-Hans" => "热门歌曲", "en" => "Top Songs" }, style: caption, bold: true)
+                        Text(content: tr! { "zh-Hans" => "热门歌曲", "zh-Hant" => "熱門歌曲", "en" => "Top Songs" }, style: caption, bold: true)
                     }
                     Column(gap: 2, skeleton: app.artist_loading) {
                         ForEach(items: app.artist_songs, key: index) |song| {
@@ -1685,7 +1650,7 @@ pub fn artist_page(app: enji::Client, artist: enji::Artist, active: bool) -> imp
                         }
                     }
                     Column(padding_x: 4, padding_y: 10) {
-                        Text(content: tr! { "zh-Hans" => "专辑", "en" => "Albums" }, style: caption, bold: true)
+                        Text(content: tr! { "zh-Hans" => "专辑", "zh-Hant" => "專輯", "en" => "Albums" }, style: caption, bold: true)
                     }
                     Column(gap: 4, skeleton: app.artist_loading, skeleton_count: 4) {
                         ForEach(items: app.artist_albums, key: id) |album| {
@@ -1724,7 +1689,7 @@ pub fn artist_page(app: enji::Client, artist: enji::Artist, active: bool) -> imp
                         }
                     }
                     Column(padding_x: 12, padding_y: 8) {
-                        Text(content: tr! { "zh-Hans" => "热门歌曲", "en" => "Top Songs" }, style: title3, bold: true)
+                        Text(content: tr! { "zh-Hans" => "热门歌曲", "zh-Hant" => "熱門歌曲", "en" => "Top Songs" }, style: title3, bold: true)
                     }
                     song_header(app: app)
                     Column(gap: 2, skeleton: app.artist_loading) {
@@ -1733,7 +1698,7 @@ pub fn artist_page(app: enji::Client, artist: enji::Artist, active: bool) -> imp
                         }
                     }
                     Column(padding_x: 12, padding_y: 20) {
-                        Text(content: tr! { "zh-Hans" => "专辑", "en" => "Albums" }, style: title3, bold: true)
+                        Text(content: tr! { "zh-Hans" => "专辑", "zh-Hant" => "專輯", "en" => "Albums" }, style: title3, bold: true)
                     }
                     Column(padding_x: 12, padding_y: 4) {
                         Grid(min_width: 150, gap: 22, cell_ratio: 1, cell_extra: if window.tv { 124 } else { 58 }, skeleton: app.artist_loading, skeleton_count: 6) {
@@ -1756,11 +1721,11 @@ pub fn artist_actions(app: enji::Client) -> impl View {
         } else {
             Row(gap: 10) {
                 if window.tv {
-                    Button(id: tv_play_artist, label: tr! { "zh-Hans" => "播放热门歌曲", "en" => "Play Top Songs" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.artist_loading, default_focus: true) => app.play(Source::Artist, 0)
+                    Button(id: tv_play_artist, label: tr! { "zh-Hans" => "播放热门歌曲", "zh-Hant" => "播放熱門歌曲", "en" => "Play Top Songs" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.artist_loading, default_focus: true) => app.play(Source::Artist, 0)
                 } else {
-                    Button(id: play_artist, label: tr! { "zh-Hans" => "播放热门歌曲", "en" => "Play Top Songs" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.artist_loading) => app.play(Source::Artist, 0)
+                    Button(id: play_artist, label: tr! { "zh-Hans" => "播放热门歌曲", "zh-Hant" => "播放熱門歌曲", "en" => "Play Top Songs" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.artist_loading) => app.play(Source::Artist, 0)
                 }
-                Button(id: shuffle_artist, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }, icon: "shuffle", shape: capsule, height: 36, enabled: !app.artist_loading) => app.shuffle(Source::Artist)
+                Button(id: shuffle_artist, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }, icon: "shuffle", shape: capsule, height: 36, enabled: !app.artist_loading) => app.shuffle(Source::Artist)
             }
         }
     }
@@ -1770,8 +1735,8 @@ pub fn artist_actions(app: enji::Client) -> impl View {
 pub fn watch_artist_actions(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 6) {
-            Button(id: play_artist, label: tr! { "zh-Hans" => "播放热门歌曲", "en" => "Play Top Songs" }, icon: "play.fill", prominence: prominent, width: fill, enabled: !app.artist_loading) => app.play(Source::Artist, 0)
-            Button(id: shuffle_artist, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }, icon: "shuffle", width: fill, enabled: !app.artist_loading) => app.shuffle(Source::Artist)
+            Button(id: play_artist, label: tr! { "zh-Hans" => "播放热门歌曲", "zh-Hant" => "播放熱門歌曲", "en" => "Play Top Songs" }, icon: "play.fill", prominence: prominent, width: fill, enabled: !app.artist_loading) => app.play(Source::Artist, 0)
+            Button(id: shuffle_artist, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }, icon: "shuffle", width: fill, enabled: !app.artist_loading) => app.shuffle(Source::Artist)
         }
     }
 }
@@ -1789,7 +1754,7 @@ pub fn user_page(app: enji::Client, user: enji::User, active: bool) -> impl View
                         Image(source: user.avatar, width: 72, height: 72, fit: cover, corner: 36)
                         Text(content: user.nickname, style: headline, bold: true, lines: 1)
                         if app.user_level > 0 {
-                            Text(content: tr! { "zh-Hans" => "Lv.{level} · {fans} 粉丝", "en" => "Lv.{level} · {fans} Followers"; level: app.user_level, fans: app.user_followeds }, style: caption, emphasis: secondary)
+                            Text(content: tr! { "zh-Hans" => "Lv.{level} · {fans} 粉丝", "zh-Hant" => "Lv.{level} · {fans} 粉絲", "en" => "Lv.{level} · {fans} Followers"; level: app.user_level, fans: app.user_followeds }, style: caption, emphasis: secondary)
                         }
                         if user.signature != "" {
                             Text(content: user.signature, style: caption, emphasis: secondary, lines: 2)
@@ -1800,7 +1765,7 @@ pub fn user_page(app: enji::Client, user: enji::User, active: bool) -> impl View
                     }
                     if app.user_has_created_playlists || app.user_loading {
                         Column(padding_x: 4, padding_y: 4) {
-                            Text(content: tr! { "zh-Hans" => "创建的歌单", "en" => "Created Playlists" }, style: caption, bold: true)
+                            Text(content: tr! { "zh-Hans" => "创建的歌单", "zh-Hant" => "建立的歌單", "en" => "Created Playlists" }, style: caption, bold: true)
                         }
                         Column(gap: 4, skeleton: app.user_loading && !app.user_has_created_playlists, skeleton_count: 3) {
                             ForEach(items: app.user_created_playlists, key: id) |list| {
@@ -1810,7 +1775,7 @@ pub fn user_page(app: enji::Client, user: enji::User, active: bool) -> impl View
                     }
                     if app.user_has_subscribed_playlists {
                         Column(padding_x: 4, padding_y: 4) {
-                            Text(content: tr! { "zh-Hans" => "收藏的歌单", "en" => "Saved Playlists" }, style: caption, bold: true)
+                            Text(content: tr! { "zh-Hans" => "收藏的歌单", "zh-Hant" => "收藏的歌單", "en" => "Saved Playlists" }, style: caption, bold: true)
                         }
                         Column(gap: 4) {
                             ForEach(items: app.user_subscribed_playlists, key: id) |list| {
@@ -1835,7 +1800,7 @@ pub fn user_page(app: enji::Client, user: enji::User, active: bool) -> impl View
                                     if app.user_level > 0 {
                                         Stack(variant: level) {
                                             Column(padding_x: 8, padding_y: 2) {
-                                                Text(content: tr! { "zh-Hans" => "Lv.{level}", "en" => "Lv.{level}"; level: app.user_level }, style: caption, bold: true)
+                                                Text(content: tr! { "zh-Hans" => "Lv.{level}", "zh-Hant" => "Lv.{level}", "en" => "Lv.{level}"; level: app.user_level }, style: caption, bold: true)
                                             }
                                         }
                                     }
@@ -1845,10 +1810,10 @@ pub fn user_page(app: enji::Client, user: enji::User, active: bool) -> impl View
                                 }
                                 if app.user_follows != "" || app.user_followeds != "" {
                                     Row(gap: 14, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "{n} 关注", "en" => "{n} Following"; n: app.user_follows }, style: footnote, emphasis: secondary)
-                                        Text(content: tr! { "zh-Hans" => "{n} 粉丝", "en" => "{n} Followers"; n: app.user_followeds }, style: footnote, emphasis: secondary)
+                                        Text(content: tr! { "zh-Hans" => "{n} 关注", "zh-Hant" => "{n} 追蹤中", "en" => "{n} Following"; n: app.user_follows }, style: footnote, emphasis: secondary)
+                                        Text(content: tr! { "zh-Hans" => "{n} 粉丝", "zh-Hant" => "{n} 粉絲", "en" => "{n} Followers"; n: app.user_followeds }, style: footnote, emphasis: secondary)
                                         if app.user_listen_songs != "" {
-                                            Text(content: tr! { "zh-Hans" => "{n} 首听歌", "en" => "{n} Songs"; n: app.user_listen_songs }, style: footnote, emphasis: secondary)
+                                            Text(content: tr! { "zh-Hans" => "{n} 首听歌", "zh-Hant" => "聽過 {n} 首", "en" => "{n} Songs"; n: app.user_listen_songs }, style: footnote, emphasis: secondary)
                                         }
                                     }
                                 }
@@ -1864,20 +1829,20 @@ pub fn user_page(app: enji::Client, user: enji::User, active: bool) -> impl View
                                     if app.user_level > 0 {
                                         Stack(variant: level) {
                                             Column(padding_x: 8, padding_y: 2) {
-                                                Text(content: tr! { "zh-Hans" => "Lv.{level}", "en" => "Lv.{level}"; level: app.user_level }, style: caption, bold: true)
+                                                Text(content: tr! { "zh-Hans" => "Lv.{level}", "zh-Hant" => "Lv.{level}", "en" => "Lv.{level}"; level: app.user_level }, style: caption, bold: true)
                                             }
                                         }
                                     }
                                 }
                                 if app.user_follows != "" || app.user_followeds != "" {
                                     Row(gap: 16, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "{n} 关注", "en" => "{n} Following"; n: app.user_follows }, style: subheadline, emphasis: secondary)
-                                        Text(content: tr! { "zh-Hans" => "{n} 粉丝", "en" => "{n} Followers"; n: app.user_followeds }, style: subheadline, emphasis: secondary)
+                                        Text(content: tr! { "zh-Hans" => "{n} 关注", "zh-Hant" => "{n} 追蹤中", "en" => "{n} Following"; n: app.user_follows }, style: subheadline, emphasis: secondary)
+                                        Text(content: tr! { "zh-Hans" => "{n} 粉丝", "zh-Hant" => "{n} 粉絲", "en" => "{n} Followers"; n: app.user_followeds }, style: subheadline, emphasis: secondary)
                                         if app.user_listen_songs != "" {
-                                            Text(content: tr! { "zh-Hans" => "累计听歌 {n} 首", "en" => "{n} Songs Listened"; n: app.user_listen_songs }, style: subheadline, emphasis: secondary)
+                                            Text(content: tr! { "zh-Hans" => "累计听歌 {n} 首", "zh-Hant" => "累計聽過 {n} 首", "en" => "{n} Songs Listened"; n: app.user_listen_songs }, style: subheadline, emphasis: secondary)
                                         }
                                         if app.user_years != "" {
-                                            Text(content: tr! { "zh-Hans" => "{n} 年", "en" => "{n} yr"; n: app.user_years }, style: subheadline, emphasis: secondary)
+                                            Text(content: tr! { "zh-Hans" => "{n} 年", "zh-Hant" => "{n} 年", "en" => "{n} yr"; n: app.user_years }, style: subheadline, emphasis: secondary)
                                         }
                                     }
                                 }
@@ -1895,7 +1860,7 @@ pub fn user_page(app: enji::Client, user: enji::User, active: bool) -> impl View
                     }
                     if app.user_has_created_playlists || app.user_loading {
                         Column(padding_x: 12, padding_y: 12) {
-                            Text(content: tr! { "zh-Hans" => "创建的歌单", "en" => "Created Playlists" }, style: title3, bold: true)
+                            Text(content: tr! { "zh-Hans" => "创建的歌单", "zh-Hant" => "建立的歌單", "en" => "Created Playlists" }, style: title3, bold: true)
                         }
                         Column(padding_x: 12, padding_y: 4) {
                             Grid(min_width: 150, gap: 22, cell_ratio: 1, cell_extra: if window.tv { 124 } else { 58 }, skeleton: app.user_loading && !app.user_has_created_playlists, skeleton_count: 6) {
@@ -1907,7 +1872,7 @@ pub fn user_page(app: enji::Client, user: enji::User, active: bool) -> impl View
                     }
                     if app.user_has_subscribed_playlists {
                         Column(padding_x: 12, padding_y: 16) {
-                            Text(content: tr! { "zh-Hans" => "收藏的歌单", "en" => "Saved Playlists" }, style: title3, bold: true)
+                            Text(content: tr! { "zh-Hans" => "收藏的歌单", "zh-Hant" => "收藏的歌單", "en" => "Saved Playlists" }, style: title3, bold: true)
                         }
                         Column(padding_x: 12, padding_y: 4) {
                             Grid(min_width: 150, gap: 22, cell_ratio: 1, cell_extra: if window.tv { 124 } else { 58 }) {
@@ -1935,32 +1900,21 @@ pub fn user_top_songs_section(app: enji::Client) -> impl View {
         Column(gap: 10) {
             if window.watch {
                 Column(padding_x: 4) {
-                    Text(content: tr! { "zh-Hans" => "听歌排行", "en" => "Most Played" }, style: caption, bold: true)
+                    Text(content: tr! { "zh-Hans" => "听歌排行", "zh-Hant" => "聽歌排行", "en" => "Most Played" }, style: caption, bold: true)
                 }
             } else {
-                Text(content: tr! { "zh-Hans" => "听歌排行", "en" => "Most Played" }, style: title3, bold: true)
+                Text(content: tr! { "zh-Hans" => "听歌排行", "zh-Hant" => "聽歌排行", "en" => "Most Played" }, style: title3, bold: true)
             }
             Stack(variant: card) {
                 Column(gap: 0) {
                     ForEach(items: app.user_top_songs, key: index) |song| {
-                        if app.has_track_actions {
-                            Button(id: user_top_song_with_plugins, label: song.name, variant: row) {
-                                top_song_line(app: app, song: song)
-                                ContextMenu {
-                                    MenuItem(id: user_top_song_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                                    MenuItem(id: user_top_song_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                                    MenuItem(id: user_top_song_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
-                                }
-                            } => app.play(Source::UserTop, song.index)
-                        } else {
-                            Button(id: user_top_song, label: song.name, variant: row) {
-                                top_song_line(app: app, song: song)
-                                ContextMenu {
-                                    MenuItem(id: user_top_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                                    MenuItem(id: user_top_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                                }
-                            } => app.play(Source::UserTop, song.index)
-                        }
+                        Button(id: user_top_song, label: song.name, variant: row) {
+                            top_song_line(app: app, song: song)
+                            ContextMenu {
+                                MenuItem(id: user_top_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                                MenuItem(id: user_top_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
+                            }
+                        } => app.play(Source::UserTop, song.index)
                     }
                 }
             }
@@ -1998,7 +1952,7 @@ pub fn playlist_page(app: enji::Client, list: enji::Playlist, active: bool) -> i
                     if app.opened_more {
                         Row(padding_y: 8) {
                             Spacer
-                            Progress(label: tr! { "zh-Hans" => "已加载 {done} / {total}", "en" => "Loaded {done} of {total}"; done: app.opened_loaded, total: app.opened_total })
+                            Progress(label: tr! { "zh-Hans" => "已加载 {done} / {total}", "zh-Hant" => "已載入 {done} / {total}", "en" => "Loaded {done} of {total}"; done: app.opened_loaded, total: app.opened_total })
                             Spacer
                         }
                     }
@@ -2059,7 +2013,7 @@ pub fn playlist_page(app: enji::Client, list: enji::Playlist, active: bool) -> i
                     if app.opened_more {
                         Row(padding_y: 12) {
                             Spacer
-                            Progress(label: tr! { "zh-Hans" => "已加载 {done} / {total}", "en" => "Loaded {done} of {total}"; done: app.opened_loaded, total: app.opened_total })
+                            Progress(label: tr! { "zh-Hans" => "已加载 {done} / {total}", "zh-Hant" => "已載入 {done} / {total}", "en" => "Loaded {done} of {total}"; done: app.opened_loaded, total: app.opened_total })
                             Spacer
                         }
                     }
@@ -2096,26 +2050,26 @@ pub fn playlist_actions(app: enji::Client, list: enji::Playlist) -> impl View {
     ui! {
         Row(gap: 10, align: center) {
             if window.tv {
-                Button(id: tv_play_all, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.opened_loading, default_focus: true) => app.play(Source::Playlist, 0)
+                Button(id: tv_play_all, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.opened_loading, default_focus: true) => app.play(Source::Playlist, 0)
             } else {
-                Button(id: play_all, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.opened_loading) => app.play(Source::Playlist, 0)
+                Button(id: play_all, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 36, enabled: !app.opened_loading) => app.play(Source::Playlist, 0)
             }
-            Button(id: shuffle_all, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }, icon: "shuffle", shape: capsule, height: 36, enabled: !app.opened_loading) => app.shuffle(Source::Playlist)
-            Picker(id: playlist_order, label: tr! { "zh-Hans" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu, shape: capsule, height: 36) => app.set_order(app.order)
+            Button(id: shuffle_all, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }, icon: "shuffle", shape: capsule, height: 36, enabled: !app.opened_loading) => app.shuffle(Source::Playlist)
+            Picker(id: playlist_order, label: tr! { "zh-Hans" => "排序", "zh-Hant" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu, shape: capsule, height: 36) => app.set_order(app.order)
             reverse_order_button(app: app)
             if app.opened_has_current {
                 locate_current_button(app: app)
             }
             if app.opened_owned && !window.tv && !window.watch {
-                Button(id: edit_playlist, label: tr! { "zh-Hans" => "编辑", "en" => "Edit" }, icon: "square.and.pencil", shape: capsule, height: 36, enabled: !app.opened_loading) => app.begin_edit_playlist()
+                Button(id: edit_playlist, label: tr! { "zh-Hans" => "编辑", "zh-Hant" => "編輯", "en" => "Edit" }, icon: "square.and.pencil", shape: capsule, height: 36, enabled: !app.opened_loading) => app.begin_edit_playlist()
             }
             if app.login == Login::In && app.opened_is_default {
-                Menu(id: playlist_more_default, label: tr! { "zh-Hans" => "更多", "en" => "More" }, icon: "ellipsis", style: icon, shape: capsule, height: 36) {
-                    MenuItem(id: undo_default, label: tr! { "zh-Hans" => "不再直接打开这个歌单", "en" => "Stop Opening This Playlist First" }, icon: "house") => app.set_default_playlist(0)
+                Menu(id: playlist_more_default, label: tr! { "zh-Hans" => "更多", "zh-Hant" => "更多", "en" => "More" }, icon: "ellipsis", style: icon, shape: capsule, height: 36) {
+                    MenuItem(id: undo_default, label: tr! { "zh-Hans" => "不再直接打开这个歌单", "zh-Hant" => "不再直接開啟這個歌單", "en" => "Stop Opening This Playlist First" }, icon: "house") => app.set_default_playlist(0)
                 }
             } else if app.login == Login::In {
-                Menu(id: playlist_more, label: tr! { "zh-Hans" => "更多", "en" => "More" }, icon: "ellipsis", style: icon, shape: capsule, height: 36) {
-                    MenuItem(id: make_default, label: tr! { "zh-Hans" => "在「我的歌单」直接打开", "en" => "Open First in My Playlists" }, icon: "house") => app.set_default_playlist(list.id)
+                Menu(id: playlist_more, label: tr! { "zh-Hans" => "更多", "zh-Hant" => "更多", "en" => "More" }, icon: "ellipsis", style: icon, shape: capsule, height: 36) {
+                    MenuItem(id: make_default, label: tr! { "zh-Hans" => "在「我的歌单」直接打开", "zh-Hant" => "在「我的歌單」直接開啟", "en" => "Open First in My Playlists" }, icon: "house") => app.set_default_playlist(list.id)
                 }
             }
         }
@@ -2133,29 +2087,29 @@ pub fn phone_playlist_actions(app: enji::Client, list: enji::Playlist) -> impl V
             Column(gap: 12) {
                 Row(gap: 12, align: center) {
                     if window.tv {
-                        Button(id: tv_play_all, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 44, width: fill, enabled: !app.opened_loading, default_focus: true) => app.play(Source::Playlist, 0)
+                        Button(id: tv_play_all, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 44, width: fill, enabled: !app.opened_loading, default_focus: true) => app.play(Source::Playlist, 0)
                     } else {
-                        Button(id: play_all, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 44, width: fill, enabled: !app.opened_loading) => app.play(Source::Playlist, 0)
+                        Button(id: play_all, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, shape: capsule, height: 44, width: fill, enabled: !app.opened_loading) => app.play(Source::Playlist, 0)
                     }
-                    Button(id: shuffle_all, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }, icon: "shuffle", shape: capsule, height: 44, width: fill, enabled: !app.opened_loading) => app.shuffle(Source::Playlist)
+                    Button(id: shuffle_all, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }, icon: "shuffle", shape: capsule, height: 44, width: fill, enabled: !app.opened_loading) => app.shuffle(Source::Playlist)
                 }
                 Row(gap: 10, align: center) {
-                    Picker(id: playlist_order, label: tr! { "zh-Hans" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu, shape: capsule, height: 36) => app.set_order(app.order)
+                    Picker(id: playlist_order, label: tr! { "zh-Hans" => "排序", "zh-Hant" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu, shape: capsule, height: 36) => app.set_order(app.order)
                     reverse_order_button(app: app)
                     if app.opened_has_current {
                         locate_current_button(app: app)
                     }
                     Spacer
                     if app.opened_owned && !window.tv && !window.watch {
-                        Button(id: phone_edit_playlist, label: tr! { "zh-Hans" => "编辑", "en" => "Edit" }, icon: "square.and.pencil", shape: capsule, height: 36, enabled: !app.opened_loading) => app.begin_edit_playlist()
+                        Button(id: phone_edit_playlist, label: tr! { "zh-Hans" => "编辑", "zh-Hant" => "編輯", "en" => "Edit" }, icon: "square.and.pencil", shape: capsule, height: 36, enabled: !app.opened_loading) => app.begin_edit_playlist()
                     }
                     if app.login == Login::In && app.opened_is_default {
-                        Menu(id: playlist_more_default, label: tr! { "zh-Hans" => "更多", "en" => "More" }, icon: "ellipsis", style: icon, height: 36) {
-                            MenuItem(id: undo_default, label: tr! { "zh-Hans" => "不再直接打开这个歌单", "en" => "Stop Opening This Playlist First" }, icon: "house") => app.set_default_playlist(0)
+                        Menu(id: playlist_more_default, label: tr! { "zh-Hans" => "更多", "zh-Hant" => "更多", "en" => "More" }, icon: "ellipsis", style: icon, height: 36) {
+                            MenuItem(id: undo_default, label: tr! { "zh-Hans" => "不再直接打开这个歌单", "zh-Hant" => "不再直接開啟這個歌單", "en" => "Stop Opening This Playlist First" }, icon: "house") => app.set_default_playlist(0)
                         }
                     } else if app.login == Login::In {
-                        Menu(id: playlist_more, label: tr! { "zh-Hans" => "更多", "en" => "More" }, icon: "ellipsis", style: icon, height: 36) {
-                            MenuItem(id: make_default, label: tr! { "zh-Hans" => "在「我的歌单」直接打开", "en" => "Open First in My Playlists" }, icon: "house") => app.set_default_playlist(list.id)
+                        Menu(id: playlist_more, label: tr! { "zh-Hans" => "更多", "zh-Hant" => "更多", "en" => "More" }, icon: "ellipsis", style: icon, height: 36) {
+                            MenuItem(id: make_default, label: tr! { "zh-Hans" => "在「我的歌单」直接打开", "zh-Hant" => "在「我的歌單」直接開啟", "en" => "Open First in My Playlists" }, icon: "house") => app.set_default_playlist(list.id)
                         }
                     }
                 }
@@ -2168,9 +2122,9 @@ pub fn phone_playlist_actions(app: enji::Client, list: enji::Playlist) -> impl V
 pub fn watch_playlist_actions(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 6) {
-            Button(id: play_all, label: tr! { "zh-Hans" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, width: fill, enabled: !app.opened_loading) => app.play(Source::Playlist, 0)
-            Button(id: shuffle_all, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }, icon: "shuffle", width: fill, enabled: !app.opened_loading) => app.shuffle(Source::Playlist)
-            Picker(id: playlist_order, label: tr! { "zh-Hans" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu) => app.set_order(app.order)
+            Button(id: play_all, label: tr! { "zh-Hans" => "播放全部", "zh-Hant" => "播放全部", "en" => "Play All" }, icon: "play.fill", prominence: prominent, width: fill, enabled: !app.opened_loading) => app.play(Source::Playlist, 0)
+            Button(id: shuffle_all, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }, icon: "shuffle", width: fill, enabled: !app.opened_loading) => app.shuffle(Source::Playlist)
+            Picker(id: playlist_order, label: tr! { "zh-Hans" => "排序", "zh-Hant" => "排序", "en" => "Sort By" }, label_hidden: true, selected: app.order, style: menu) => app.set_order(app.order)
             watch_reverse_order_button(app: app)
             if app.opened_has_current {
                 watch_locate_current_button(app: app)
@@ -2183,9 +2137,9 @@ pub fn watch_playlist_actions(app: enji::Client) -> impl View {
 pub fn locate_current_button(app: enji::Client) -> impl View {
     ui! {
         if app.opened_locating {
-            IconButton(id: locate_current_waiting, icon: "scope", height: 36, font_size: 15, prominence: prominent, enabled: false, label: tr! { "zh-Hans" => "正在定位当前播放", "en" => "Locating Playing Song" }) => app.locate_current_in_playlist()
+            IconButton(id: locate_current_waiting, icon: "scope", height: 36, font_size: 15, prominence: prominent, enabled: false, label: tr! { "zh-Hans" => "正在定位当前播放", "zh-Hant" => "正在尋找目前播放的歌曲", "en" => "Locating Playing Song" }) => app.locate_current_in_playlist()
         } else {
-            IconButton(id: locate_current, icon: "scope", height: 36, font_size: 15, label: tr! { "zh-Hans" => "定位当前播放", "en" => "Locate Playing Song" }) => app.locate_current_in_playlist()
+            IconButton(id: locate_current, icon: "scope", height: 36, font_size: 15, label: tr! { "zh-Hans" => "定位当前播放", "zh-Hant" => "跳到目前播放的歌曲", "en" => "Locate Playing Song" }) => app.locate_current_in_playlist()
         }
     }
 }
@@ -2193,7 +2147,7 @@ pub fn locate_current_button(app: enji::Client) -> impl View {
 #[component]
 pub fn watch_locate_current_button(app: enji::Client) -> impl View {
     ui! {
-        Button(id: watch_locate_current, label: tr! { "zh-Hans" => "定位当前播放", "en" => "Locate Playing" }, icon: "scope", width: fill, enabled: !app.opened_locating) => app.locate_current_in_playlist()
+        Button(id: watch_locate_current, label: tr! { "zh-Hans" => "定位当前播放", "zh-Hant" => "跳到目前播放的歌曲", "en" => "Locate Playing" }, icon: "scope", width: fill, enabled: !app.opened_locating) => app.locate_current_in_playlist()
     }
 }
 
@@ -2201,9 +2155,9 @@ pub fn watch_locate_current_button(app: enji::Client) -> impl View {
 pub fn reverse_order_button(app: enji::Client) -> impl View {
     ui! {
         if app.order_reversed {
-            IconButton(id: normal_order, icon: "arrow.up.arrow.down", height: 36, font_size: 15, prominence: prominent, label: tr! { "zh-Hans" => "取消倒序", "en" => "Normal Order" }) => app.set_order_reversed(false)
+            IconButton(id: normal_order, icon: "arrow.up.arrow.down", height: 36, font_size: 15, prominence: prominent, label: tr! { "zh-Hans" => "取消倒序", "zh-Hant" => "取消反向排序", "en" => "Normal Order" }) => app.set_order_reversed(false)
         } else {
-            IconButton(id: reverse_order, icon: "arrow.up.arrow.down", height: 36, font_size: 15, label: tr! { "zh-Hans" => "倒序", "en" => "Reverse Order" }) => app.set_order_reversed(true)
+            IconButton(id: reverse_order, icon: "arrow.up.arrow.down", height: 36, font_size: 15, label: tr! { "zh-Hans" => "倒序", "zh-Hant" => "反向排序", "en" => "Reverse Order" }) => app.set_order_reversed(true)
         }
     }
 }
@@ -2212,9 +2166,9 @@ pub fn reverse_order_button(app: enji::Client) -> impl View {
 pub fn watch_reverse_order_button(app: enji::Client) -> impl View {
     ui! {
         if app.order_reversed {
-            Button(id: normal_order, label: tr! { "zh-Hans" => "倒序", "en" => "Reverse Order" }, icon: "checkmark", prominence: prominent, width: fill) => app.set_order_reversed(false)
+            Button(id: normal_order, label: tr! { "zh-Hans" => "倒序", "zh-Hant" => "反向排序", "en" => "Reverse Order" }, icon: "checkmark", prominence: prominent, width: fill) => app.set_order_reversed(false)
         } else {
-            Button(id: reverse_order, label: tr! { "zh-Hans" => "倒序", "en" => "Reverse Order" }, icon: "arrow.up.arrow.down", width: fill) => app.set_order_reversed(true)
+            Button(id: reverse_order, label: tr! { "zh-Hans" => "倒序", "zh-Hant" => "反向排序", "en" => "Reverse Order" }, icon: "arrow.up.arrow.down", width: fill) => app.set_order_reversed(true)
         }
     }
 }
@@ -2233,9 +2187,9 @@ pub fn watch_playlist_row(app: enji::Client, list: enji::Playlist) -> impl View 
                     Spacer
                 }
                 ContextMenu {
-                    MenuItem(id: play_own_list, label: tr! { "zh-Hans" => "播放", "en" => "Play" }, icon: "play.fill") => app.play_playlist(list.id)
+                    MenuItem(id: play_own_list, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }, icon: "play.fill") => app.play_playlist(list.id)
                     Divider
-                    MenuItem(id: delete_list, label: tr! { "zh-Hans" => "删除歌单", "en" => "Delete Playlist" }, icon: "trash", role: destructive) => app.ask_delete_playlist(list.id)
+                    MenuItem(id: delete_list, label: tr! { "zh-Hans" => "删除歌单", "zh-Hant" => "刪除歌單", "en" => "Delete Playlist" }, icon: "trash", role: destructive) => app.ask_delete_playlist(list.id)
                 }
             } => app.show_playlist(list)
         } else {
@@ -2249,7 +2203,7 @@ pub fn watch_playlist_row(app: enji::Client, list: enji::Playlist) -> impl View 
                     Spacer
                 }
                 ContextMenu {
-                    MenuItem(id: play_list, label: tr! { "zh-Hans" => "播放", "en" => "Play" }, icon: "play.fill") => app.play_playlist(list.id)
+                    MenuItem(id: play_list, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }, icon: "play.fill") => app.play_playlist(list.id)
                 }
             } => app.show_playlist(list)
         }
@@ -2318,9 +2272,9 @@ pub fn playlist_card(app: enji::Client, list: enji::Playlist) -> impl View {
                         Image(source: list.cover, aspect: 1, fit: cover, corner: 12)
                     }
                     ContextMenu {
-                        MenuItem(id: play_own_list, label: tr! { "zh-Hans" => "播放", "en" => "Play" }, icon: "play.fill") => app.play_playlist(list.id)
+                        MenuItem(id: play_own_list, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }, icon: "play.fill") => app.play_playlist(list.id)
                         Divider
-                        MenuItem(id: delete_list, label: tr! { "zh-Hans" => "删除歌单", "en" => "Delete Playlist" }, icon: "trash", role: destructive) => app.ask_delete_playlist(list.id)
+                        MenuItem(id: delete_list, label: tr! { "zh-Hans" => "删除歌单", "zh-Hant" => "刪除歌單", "en" => "Delete Playlist" }, icon: "trash", role: destructive) => app.ask_delete_playlist(list.id)
                     }
                 } => app.show_playlist(list)
             } else {
@@ -2331,7 +2285,7 @@ pub fn playlist_card(app: enji::Client, list: enji::Playlist) -> impl View {
                         Image(source: list.cover, aspect: 1, fit: cover, corner: 12)
                     }
                     ContextMenu {
-                        MenuItem(id: play_list, label: tr! { "zh-Hans" => "播放", "en" => "Play" }, icon: "play.fill") => app.play_playlist(list.id)
+                        MenuItem(id: play_list, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }, icon: "play.fill") => app.play_playlist(list.id)
                     }
                 } => app.show_playlist(list)
             }
@@ -2353,227 +2307,103 @@ pub fn song_row(
     removable: bool,
 ) -> impl View {
     ui! {
-        if app.has_track_actions {
-            song_row_with_plugin_actions(app: app, song: song, source: source, full: full, removable: removable)
-        } else if removable && song.downloaded && song.file != "" {
-            Button(id: own_dl_song, label: song.name, variant: row, enabled: !song.unavailable) {
-                song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
-                ContextMenu {
-                    MenuItem(id: own_dl_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: own_dl_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: own_dl_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: own_dl_song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: own_dl_song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: own_dl_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: own_dl_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    Divider
-                    MenuItem(id: own_dl_song_delete, label: tr! { "zh-Hans" => "删除本地文件", "en" => "Delete Local File" }, icon: "trash", role: destructive) => app.ask_delete_download(song.file, song.name)
-                    MenuItem(id: own_dl_song_remove, label: tr! { "zh-Hans" => "从歌单中删除", "en" => "Remove from Playlist" }, icon: "trash", role: destructive) => app.remove_from_playlist(song.index)
-                }
-            } => app.play(source, song.index)
-        } else if removable {
-            Button(id: own_song, label: song.name, variant: row, enabled: !song.unavailable) {
-                song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
-                ContextMenu {
-                    MenuItem(id: own_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: own_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: own_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: own_song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: own_song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: own_song_download, label: tr! { "zh-Hans" => "下载", "en" => "Download" }, icon: "arrow.down.circle", enabled: song.id > 0 && !song.unavailable) => app.download(source, song.index)
-                    MenuItem(id: own_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: own_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    Divider
-                    MenuItem(id: song_remove, label: tr! { "zh-Hans" => "从歌单中删除", "en" => "Remove from Playlist" }, icon: "trash", role: destructive) => app.remove_from_playlist(song.index)
-                }
-            } => app.play(source, song.index)
-        } else if song.downloaded && song.file != "" && app.netease {
-            Button(id: dl_song, label: song.name, variant: row) {
-                song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
-                ContextMenu {
-                    MenuItem(id: dl_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: dl_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: dl_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: dl_song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: dl_song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: dl_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: dl_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    Divider
-                    MenuItem(id: dl_song_match, label: tr! { "zh-Hans" => "匹配网易云歌曲…", "en" => "Match on NetEase…" }, icon: "link") => app.begin_matching(source, song.index)
-                    MenuItem(id: dl_song_delete, label: tr! { "zh-Hans" => "删除本地文件", "en" => "Delete Local File" }, icon: "trash", role: destructive) => app.ask_delete_download(song.file, song.name)
-                }
-            } => app.play(source, song.index)
-        } else if song.file != "" && app.netease {
-            Button(id: file_song, label: song.name, variant: row) {
-                song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
-                ContextMenu {
-                    MenuItem(id: file_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: file_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: file_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: file_song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: file_song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: file_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: file_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    Divider
-                    MenuItem(id: file_song_match, label: tr! { "zh-Hans" => "匹配网易云歌曲…", "en" => "Match on NetEase…" }, icon: "link") => app.begin_matching(source, song.index)
-                }
-            } => app.play(source, song.index)
-        } else if !app.netease && song.downloaded && song.file != "" {
-            Button(id: plain_dl_song, label: song.name, variant: row, enabled: !song.unavailable) {
-                song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
-                ContextMenu {
-                    MenuItem(id: plain_dl_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: plain_dl_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: plain_dl_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: plain_dl_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    Divider
-                    MenuItem(id: plain_dl_song_delete, label: tr! { "zh-Hans" => "删除本地文件", "en" => "Delete Local File" }, icon: "trash", role: destructive) => app.ask_delete_download(song.file, song.name)
-                }
-            } => app.play(source, song.index)
-        } else if !app.netease {
-            Button(id: plain_song, label: song.name, variant: row, enabled: !song.unavailable) {
-                song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
-                ContextMenu {
-                    MenuItem(id: plain_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: plain_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: plain_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: plain_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                }
-            } => app.play(source, song.index)
-        } else {
-            Button(id: song, label: song.name, variant: row, enabled: !song.unavailable) {
-                song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
-                ContextMenu {
-                    MenuItem(id: song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: song_download, label: tr! { "zh-Hans" => "下载", "en" => "Download" }, icon: "arrow.down.circle", enabled: song.id > 0 && !song.unavailable) => app.download(source, song.index)
-                    MenuItem(id: song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                }
-            } => app.play(source, song.index)
-        }
-    }
-}
-
-/// ContextMenu takes a fixed list of native MenuItems. Choose the menu with
-/// the extra entry only when it can open; never leave a dead item in the
-/// ordinary menu. The plugin entry, unlike playback, takes the record itself.
-#[component]
-pub fn song_row_with_plugin_actions(
-    app: enji::Client,
-    song: enji::Song,
-    source: Source,
-    full: bool,
-    removable: bool,
-) -> impl View {
-    ui! {
         if removable && song.downloaded && song.file != "" {
             Button(id: own_dl_song, label: song.name, variant: row, enabled: !song.unavailable) {
                 song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
                 ContextMenu {
-                    MenuItem(id: own_dl_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: own_dl_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: own_dl_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: own_dl_song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: own_dl_song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: own_dl_song_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: own_dl_song_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    MenuItem(id: own_dl_song_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
+                    MenuItem(id: own_dl_song_next, label: tr! { "zh-Hans" => "下一首播放", "zh-Hant" => "接著播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
+                    MenuItem(id: own_dl_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "zh-Hant" => "加入播放佇列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
+                    MenuItem(id: own_dl_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "zh-Hant" => "加入歌單…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
+                    MenuItem(id: own_dl_song_artist, label: tr! { "zh-Hans" => "查看歌手", "zh-Hant" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
+                    MenuItem(id: own_dl_song_album, label: tr! { "zh-Hans" => "查看专辑", "zh-Hant" => "查看專輯", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
+                    MenuItem(id: own_dl_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                    MenuItem(id: own_dl_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
                     Divider
-                    MenuItem(id: own_dl_song_delete, label: tr! { "zh-Hans" => "删除本地文件", "en" => "Delete Local File" }, icon: "trash", role: destructive) => app.ask_delete_download(song.file, song.name)
-                    MenuItem(id: own_dl_song_remove, label: tr! { "zh-Hans" => "从歌单中删除", "en" => "Remove from Playlist" }, icon: "trash", role: destructive) => app.remove_from_playlist(song.index)
+                    MenuItem(id: own_dl_song_delete, label: tr! { "zh-Hans" => "删除本地文件", "zh-Hant" => "刪除本機檔案", "en" => "Delete Local File" }, icon: "trash", role: destructive) => app.ask_delete_download(song.file, song.name)
+                    MenuItem(id: own_dl_song_remove, label: tr! { "zh-Hans" => "从歌单中删除", "zh-Hant" => "從歌單中移除", "en" => "Remove from Playlist" }, icon: "trash", role: destructive) => app.remove_from_playlist(song.index)
                 }
             } => app.play(source, song.index)
         } else if removable {
             Button(id: own_song, label: song.name, variant: row, enabled: !song.unavailable) {
                 song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
                 ContextMenu {
-                    MenuItem(id: own_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: own_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: own_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: own_song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: own_song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: own_song_download, label: tr! { "zh-Hans" => "下载", "en" => "Download" }, icon: "arrow.down.circle", enabled: song.id > 0 && !song.unavailable) => app.download(source, song.index)
-                    MenuItem(id: own_song_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: own_song_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    MenuItem(id: own_song_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
+                    MenuItem(id: own_song_next, label: tr! { "zh-Hans" => "下一首播放", "zh-Hant" => "接著播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
+                    MenuItem(id: own_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "zh-Hant" => "加入播放佇列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
+                    MenuItem(id: own_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "zh-Hant" => "加入歌單…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
+                    MenuItem(id: own_song_artist, label: tr! { "zh-Hans" => "查看歌手", "zh-Hant" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
+                    MenuItem(id: own_song_album, label: tr! { "zh-Hans" => "查看专辑", "zh-Hant" => "查看專輯", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
+                    MenuItem(id: own_song_download, label: tr! { "zh-Hans" => "下载", "zh-Hant" => "下載", "en" => "Download" }, icon: "arrow.down.circle", enabled: song.id > 0 && !song.unavailable) => app.download(source, song.index)
+                    MenuItem(id: own_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                    MenuItem(id: own_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
                     Divider
-                    MenuItem(id: song_remove, label: tr! { "zh-Hans" => "从歌单中删除", "en" => "Remove from Playlist" }, icon: "trash", role: destructive) => app.remove_from_playlist(song.index)
+                    MenuItem(id: song_remove, label: tr! { "zh-Hans" => "从歌单中删除", "zh-Hant" => "從歌單中移除", "en" => "Remove from Playlist" }, icon: "trash", role: destructive) => app.remove_from_playlist(song.index)
                 }
             } => app.play(source, song.index)
         } else if song.downloaded && song.file != "" && app.netease {
             Button(id: dl_song, label: song.name, variant: row) {
                 song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
                 ContextMenu {
-                    MenuItem(id: dl_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: dl_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: dl_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: dl_song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: dl_song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: dl_song_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: dl_song_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    MenuItem(id: dl_song_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
+                    MenuItem(id: dl_song_next, label: tr! { "zh-Hans" => "下一首播放", "zh-Hant" => "接著播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
+                    MenuItem(id: dl_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "zh-Hant" => "加入播放佇列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
+                    MenuItem(id: dl_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "zh-Hant" => "加入歌單…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
+                    MenuItem(id: dl_song_artist, label: tr! { "zh-Hans" => "查看歌手", "zh-Hant" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
+                    MenuItem(id: dl_song_album, label: tr! { "zh-Hans" => "查看专辑", "zh-Hant" => "查看專輯", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
+                    MenuItem(id: dl_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                    MenuItem(id: dl_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
                     Divider
-                    MenuItem(id: dl_song_match, label: tr! { "zh-Hans" => "匹配网易云歌曲…", "en" => "Match on NetEase…" }, icon: "link") => app.begin_matching(source, song.index)
-                    MenuItem(id: dl_song_delete, label: tr! { "zh-Hans" => "删除本地文件", "en" => "Delete Local File" }, icon: "trash", role: destructive) => app.ask_delete_download(song.file, song.name)
+                    MenuItem(id: dl_song_match, label: tr! { "zh-Hans" => "匹配网易云歌曲…", "zh-Hant" => "比對網易雲歌曲…", "en" => "Match on NetEase…" }, icon: "link") => app.begin_matching(source, song.index)
+                    MenuItem(id: dl_song_delete, label: tr! { "zh-Hans" => "删除本地文件", "zh-Hant" => "刪除本機檔案", "en" => "Delete Local File" }, icon: "trash", role: destructive) => app.ask_delete_download(song.file, song.name)
                 }
             } => app.play(source, song.index)
         } else if song.file != "" && app.netease {
             Button(id: file_song, label: song.name, variant: row) {
                 song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
                 ContextMenu {
-                    MenuItem(id: file_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: file_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: file_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: file_song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: file_song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: file_song_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: file_song_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    MenuItem(id: file_song_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
+                    MenuItem(id: file_song_next, label: tr! { "zh-Hans" => "下一首播放", "zh-Hant" => "接著播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
+                    MenuItem(id: file_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "zh-Hant" => "加入播放佇列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
+                    MenuItem(id: file_song_add, label: tr! { "zh-Hans" => "添加到歌单…", "zh-Hant" => "加入歌單…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
+                    MenuItem(id: file_song_artist, label: tr! { "zh-Hans" => "查看歌手", "zh-Hant" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
+                    MenuItem(id: file_song_album, label: tr! { "zh-Hans" => "查看专辑", "zh-Hant" => "查看專輯", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
+                    MenuItem(id: file_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                    MenuItem(id: file_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
                     Divider
-                    MenuItem(id: file_song_match, label: tr! { "zh-Hans" => "匹配网易云歌曲…", "en" => "Match on NetEase…" }, icon: "link") => app.begin_matching(source, song.index)
+                    MenuItem(id: file_song_match, label: tr! { "zh-Hans" => "匹配网易云歌曲…", "zh-Hant" => "比對網易雲歌曲…", "en" => "Match on NetEase…" }, icon: "link") => app.begin_matching(source, song.index)
                 }
             } => app.play(source, song.index)
         } else if !app.netease && song.downloaded && song.file != "" {
             Button(id: plain_dl_song, label: song.name, variant: row, enabled: !song.unavailable) {
                 song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
                 ContextMenu {
-                    MenuItem(id: plain_dl_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: plain_dl_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: plain_dl_song_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: plain_dl_song_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    MenuItem(id: plain_dl_song_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
+                    MenuItem(id: plain_dl_song_next, label: tr! { "zh-Hans" => "下一首播放", "zh-Hant" => "接著播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
+                    MenuItem(id: plain_dl_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "zh-Hant" => "加入播放佇列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
+                    MenuItem(id: plain_dl_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                    MenuItem(id: plain_dl_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
                     Divider
-                    MenuItem(id: plain_dl_song_delete, label: tr! { "zh-Hans" => "删除本地文件", "en" => "Delete Local File" }, icon: "trash", role: destructive) => app.ask_delete_download(song.file, song.name)
+                    MenuItem(id: plain_dl_song_delete, label: tr! { "zh-Hans" => "删除本地文件", "zh-Hant" => "刪除本機檔案", "en" => "Delete Local File" }, icon: "trash", role: destructive) => app.ask_delete_download(song.file, song.name)
                 }
             } => app.play(source, song.index)
         } else if !app.netease {
             Button(id: plain_song, label: song.name, variant: row, enabled: !song.unavailable) {
                 song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
                 ContextMenu {
-                    MenuItem(id: plain_song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: plain_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: plain_song_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: plain_song_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    MenuItem(id: plain_song_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
+                    MenuItem(id: plain_song_next, label: tr! { "zh-Hans" => "下一首播放", "zh-Hant" => "接著播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
+                    MenuItem(id: plain_song_queue, label: tr! { "zh-Hans" => "加入播放队列", "zh-Hant" => "加入播放佇列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
+                    MenuItem(id: plain_song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                    MenuItem(id: plain_song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
                 }
             } => app.play(source, song.index)
         } else {
             Button(id: song, label: song.name, variant: row, enabled: !song.unavailable) {
                 song_line(app: app, song: song, full: full, marked: !(source == Source::Local || source == Source::LocalResults))
                 ContextMenu {
-                    MenuItem(id: song_next, label: tr! { "zh-Hans" => "下一首播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
-                    MenuItem(id: song_queue, label: tr! { "zh-Hans" => "加入播放队列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
-                    MenuItem(id: song_add, label: tr! { "zh-Hans" => "添加到歌单…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
-                    MenuItem(id: song_artist, label: tr! { "zh-Hans" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
-                    MenuItem(id: song_album, label: tr! { "zh-Hans" => "查看专辑", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
-                    MenuItem(id: song_download, label: tr! { "zh-Hans" => "下载", "en" => "Download" }, icon: "arrow.down.circle", enabled: song.id > 0 && !song.unavailable) => app.download(source, song.index)
-                    MenuItem(id: song_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: song_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    MenuItem(id: song_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
+                    MenuItem(id: song_next, label: tr! { "zh-Hans" => "下一首播放", "zh-Hant" => "接著播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(source, song.index)
+                    MenuItem(id: song_queue, label: tr! { "zh-Hans" => "加入播放队列", "zh-Hant" => "加入播放佇列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(source, song.index)
+                    MenuItem(id: song_add, label: tr! { "zh-Hans" => "添加到歌单…", "zh-Hant" => "加入歌單…", "en" => "Add to Playlist…" }, icon: "plus", enabled: song.id > 0 && app.login == Login::In) => app.choose_playlist(source, song.index)
+                    MenuItem(id: song_artist, label: tr! { "zh-Hans" => "查看歌手", "zh-Hant" => "查看歌手", "en" => "Go to Artist" }, icon: "person.crop.circle", enabled: song.artist_id > 0) => app.open_artist(song.artist_id)
+                    MenuItem(id: song_album, label: tr! { "zh-Hans" => "查看专辑", "zh-Hant" => "查看專輯", "en" => "Go to Album" }, icon: "square.grid.2x2", enabled: song.album_id > 0) => app.open_album(song.album_id)
+                    MenuItem(id: song_download, label: tr! { "zh-Hans" => "下载", "zh-Hant" => "下載", "en" => "Download" }, icon: "arrow.down.circle", enabled: song.id > 0 && !song.unavailable) => app.download(source, song.index)
+                    MenuItem(id: song_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                    MenuItem(id: song_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
                 }
             } => app.play(source, song.index)
         }
@@ -2592,10 +2422,10 @@ pub fn song_line(app: enji::Client, song: enji::Song, full: bool, marked: bool) 
                 Column(width: 28, align: center) {
                     if song.id == app.current_id {
                         Stack(variant: tint) {
-                            Label(title: tr! { "zh-Hans" => "正在播放", "en" => "Playing" }, icon: "speaker.wave.2", display: icon, font_size: 13)
+                            Label(title: tr! { "zh-Hans" => "正在播放", "zh-Hant" => "正在播放", "en" => "Playing" }, icon: "speaker.wave.2", display: icon, font_size: 13)
                         }
                     } else {
-                        Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: song.rank }, style: callout, emphasis: tertiary)
+                        Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: song.rank }, style: callout, emphasis: tertiary)
                     }
                 }
             }
@@ -2614,11 +2444,11 @@ pub fn song_line(app: enji::Client, song: enji::Song, full: bool, marked: bool) 
                 Row(gap: 4, align: center) {
                     if song.downloaded {
                         Stack(variant: quiet) {
-                            Label(title: tr! { "zh-Hans" => "已下载", "en" => "Downloaded" }, icon: "arrow.down.circle", display: icon, font_size: 11)
+                            Label(title: tr! { "zh-Hans" => "已下载", "zh-Hant" => "已下載", "en" => "Downloaded" }, icon: "arrow.down.circle", display: icon, font_size: 11)
                         }
                     } else if marked && song.file != "" {
                         Stack(variant: quiet) {
-                            Label(title: tr! { "zh-Hans" => "本地", "en" => "On This Device" }, icon: "folder", display: icon, font_size: 11)
+                            Label(title: tr! { "zh-Hans" => "本地", "zh-Hant" => "本機", "en" => "On This Device" }, icon: "folder", display: icon, font_size: 11)
                         }
                     }
                     Text(content: song.artists, style: caption, emphasis: secondary, lines: 1, font_family: app.track_font)
@@ -2634,9 +2464,9 @@ pub fn song_line(app: enji::Client, song: enji::Song, full: bool, marked: bool) 
             if full && app.show_plays && !window.watch {
                 Column(width: if window.compact { 36 } else if window.tv { 104 } else { 52 }, align: trailing) {
                     if song.plays > 0 {
-                        Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: song.plays }, style: caption, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: song.plays }, style: caption, emphasis: secondary)
                     } else {
-                        Text(content: tr! { "zh-Hans" => "–", "en" => "–" }, style: caption, emphasis: tertiary)
+                        Text(content: tr! { "zh-Hans" => "–", "zh-Hant" => "–", "en" => "–" }, style: caption, emphasis: tertiary)
                     }
                 }
             }
@@ -2657,20 +2487,20 @@ pub fn song_header(app: enji::Client) -> impl View {
             Column(gap: 6, padding_y: 6) {
                 Row(gap: 14, padding_x: 12, align: center) {
                     Column(width: 28, align: center) {
-                        Text(content: tr! { "zh-Hans" => "#", "en" => "#" }, style: caption, emphasis: tertiary)
+                        Text(content: tr! { "zh-Hans" => "#", "zh-Hant" => "#", "en" => "#" }, style: caption, emphasis: tertiary)
                     }
-                    Text(content: tr! { "zh-Hans" => "标题", "en" => "Title" }, style: caption, emphasis: tertiary)
+                    Text(content: tr! { "zh-Hans" => "标题", "zh-Hant" => "標題", "en" => "Title" }, style: caption, emphasis: tertiary)
                     Spacer
                     Column(width: 240, align: leading) {
-                        Text(content: tr! { "zh-Hans" => "专辑", "en" => "Album" }, style: caption, emphasis: tertiary)
+                        Text(content: tr! { "zh-Hans" => "专辑", "zh-Hant" => "專輯", "en" => "Album" }, style: caption, emphasis: tertiary)
                     }
                     if app.show_plays {
                         Column(width: if window.tv { 104 } else { 52 }, align: trailing) {
-                            Text(content: tr! { "zh-Hans" => "播放", "en" => "Plays" }, style: caption, emphasis: tertiary)
+                            Text(content: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Plays" }, style: caption, emphasis: tertiary)
                         }
                     }
                     Column(width: if window.tv { 104 } else { 44 }, align: trailing) {
-                        Text(content: tr! { "zh-Hans" => "时长", "en" => "Time" }, style: caption, emphasis: tertiary)
+                        Text(content: tr! { "zh-Hans" => "时长", "zh-Hant" => "長度", "en" => "Time" }, style: caption, emphasis: tertiary)
                     }
                 }
                 Divider
@@ -2690,14 +2520,14 @@ pub fn song_header(app: enji::Client) -> impl View {
 #[component]
 pub fn bar_time(app: enji::Client) -> impl View {
     ui! {
-        Text(content: tr! { "zh-Hans" => "{elapsed} / {total}", "en" => "{elapsed} / {total}"; elapsed: app.elapsed, total: app.total }, style: caption, emphasis: secondary, lines: 1)
+        Text(content: tr! { "zh-Hans" => "{elapsed} / {total}", "zh-Hant" => "{elapsed} / {total}", "en" => "{elapsed} / {total}"; elapsed: app.elapsed, total: app.total }, style: caption, emphasis: secondary, lines: 1)
     }
 }
 
 #[component]
 pub fn bar_slider(app: enji::Client) -> impl View {
     ui! {
-        Slider(id: bar_progress, label: tr! { "zh-Hans" => "播放进度", "en" => "Progress" }, label_hidden: true, current: app.progress, min: 0, max: 1) => app.seek(app.progress)
+        Slider(id: bar_progress, label: tr! { "zh-Hans" => "播放进度", "zh-Hant" => "播放進度", "en" => "Progress" }, label_hidden: true, current: app.progress, min: 0, max: 1) => app.seek(app.progress)
     }
 }
 
@@ -2705,7 +2535,7 @@ pub fn bar_slider(app: enji::Client) -> impl View {
 pub fn phone_progress(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 2) {
-            Slider(id: phone_progress, label: tr! { "zh-Hans" => "播放进度", "en" => "Progress" }, label_hidden: true, current: app.progress, min: 0, max: 1) => app.seek(app.progress)
+            Slider(id: phone_progress, label: tr! { "zh-Hans" => "播放进度", "zh-Hant" => "播放進度", "en" => "Progress" }, label_hidden: true, current: app.progress, min: 0, max: 1) => app.seek(app.progress)
             Row {
                 Text(content: app.elapsed, style: caption, emphasis: secondary, lines: 1)
                 Spacer
@@ -2720,7 +2550,7 @@ pub fn now_progress(app: enji::Client) -> impl View {
     ui! {
         Row(gap: 10, align: center) {
             Text(content: app.elapsed, style: caption, emphasis: secondary, lines: 1)
-            Slider(id: now_progress, label: tr! { "zh-Hans" => "播放进度", "en" => "Progress" }, label_hidden: true, current: app.progress, min: 0, max: 1) => app.seek(app.progress)
+            Slider(id: now_progress, label: tr! { "zh-Hans" => "播放进度", "zh-Hant" => "播放進度", "en" => "Progress" }, label_hidden: true, current: app.progress, min: 0, max: 1) => app.seek(app.progress)
             Text(content: app.total, style: caption, emphasis: secondary, lines: 1)
         }
     }
@@ -2730,7 +2560,7 @@ pub fn now_progress(app: enji::Client) -> impl View {
 pub fn tv_progress(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 4) {
-            Slider(id: tv_progress, label: tr! { "zh-Hans" => "播放进度", "en" => "Progress" }, label_hidden: true, current: app.progress, min: 0, max: 1) => app.seek(app.progress)
+            Slider(id: tv_progress, label: tr! { "zh-Hans" => "播放进度", "zh-Hant" => "播放進度", "en" => "Progress" }, label_hidden: true, current: app.progress, min: 0, max: 1) => app.seek(app.progress)
             Row {
                 Text(content: app.elapsed, style: caption, emphasis: secondary, lines: 1)
                 Spacer
@@ -2747,20 +2577,20 @@ pub fn player_bar(app: enji::Client, #[session] draft: MainDraft) -> impl View {
             Row(gap: 16, align: center) {
                 mode_button(app: app)
                 together_button(app: app)
-                IconButton(id: bar_previous, icon: "backward.fill", font_size: 17, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }) => app.previous_song()
+                IconButton(id: bar_previous, icon: "backward.fill", font_size: 17, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
                 if app.playing {
-                    IconButton(id: bar_pause, icon: "pause.fill", font_size: 26, prominence: plain, label: tr! { "zh-Hans" => "暂停", "en" => "Pause" }) => app.toggle()
+                    IconButton(id: bar_pause, icon: "pause.fill", font_size: 26, prominence: plain, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }) => app.toggle()
                 } else {
-                    IconButton(id: bar_play, icon: "play.fill", font_size: 26, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "播放", "en" => "Play" }) => app.toggle()
+                    IconButton(id: bar_play, icon: "play.fill", font_size: 26, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.toggle()
                 }
-                IconButton(id: bar_next, icon: "forward.fill", font_size: 17, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
-                PopoverButton(id: bar_queue, presented: draft.bar_queue_open, label: tr! { "zh-Hans" => "播放列表", "en" => "Queue" }, icon: "list.bullet", font_size: 16, prominence: plain) {
+                IconButton(id: bar_next, icon: "forward.fill", font_size: 17, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
+                PopoverButton(id: bar_queue, presented: draft.bar_queue_open, label: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" }, icon: "list.bullet", font_size: 16, prominence: plain) {
                     queue_list(app: app, width: 380.0)
                 }
             }
             Row(gap: 12, align: center) {
                 if let Some(song) = app.current {
-                    Button(id: open_now, label: tr! { "zh-Hans" => "正在播放：{name}", "en" => "Now playing: {name}"; name: song.name }, variant: card) {
+                    Button(id: open_now, label: tr! { "zh-Hans" => "正在播放：{name}", "zh-Hant" => "正在播放：{name}", "en" => "Now playing: {name}"; name: song.name }, variant: card) {
                         Stack(width: 44, height: 44) {
                             cover_placeholder(side: 44.0)
                             Image(source: song.cover, width: 44, height: 44, fit: cover, corner: 8)
@@ -2776,11 +2606,11 @@ pub fn player_bar(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                                 Text(content: song.name, style: callout, bold: true, lines: 1, font_family: app.track_font)
                                 Text(content: song.artists, style: callout, emphasis: secondary, lines: 1, font_family: app.track_font)
                                 if app.preview {
-                                    Text(content: tr! { "zh-Hans" => "试听", "en" => "Preview" }, style: caption2, color: accent)
+                                    Text(content: tr! { "zh-Hans" => "试听", "zh-Hant" => "試聽", "en" => "Preview" }, style: caption2, color: accent)
                                 }
                             }
                         } else {
-                            Text(content: tr! { "zh-Hans" => "未在播放", "en" => "Not Playing" }, style: callout, emphasis: secondary, lines: 1)
+                            Text(content: tr! { "zh-Hans" => "未在播放", "zh-Hant" => "尚未播放", "en" => "Not Playing" }, style: callout, emphasis: secondary, lines: 1)
                         }
                         Spacer
                         if app.current_id != 0 {
@@ -2796,16 +2626,16 @@ pub fn player_bar(app: enji::Client, #[session] draft: MainDraft) -> impl View {
             if !window.medium {
                 Row(gap: 6, width: if app.mini_window_supported { 228 } else { 200 }, align: center) {
                     if app.volume < 1.0 {
-                        IconButton(id: unmute, icon: "speaker.slash.fill", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "取消静音", "en" => "Unmute" }) => app.toggle_mute()
+                        IconButton(id: unmute, icon: "speaker.slash.fill", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "取消静音", "zh-Hant" => "取消靜音", "en" => "Unmute" }) => app.toggle_mute()
                     } else {
-                        IconButton(id: mute, icon: "speaker.wave.2", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "静音", "en" => "Mute" }) => app.toggle_mute()
+                        IconButton(id: mute, icon: "speaker.wave.2", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" }) => app.toggle_mute()
                     }
-                    Slider(id: volume, label: tr! { "zh-Hans" => "音量", "en" => "Volume" }, label_hidden: true, current: app.volume, continuous: true, min: 0, max: 100, step: 1) => app.set_volume(app.volume)
+                    Slider(id: volume, label: tr! { "zh-Hans" => "音量", "zh-Hant" => "音量", "en" => "Volume" }, label_hidden: true, current: app.volume, continuous: true, min: 0, max: 100, step: 1) => app.set_volume(app.volume)
                     Column(width: 36, align: trailing) {
-                        Text(content: tr! { "zh-Hans" => "{value}%", "en" => "{value}%"; value: app.volume }, style: caption, emphasis: secondary, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "{value}%", "zh-Hant" => "{value}%", "en" => "{value}%"; value: app.volume }, style: caption, emphasis: secondary, lines: 1)
                     }
                     if app.mini_window_supported {
-                        IconButton(id: bar_mini, icon: "pip.enter", font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" }) => app.toggle_mini_window()
+                        IconButton(id: bar_mini, icon: "pip.enter", font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" }) => app.toggle_mini_window()
                     }
                 }
             }
@@ -2819,7 +2649,7 @@ pub fn cover_placeholder(side: f64) -> impl View {
     ui! {
         Stack(variant: placeholder, width: side, height: side) {
             Stack(variant: quiet) {
-                Label(title: tr! { "zh-Hans" => "未在播放", "en" => "Not Playing" }, icon: "music.note", display: icon, font_size: 16)
+                Label(title: tr! { "zh-Hans" => "未在播放", "zh-Hant" => "尚未播放", "en" => "Not Playing" }, icon: "music.note", display: icon, font_size: 16)
             }
         }
     }
@@ -2832,7 +2662,7 @@ pub fn mini_player(app: enji::Client, #[session] draft: MainDraft) -> impl View 
     ui! {
         Row(gap: 10, padding_x: 12, align: center) {
             if let Some(song) = app.current {
-                Button(id: mini_open, label: tr! { "zh-Hans" => "正在播放：{name}", "en" => "Now playing: {name}"; name: song.name }, variant: bare, width: fill) {
+                Button(id: mini_open, label: tr! { "zh-Hans" => "正在播放：{name}", "zh-Hant" => "正在播放：{name}", "en" => "Now playing: {name}"; name: song.name }, variant: bare, width: fill) {
                     Row(gap: 10, align: center) {
                         Stack(width: 32, height: 32) {
                             cover_placeholder(side: 32.0)
@@ -2848,16 +2678,16 @@ pub fn mini_player(app: enji::Client, #[session] draft: MainDraft) -> impl View 
             } else {
                 Row(gap: 10, align: center) {
                     cover_placeholder(side: 32.0)
-                    Text(content: tr! { "zh-Hans" => "未在播放", "en" => "Not Playing" }, style: subheadline, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "未在播放", "zh-Hant" => "尚未播放", "en" => "Not Playing" }, style: subheadline, emphasis: secondary)
                     Spacer
                 }
             }
             if app.playing {
-                IconButton(id: mini_pause, icon: "pause.fill", font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "暂停", "en" => "Pause" }) => app.toggle()
+                IconButton(id: mini_pause, icon: "pause.fill", font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }) => app.toggle()
             } else {
-                IconButton(id: mini_play, icon: "play.fill", font_size: 18, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "播放", "en" => "Play" }) => app.toggle()
+                IconButton(id: mini_play, icon: "play.fill", font_size: 18, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.toggle()
             }
-            IconButton(id: mini_next, icon: "forward.fill", font_size: 16, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
+            IconButton(id: mini_next, icon: "forward.fill", font_size: 16, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
         }
     }
 }
@@ -2872,15 +2702,15 @@ pub fn phone_controls(app: enji::Client, song: enji::Song, #[session] draft: Mai
                 phone_progress(app: app)
                 Row(gap: 0, height: 52, align: center) {
                     Spacer
-                    IconButton(id: phone_previous, icon: "backward.fill", height: 44, font_size: 28, prominence: plain, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }) => app.previous_song()
+                    IconButton(id: phone_previous, icon: "backward.fill", height: 44, font_size: 28, prominence: plain, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
                     Spacer
                     if app.playing {
-                        IconButton(id: phone_pause, icon: "pause.fill", height: 52, font_size: 42, prominence: plain, label: tr! { "zh-Hans" => "暂停", "en" => "Pause" }) => app.toggle()
+                        IconButton(id: phone_pause, icon: "pause.fill", height: 52, font_size: 42, prominence: plain, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }) => app.toggle()
                     } else {
-                        IconButton(id: phone_play, icon: "play.fill", height: 52, font_size: 42, prominence: plain, label: tr! { "zh-Hans" => "播放", "en" => "Play" }) => app.toggle()
+                        IconButton(id: phone_play, icon: "play.fill", height: 52, font_size: 42, prominence: plain, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.toggle()
                     }
                     Spacer
-                    IconButton(id: phone_next, icon: "forward.fill", height: 44, font_size: 28, prominence: plain, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
+                    IconButton(id: phone_next, icon: "forward.fill", height: 44, font_size: 28, prominence: plain, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
                     Spacer
                 }
             }
@@ -2890,37 +2720,37 @@ pub fn phone_controls(app: enji::Client, song: enji::Song, #[session] draft: Mai
                 together_button(app: app)
                 Spacer
                 if app.panel_open && app.panel == Panel::Lyrics {
-                    IconButton(id: phone_lyrics_on, icon: "quote.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌词", "en" => "Lyrics" }) => app.toggle_panel(Panel::Lyrics)
+                    IconButton(id: phone_lyrics_on, icon: "quote.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" }) => app.toggle_panel(Panel::Lyrics)
                 } else {
-                    IconButton(id: phone_lyrics_off, icon: "quote.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌词", "en" => "Lyrics" }) => app.toggle_panel(Panel::Lyrics)
+                    IconButton(id: phone_lyrics_off, icon: "quote.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" }) => app.toggle_panel(Panel::Lyrics)
                 }
                 if app.current_id > 0 {
                     if app.netease && app.comments_enabled {
                         Spacer
                         if app.panel_open && app.panel == Panel::Comments {
-                            IconButton(id: phone_comments_on, icon: "text.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "评论区", "en" => "Comments" }) => app.toggle_panel(Panel::Comments)
+                            IconButton(id: phone_comments_on, icon: "text.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "评论区", "zh-Hant" => "留言", "en" => "Comments" }) => app.toggle_panel(Panel::Comments)
                         } else {
-                            IconButton(id: phone_comments_off, icon: "text.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "评论区", "en" => "Comments" }) => app.toggle_panel(Panel::Comments)
+                            IconButton(id: phone_comments_off, icon: "text.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "评论区", "zh-Hant" => "留言", "en" => "Comments" }) => app.toggle_panel(Panel::Comments)
                         }
                     }
                     if app.netease && app.details_enabled {
                         Spacer
                         if app.panel_open && app.panel == Panel::Details {
-                            IconButton(id: phone_details_on, icon: "info.circle.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌曲介绍", "en" => "Song Information" }) => app.toggle_panel(Panel::Details)
+                            IconButton(id: phone_details_on, icon: "info.circle.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌曲介绍", "zh-Hant" => "歌曲介紹", "en" => "Song Information" }) => app.toggle_panel(Panel::Details)
                         } else {
-                            IconButton(id: phone_details_off, icon: "info.circle", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌曲介绍", "en" => "Song Information" }) => app.toggle_panel(Panel::Details)
+                            IconButton(id: phone_details_off, icon: "info.circle", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌曲介绍", "zh-Hant" => "歌曲介紹", "en" => "Song Information" }) => app.toggle_panel(Panel::Details)
                         }
                     }
                     if song.file == "" || song.downloaded {
                         Spacer
                         if song.downloaded {
                             Stack(width: if app.android { 48 } else if app.windows { 38 } else { 32 }, height: if app.android { 48 } else if app.windows { 38 } else { 32 }, align: center, variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "在本地", "en" => "On This Device" }, icon: "folder", display: icon, font_size: 18)
+                                Label(title: tr! { "zh-Hans" => "在本地", "zh-Hant" => "在本機", "en" => "On This Device" }, icon: "folder", display: icon, font_size: 18)
                             }
                         } else {
                             IconButton(id: phone_download, icon: "arrow.down.circle", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain,
                                 icon_progress: app.current_download,
-                                label: tr! { "zh-Hans" => "下载", "en" => "Download" }) => app.download_current()
+                                label: tr! { "zh-Hans" => "下载", "zh-Hant" => "下載", "en" => "Download" }) => app.download_current()
                         }
                     }
                 }
@@ -2928,7 +2758,7 @@ pub fn phone_controls(app: enji::Client, song: enji::Song, #[session] draft: Mai
                 // iPhone keeps a popover 19 from each side of the screen and
                 // Bern pads it by 16, which leaves 305 on the narrowest, 375 wide.
                 Stack(width: if app.android { 48 } else if app.windows { 38 } else { 32 }, height: if app.android { 48 } else if app.windows { 38 } else { 32 }, align: center) {
-                    PopoverButton(id: phone_queue, presented: draft.now_queue_open, label: tr! { "zh-Hans" => "播放列表", "en" => "Queue" }, icon: "list.bullet", font_size: 18, prominence: plain) {
+                    PopoverButton(id: phone_queue, presented: draft.now_queue_open, label: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" }, icon: "list.bullet", font_size: 18, prominence: plain) {
                         queue_list(app: app, width: 300.0)
                     }
                 }
@@ -2989,8 +2819,7 @@ pub fn side_now_playing(
                             if app.panel_open && app.panel == Panel::Lyrics {
                                 lyric_display_button(app: app)
                             }
-                            player_plugin_button(app: app, song: song)
-                            IconButton(id: side_close_now, icon: "chevron.down", height: 36, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "收起", "en" => "Close" }) => draft.now.set(false)
+                            IconButton(id: side_close_now, icon: "chevron.down", height: 36, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Close" }) => draft.now.set(false)
                         }
                         Spacer
                         phone_controls(app: app, song: song)
@@ -3009,23 +2838,16 @@ pub fn side_now_playing(
 #[component]
 pub fn side_now_cover(app: enji::Client, song: enji::Song) -> impl View {
     ui! {
-        Stack(nudge_key: app.cover_pulse_strong, nudge_scale: 1.055, nudge_motion: beat) {
-            Stack(nudge_key: app.cover_pulse, nudge_scale: 1.035, nudge_motion: beat) {
-                Stack(nudge_key: app.cover_pulse_soft, nudge_scale: 1.018, nudge_motion: beat) {
-                    Image(source: "assets/cover-place.png", width: 280, height: 280, fit: cover, corner: 18)
-                    if song.artwork.url != "" {
-                        Progress
-                    }
-                    if song.cover.url != "" && song.cover.url != song.artwork.url {
-                        Image(source: song.cover, width: 280, height: 280, fit: cover, corner: 18)
-                    }
-                    if song.artwork.url != "" {
-                        if app.cover_glow && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
-                            Image(source: song.artwork, width: 280, height: 280, fit: cover, corner: 18, glow: 1.05, glow_opacity: 0.22)
-                        } else {
-                            Image(source: song.artwork, width: 280, height: 280, fit: cover, corner: 18)
-                        }
-                    }
+        Stack {
+            Image(source: "assets/cover-place.png", width: 280, height: 280, fit: cover, corner: 18)
+            if song.cover.url != "" && song.cover.url != song.artwork.url {
+                Image(source: song.cover, width: 280, height: 280, fit: cover, corner: 18)
+            }
+            if song.artwork.url != "" {
+                if app.cover_glow && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
+                    Image(source: song.artwork, width: 280, height: 280, fit: cover, corner: 18, glow: 1.05, glow_opacity: 0.22)
+                } else {
+                    Image(source: song.artwork, width: 280, height: 280, fit: cover, corner: 18)
                 }
             }
         }
@@ -3035,26 +2857,17 @@ pub fn side_now_cover(app: enji::Client, song: enji::Song) -> impl View {
 #[component]
 pub fn phone_now_cover(app: enji::Client, song: enji::Song) -> impl View {
     ui! {
-        Stack(nudge_key: app.cover_pulse_strong, nudge_scale: 1.055, nudge_motion: beat) {
-            Stack(nudge_key: app.cover_pulse, nudge_scale: 1.035, nudge_motion: beat) {
-                Stack(nudge_key: app.cover_pulse_soft, nudge_scale: 1.018, nudge_motion: beat) {
-                    Canvas {}
-                    Image(source: "assets/cover-place.png", aspect: 1, fit: cover, corner: 18)
-                    // Only while a picture is coming: a song
-                    // without one keeps the place.
-                    if song.artwork.url != "" {
-                        Progress
-                    }
-                    if song.cover.url != "" && song.cover.url != song.artwork.url {
-                        Image(source: song.cover, aspect: 1, fit: cover, corner: 18)
-                    }
-                    if song.artwork.url != "" {
-                        if app.cover_glow && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
-                            Image(source: song.artwork, aspect: 1, fit: cover, corner: 18, glow: 1.05, glow_opacity: 0.22)
-                        } else {
-                            Image(source: song.artwork, aspect: 1, fit: cover, corner: 18)
-                        }
-                    }
+        Stack {
+            Canvas {}
+            Image(source: "assets/cover-place.png", aspect: 1, fit: cover, corner: 18)
+            if song.cover.url != "" && song.cover.url != song.artwork.url {
+                Image(source: song.cover, aspect: 1, fit: cover, corner: 18)
+            }
+            if song.artwork.url != "" {
+                if app.cover_glow && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
+                    Image(source: song.artwork, aspect: 1, fit: cover, corner: 18, glow: 1.05, glow_opacity: 0.22)
+                } else {
+                    Image(source: song.artwork, aspect: 1, fit: cover, corner: 18)
                 }
             }
         }
@@ -3071,29 +2884,23 @@ pub fn phone_cover_lyric_now(app: enji::Client) -> impl View {
 #[component]
 pub fn now_cover(app: enji::Client, song: enji::Song) -> impl View {
     ui! {
-        Stack(nudge_key: app.cover_pulse_strong, nudge_scale: 1.055, nudge_motion: beat) {
-            Stack(nudge_key: app.cover_pulse, nudge_scale: 1.035, nudge_motion: beat) {
-                Stack(nudge_key: app.cover_pulse_soft, nudge_scale: 1.018, nudge_motion: beat) {
-                    Canvas(width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }) {
-                        Shape(kind: rounded, corner: 20, fill: fill.subtle)
-                    }
-                    // Only while a picture is coming: a song without
-                    // one keeps the place.
-                    if song.artwork.url != "" {
-                        Progress
-                    } else {
-                        Image(source: "assets/cover-place.png", width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }, fit: cover, corner: 20)
-                    }
-                    if song.cover.url != "" && song.cover.url != song.artwork.url {
-                        Image(source: song.cover, width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }, fit: cover, corner: 20)
-                    }
-                    if song.artwork.url != "" {
-                        if app.cover_glow && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
-                            Image(source: song.artwork, width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }, fit: cover, corner: 20, glow: 1.05, glow_opacity: 0.22)
-                        } else {
-                            Image(source: song.artwork, width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }, fit: cover, corner: 20)
-                        }
-                    }
+        Stack {
+            Canvas(width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }) {
+                Shape(kind: rounded, corner: 20, fill: fill.subtle)
+            }
+            // No spinner: the picture would only cover it, and turning
+            // unseen it redraws the window on every frame.
+            if song.artwork.url == "" {
+                Image(source: "assets/cover-place.png", width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }, fit: cover, corner: 20)
+            }
+            if song.cover.url != "" && song.cover.url != song.artwork.url {
+                Image(source: song.cover, width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }, fit: cover, corner: 20)
+            }
+            if song.artwork.url != "" {
+                if app.cover_glow && !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
+                    Image(source: song.artwork, width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }, fit: cover, corner: 20, glow: 1.05, glow_opacity: 0.22)
+                } else {
+                    Image(source: song.artwork, width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }, fit: cover, corner: 20)
                 }
             }
         }
@@ -3127,17 +2934,16 @@ pub fn phone_now_playing(
                 }
                 Column(gap: 0) {
                     Row(gap: 4, padding_x: 16, padding_y: 4, align: center) {
-                        IconButton(id: phone_close_now, icon: "chevron.down", height: 36, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "收起", "en" => "Close" }) => draft.now.set(false)
+                        IconButton(id: phone_close_now, icon: "chevron.down", height: 36, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Close" }) => draft.now.set(false)
                         Spacer
                         sleep_timer_button(app: app)
                         if app.panel_open && app.panel == Panel::Lyrics {
                             lyric_display_button(app: app)
                         }
-                        player_plugin_button(app: app, song: song)
                     }
                     if app.panel_open {
                         Row(gap: 12, padding_x: 24, padding_y: 8, align: center) {
-                            Button(id: phone_cover, label: tr! { "zh-Hans" => "封面", "en" => "Cover" }, variant: bare) {
+                            Button(id: phone_cover, label: tr! { "zh-Hans" => "封面", "zh-Hant" => "封面", "en" => "Cover" }, variant: bare) {
                                 Image(source: song.cover, width: 52, height: 52, fit: cover, corner: 8)
                             } => app.toggle_panel(app.panel)
                             Column(gap: 2, align: leading) {
@@ -3159,15 +2965,14 @@ pub fn phone_now_playing(
                         // space around it changes its distribution.
                         Column(gap: 0, padding_x: 28, align: center) {
                             Spacer
-                            // A spinner on the cover's place until a picture of
-                            // it comes, the small one first, then the sharp one.
+                            // The cover's place until a picture of it comes, the
+                            // small one first, then the sharp one.
                             // The place is a square picture as the cover is: on
                             // a screen wider than its height leaves, such as the
                             // unfolded iPhone Duo held upright, the cover is
                             // narrower than the column, and so is its place.
                             // The empty canvas spans the column, so both stand
                             // in its middle.
-                            // A plugin's pulses give it a nudge each, as strong as they are.
                             Row(gap: 0, align: center) {
                                 Spacer
                                 phone_now_cover(app: app, song: song)
@@ -3235,20 +3040,23 @@ pub fn now_playing(
     #[session] draft: MainDraft,
 ) -> impl View {
     ui! {
-        Stack(appearance: dark, under_bars: true) {
+        Stack(under_bars: true) {
             if let Some(song) = app.current {
-                // Opaque while a new cover loads, so the page never shows
-                // through.
+                // Opaque, so the page never shows through.
                 Canvas(label: song.name) {
                     Shape(kind: rect, fill: surface.canvas)
-                    Shape(kind: rect, fill_from: song.cover)
                 }
-                // Covering the window whatever its shape.
-                if !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
-                    Image(source: song.cover, fit: cover, blur: 90)
-                }
-                Canvas(label: song.name) {
-                    Shape(kind: rect, fill: surface.canvas, opacity: 0.4)
+                // Lit by the cover in okoPlayer's own look only.
+                if app.theme == Theme::Oko {
+                    Canvas(label: song.name) {
+                        Shape(kind: rect, fill_from: song.cover)
+                    }
+                    if !(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram)) {
+                        Image(source: song.cover, fit: cover, blur: 90)
+                    }
+                    Canvas(label: song.name) {
+                        Shape(kind: rect, fill: surface.canvas, opacity: 0.4)
+                    }
                 }
                 // Each part a layer of its own: a layer is as tall as the
                 // window, so the lyrics scroll within it. On wide desktop
@@ -3256,10 +3064,9 @@ pub fn now_playing(
                 // centered within the full-bleed backdrop.
                 Row(gap: if window.large { 72 } else { 48 }, padding_x: if window.large { 64 } else { 48 }, max_width: 1320, align: center) {
                     Column(gap: 18, width: if app.android { 340 } else { 400 }) {
-                        // A spinner on the cover's place until a picture of it
-                        // comes: the small cover, often loaded already for the
-                        // lists and the player bar, then the sharp one over it.
-                        // A plugin's pulses give it a nudge each, as strong as they are.
+                        // The cover's place until a picture of it comes: the
+                        // small cover, often loaded already for the lists and
+                        // the player bar, then the sharp one over it.
                         now_cover(app: app, song: song)
                         Column(gap: 4, align: leading) {
                             Row(gap: 10, align: center) {
@@ -3273,13 +3080,13 @@ pub fn now_playing(
                         now_progress(app: app)
                         Row(gap: 32, align: center) {
                             Spacer
-                            IconButton(id: now_previous, icon: "backward.fill", font_size: 24, prominence: plain, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }) => app.previous_song()
+                            IconButton(id: now_previous, icon: "backward.fill", font_size: 24, prominence: plain, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
                             if app.playing {
-                                IconButton(id: now_pause, icon: "pause.fill", font_size: 40, prominence: plain, label: tr! { "zh-Hans" => "暂停", "en" => "Pause" }) => app.toggle()
+                                IconButton(id: now_pause, icon: "pause.fill", font_size: 40, prominence: plain, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }) => app.toggle()
                             } else {
-                                IconButton(id: now_play, icon: "play.fill", font_size: 40, prominence: plain, label: tr! { "zh-Hans" => "播放", "en" => "Play" }) => app.toggle()
+                                IconButton(id: now_play, icon: "play.fill", font_size: 40, prominence: plain, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.toggle()
                             }
-                            IconButton(id: now_next, icon: "forward.fill", font_size: 24, prominence: plain, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
+                            IconButton(id: now_next, icon: "forward.fill", font_size: 24, prominence: plain, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
                             Spacer
                         }
                         // What follows, and what shows beside the cover.
@@ -3288,46 +3095,46 @@ pub fn now_playing(
                             mode_button(app: app)
                             together_button(app: app)
                             if app.panel == Panel::Lyrics {
-                                IconButton(id: lyrics_on, icon: "quote.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌词", "en" => "Lyrics" }) => app.show_panel(Panel::Lyrics)
+                                IconButton(id: lyrics_on, icon: "quote.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" }) => app.show_panel(Panel::Lyrics)
                             } else {
-                                IconButton(id: lyrics_off, icon: "quote.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌词", "en" => "Lyrics" }) => app.show_panel(Panel::Lyrics)
+                                IconButton(id: lyrics_off, icon: "quote.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" }) => app.show_panel(Panel::Lyrics)
                             }
                             if app.current_id > 0 {
                                 if app.netease && app.comments_enabled {
                                     if app.panel == Panel::Comments {
-                                        IconButton(id: comments_on, icon: "text.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "评论区", "en" => "Comments" }) => app.show_panel(Panel::Comments)
+                                        IconButton(id: comments_on, icon: "text.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "评论区", "zh-Hant" => "留言", "en" => "Comments" }) => app.show_panel(Panel::Comments)
                                     } else {
-                                        IconButton(id: comments_off, icon: "text.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "评论区", "en" => "Comments" }) => app.show_panel(Panel::Comments)
+                                        IconButton(id: comments_off, icon: "text.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "评论区", "zh-Hant" => "留言", "en" => "Comments" }) => app.show_panel(Panel::Comments)
                                     }
                                 }
                                 if app.netease && app.details_enabled {
                                     if app.panel == Panel::Details {
-                                        IconButton(id: details_on, icon: "info.circle.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌曲介绍", "en" => "Song Information" }) => app.show_panel(Panel::Details)
+                                        IconButton(id: details_on, icon: "info.circle.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌曲介绍", "zh-Hant" => "歌曲介紹", "en" => "Song Information" }) => app.show_panel(Panel::Details)
                                     } else {
-                                        IconButton(id: details_off, icon: "info.circle", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌曲介绍", "en" => "Song Information" }) => app.show_panel(Panel::Details)
+                                        IconButton(id: details_off, icon: "info.circle", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "歌曲介绍", "zh-Hant" => "歌曲介紹", "en" => "Song Information" }) => app.show_panel(Panel::Details)
                                     }
                                 }
                                 if song.file == "" || song.downloaded {
                                     if song.downloaded {
                                         Stack(width: if app.android { 48 } else if app.windows { 38 } else { 32 }, height: if app.android { 48 } else if app.windows { 38 } else { 32 }, align: center, variant: quiet) {
-                                            Label(title: tr! { "zh-Hans" => "在本地", "en" => "On This Device" }, icon: "folder", display: icon, font_size: 18)
+                                            Label(title: tr! { "zh-Hans" => "在本地", "zh-Hant" => "在本機", "en" => "On This Device" }, icon: "folder", display: icon, font_size: 18)
                                         }
                                     } else {
                                         IconButton(id: now_download, icon: "arrow.down.circle", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain,
                                             icon_progress: app.current_download,
-                                            label: tr! { "zh-Hans" => "下载", "en" => "Download" }) => app.download_current()
+                                            label: tr! { "zh-Hans" => "下载", "zh-Hant" => "下載", "en" => "Download" }) => app.download_current()
                                     }
                                 }
                             }
                             if app.desktop_lyrics_supported {
                                 if app.desktop_lyrics {
-                                    IconButton(id: desktop_lyrics_on, icon: "captions.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "关闭桌面歌词", "en" => "Hide Desktop Lyrics" }) => app.set_desktop_lyrics(false)
+                                    IconButton(id: desktop_lyrics_on, icon: "captions.bubble.fill", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "关闭桌面歌词", "zh-Hant" => "關閉桌面歌詞", "en" => "Hide Desktop Lyrics" }) => app.set_desktop_lyrics(false)
                                 } else {
-                                    IconButton(id: desktop_lyrics_off, icon: "captions.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" }) => app.set_desktop_lyrics(true)
+                                    IconButton(id: desktop_lyrics_off, icon: "captions.bubble", height: if app.android { 48 } else if app.windows { 38 } else { 32 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" }) => app.set_desktop_lyrics(true)
                                 }
                             }
                             Stack(width: if app.android { 48 } else if app.windows { 38 } else { 32 }, height: if app.android { 48 } else if app.windows { 38 } else { 32 }, align: center) {
-                                PopoverButton(id: now_queue, presented: draft.now_queue_open, label: tr! { "zh-Hans" => "播放列表", "en" => "Queue" }, icon: "list.bullet", font_size: 18, prominence: plain) {
+                                PopoverButton(id: now_queue, presented: draft.now_queue_open, label: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" }, icon: "list.bullet", font_size: 18, prominence: plain) {
                                     queue_list(app: app, width: 380.0)
                                 }
                             }
@@ -3347,16 +3154,22 @@ pub fn now_playing(
                     }
                 }
                 // Clear of the window's own buttons, which stay over the layer,
-                // and on iOS of the status bar (see `Row.close_now`).
+                // and on iOS of the status bar (see `Row.close_now`). Their
+                // tips open downwards, off the window's buttons.
                 Column(gap: 0) {
                     Row(variant: close_now, gap: 6, align: center) {
                         Spacer
-                        sleep_timer_button(app: app)
-                        if app.panel == Panel::Lyrics {
-                            lyric_display_button(app: app)
+                        Tooltip(content: tr! { "zh-Hans" => "定时关闭", "zh-Hant" => "睡眠計時器", "en" => "Sleep Timer" }, placement: below) {
+                            sleep_timer_button(app: app)
                         }
-                        player_plugin_button(app: app, song: song)
-                        IconButton(id: close_now, icon: "chevron.down", height: 36, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "收起", "en" => "Close" }) => draft.now.set(false)
+                        if app.panel == Panel::Lyrics {
+                            Tooltip(content: tr! { "zh-Hans" => "歌词显示", "zh-Hant" => "歌詞顯示", "en" => "Lyrics Display" }, placement: below) {
+                                lyric_display_button(app: app)
+                            }
+                        }
+                        Tooltip(content: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Close" }, placement: below) {
+                            IconButton(id: close_now, icon: "chevron.down", height: 36, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Close" }) => draft.now.set(false)
+                        }
                     }
                     Spacer
                 }
@@ -3381,7 +3194,7 @@ pub fn lyric_display_button(
         PopoverButton(
             id: now_lyric_display,
             presented: draft.lyric_display_open,
-            label: tr! { "zh-Hans" => "歌词显示", "en" => "Lyrics Display" },
+            label: tr! { "zh-Hans" => "歌词显示", "zh-Hant" => "歌詞顯示", "en" => "Lyrics Display" },
             icon: "textformat.size",
             height: 36,
             font_size: 18,
@@ -3398,14 +3211,14 @@ pub fn lyric_display_popover(app: enji::Client) -> impl View {
         Column(gap: 12, padding: 14, width: 276) {
             Picker(
                 id: now_lyric_size,
-                label: tr! { "zh-Hans" => "歌词字号", "en" => "Lyric Size" },
+                label: tr! { "zh-Hans" => "歌词字号", "zh-Hant" => "歌詞大小", "en" => "Lyric Size" },
                 label_hidden: true,
                 selected: app.lyric_size,
                 style: segmented,
             ) => app.set_lyric_size(app.lyric_size)
             Picker(
                 id: now_lyric_align,
-                label: tr! { "zh-Hans" => "歌词对齐", "en" => "Lyric Alignment" },
+                label: tr! { "zh-Hans" => "歌词对齐", "zh-Hant" => "歌詞對齊", "en" => "Lyric Alignment" },
                 label_hidden: true,
                 selected: app.lyric_align,
                 style: segmented,
@@ -3424,7 +3237,7 @@ pub fn sleep_timer_button(
             PopoverButton(
                 id: now_sleep_timer,
                 presented: draft.sleep_timer_open,
-                label: tr! { "zh-Hans" => "定时关闭", "en" => "Sleep Timer" },
+                label: tr! { "zh-Hans" => "定时关闭", "zh-Hant" => "睡眠計時器", "en" => "Sleep Timer" },
                 icon: "moon",
                 height: 36,
                 font_size: 18,
@@ -3436,7 +3249,7 @@ pub fn sleep_timer_button(
                 Stack(variant: tint) {
                     if app.sleep_timer_end_of_track {
                         Label(
-                            title: tr! { "zh-Hans" => "播完当前歌曲", "en" => "End of Track" },
+                            title: tr! { "zh-Hans" => "播完当前歌曲", "zh-Hant" => "播完目前的歌曲", "en" => "End of Track" },
                             icon: "circle.fill",
                             display: icon,
                             font_size: 6,
@@ -3461,7 +3274,7 @@ pub fn sleep_timer_popover(
                 Row(gap: 8, padding_x: 6, padding_y: 2, align: center) {
                     Stack(variant: tint) {
                         if app.sleep_timer_end_of_track {
-                            Text(content: tr! { "zh-Hans" => "播完当前歌曲", "en" => "End of Track" }, style: subheadline, bold: true, lines: 1)
+                            Text(content: tr! { "zh-Hans" => "播完当前歌曲", "zh-Hant" => "播完目前的歌曲", "en" => "End of Track" }, style: subheadline, bold: true, lines: 1)
                         } else {
                             Text(content: app.sleep_timer_countdown, style: headline, bold: true, lines: 1)
                         }
@@ -3469,64 +3282,64 @@ pub fn sleep_timer_popover(
                     Spacer
                     Button(
                         id: sleep_timer_off,
-                        label: tr! { "zh-Hans" => "关闭", "en" => "Off" },
+                        label: tr! { "zh-Hans" => "关闭", "zh-Hant" => "關閉", "en" => "Off" },
                         prominence: plain,
                     ) => app.clear_sleep_timer()
                 }
                 Divider
             }
             Column(gap: 2) {
-                Button(id: sleep_timer_15, label: tr! { "zh-Hans" => "15 分钟", "en" => "15 Minutes" }, variant: row, width: fill) {
+                Button(id: sleep_timer_15, label: tr! { "zh-Hans" => "15 分钟", "zh-Hant" => "15 分鐘", "en" => "15 Minutes" }, variant: row, width: fill) {
                     Row(gap: 8, padding_x: 8, padding_y: 6, align: center) {
-                        Text(content: tr! { "zh-Hans" => "15 分钟", "en" => "15 Minutes" }, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "15 分钟", "zh-Hant" => "15 分鐘", "en" => "15 Minutes" }, lines: 1)
                         Spacer
                         if app.sleep_timer_active && !app.sleep_timer_end_of_track && app.sleep_timer_minutes == 15 {
                             Stack(variant: tint) {
-                                Label(title: tr! { "zh-Hans" => "已选中", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
+                                Label(title: tr! { "zh-Hans" => "已选中", "zh-Hant" => "已選取", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
                             }
                         }
                     }
                 } => app.set_sleep_timer(15)
-                Button(id: sleep_timer_30, label: tr! { "zh-Hans" => "30 分钟", "en" => "30 Minutes" }, variant: row, width: fill) {
+                Button(id: sleep_timer_30, label: tr! { "zh-Hans" => "30 分钟", "zh-Hant" => "30 分鐘", "en" => "30 Minutes" }, variant: row, width: fill) {
                     Row(gap: 8, padding_x: 8, padding_y: 6, align: center) {
-                        Text(content: tr! { "zh-Hans" => "30 分钟", "en" => "30 Minutes" }, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "30 分钟", "zh-Hant" => "30 分鐘", "en" => "30 Minutes" }, lines: 1)
                         Spacer
                         if app.sleep_timer_active && !app.sleep_timer_end_of_track && app.sleep_timer_minutes == 30 {
                             Stack(variant: tint) {
-                                Label(title: tr! { "zh-Hans" => "已选中", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
+                                Label(title: tr! { "zh-Hans" => "已选中", "zh-Hant" => "已選取", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
                             }
                         }
                     }
                 } => app.set_sleep_timer(30)
-                Button(id: sleep_timer_45, label: tr! { "zh-Hans" => "45 分钟", "en" => "45 Minutes" }, variant: row, width: fill) {
+                Button(id: sleep_timer_45, label: tr! { "zh-Hans" => "45 分钟", "zh-Hant" => "45 分鐘", "en" => "45 Minutes" }, variant: row, width: fill) {
                     Row(gap: 8, padding_x: 8, padding_y: 6, align: center) {
-                        Text(content: tr! { "zh-Hans" => "45 分钟", "en" => "45 Minutes" }, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "45 分钟", "zh-Hant" => "45 分鐘", "en" => "45 Minutes" }, lines: 1)
                         Spacer
                         if app.sleep_timer_active && !app.sleep_timer_end_of_track && app.sleep_timer_minutes == 45 {
                             Stack(variant: tint) {
-                                Label(title: tr! { "zh-Hans" => "已选中", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
+                                Label(title: tr! { "zh-Hans" => "已选中", "zh-Hant" => "已選取", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
                             }
                         }
                     }
                 } => app.set_sleep_timer(45)
-                Button(id: sleep_timer_60, label: tr! { "zh-Hans" => "60 分钟", "en" => "60 Minutes" }, variant: row, width: fill) {
+                Button(id: sleep_timer_60, label: tr! { "zh-Hans" => "60 分钟", "zh-Hant" => "60 分鐘", "en" => "60 Minutes" }, variant: row, width: fill) {
                     Row(gap: 8, padding_x: 8, padding_y: 6, align: center) {
-                        Text(content: tr! { "zh-Hans" => "60 分钟", "en" => "60 Minutes" }, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "60 分钟", "zh-Hant" => "60 分鐘", "en" => "60 Minutes" }, lines: 1)
                         Spacer
                         if app.sleep_timer_active && !app.sleep_timer_end_of_track && app.sleep_timer_minutes == 60 {
                             Stack(variant: tint) {
-                                Label(title: tr! { "zh-Hans" => "已选中", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
+                                Label(title: tr! { "zh-Hans" => "已选中", "zh-Hant" => "已選取", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
                             }
                         }
                     }
                 } => app.set_sleep_timer(60)
-                Button(id: sleep_timer_end_of_track, label: tr! { "zh-Hans" => "播完当前歌曲", "en" => "End of Track" }, variant: row, width: fill) {
+                Button(id: sleep_timer_end_of_track, label: tr! { "zh-Hans" => "播完当前歌曲", "zh-Hant" => "播完目前的歌曲", "en" => "End of Track" }, variant: row, width: fill) {
                     Row(gap: 8, padding_x: 8, padding_y: 6, align: center) {
-                        Text(content: tr! { "zh-Hans" => "播完当前歌曲", "en" => "End of Track" }, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "播完当前歌曲", "zh-Hant" => "播完目前的歌曲", "en" => "End of Track" }, lines: 1)
                         Spacer
                         if app.sleep_timer_active && app.sleep_timer_end_of_track {
                             Stack(variant: tint) {
-                                Label(title: tr! { "zh-Hans" => "已选中", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
+                                Label(title: tr! { "zh-Hans" => "已选中", "zh-Hant" => "已選取", "en" => "Selected" }, icon: "checkmark", display: icon, font_size: 13)
                             }
                         }
                     }
@@ -3536,15 +3349,15 @@ pub fn sleep_timer_popover(
             Row(gap: 8, align: center) {
                 TextInput(
                     id: sleep_timer_minutes,
-                    label: tr! { "zh-Hans" => "自定义分钟", "en" => "Minutes" },
+                    label: tr! { "zh-Hans" => "自定义分钟", "zh-Hant" => "自訂分鐘數", "en" => "Minutes" },
                     label_hidden: true,
                     value: draft.sleep_timer_custom,
-                    prompt: tr! { "zh-Hans" => "自定义分钟", "en" => "Minutes" },
+                    prompt: tr! { "zh-Hans" => "自定义分钟", "zh-Hant" => "自訂分鐘數", "en" => "Minutes" },
                     submit: clear,
                 ) => app.set_sleep_timer_custom(draft.sleep_timer_custom)
                 Button(
                     id: sleep_timer_apply,
-                    label: tr! { "zh-Hans" => "设定", "en" => "Set" },
+                    label: tr! { "zh-Hans" => "设定", "zh-Hant" => "設定", "en" => "Set" },
                     enabled: draft.sleep_timer_custom != "",
                     clears: draft.sleep_timer_custom,
                 ) => app.set_sleep_timer_custom(draft.sleep_timer_custom)
@@ -3560,15 +3373,15 @@ pub fn lyric_line_button(app: enji::Client, line: LyricLine) -> impl View {
             Button(id: lyric_translated, label: line.text, variant: lyric) {
                 lyric_line_content(app: app, line: line)
                 ContextMenu {
-                    MenuItem(id: lyric_copy_original, label: tr! { "zh-Hans" => "复制歌词原文", "en" => "Copy Lyric" }, icon: "square.on.square", enabled: line.text != "") => app.copy_text(CopyKind::LyricText, line.text)
-                    MenuItem(id: lyric_copy_translation, label: tr! { "zh-Hans" => "复制歌词翻译", "en" => "Copy Translation" }, icon: "square.on.square") => app.copy_text(CopyKind::LyricTranslation, line.translation)
+                    MenuItem(id: lyric_copy_original, label: tr! { "zh-Hans" => "复制歌词原文", "zh-Hant" => "複製歌詞原文", "en" => "Copy Lyric" }, icon: "square.on.square", enabled: line.text != "") => app.copy_text(CopyKind::LyricText, line.text)
+                    MenuItem(id: lyric_copy_translation, label: tr! { "zh-Hans" => "复制歌词翻译", "zh-Hant" => "複製歌詞翻譯", "en" => "Copy Translation" }, icon: "square.on.square") => app.copy_text(CopyKind::LyricTranslation, line.translation)
                 }
             } => app.seek_line(line.key)
         } else {
             Button(id: lyric, label: line.text, variant: lyric) {
                 lyric_line_content(app: app, line: line)
                 ContextMenu {
-                    MenuItem(id: lyric_copy_only, label: tr! { "zh-Hans" => "复制歌词原文", "en" => "Copy Lyric" }, icon: "square.on.square", enabled: line.text != "") => app.copy_text(CopyKind::LyricText, line.text)
+                    MenuItem(id: lyric_copy_only, label: tr! { "zh-Hans" => "复制歌词原文", "zh-Hant" => "複製歌詞原文", "en" => "Copy Lyric" }, icon: "square.on.square", enabled: line.text != "") => app.copy_text(CopyKind::LyricText, line.text)
                 }
             } => app.seek_line(line.key)
         }
@@ -3730,7 +3543,7 @@ pub fn lyrics(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                         Spacer
                     }
                     Column(gap: 4, padding_x: 14, padding_y: 10) {
-                        Text(content: tr! { "zh-Hans" => "暂无歌词", "en" => "No Lyrics" }, style: title2, font_size: if window.watch { 16 } else if window.compact { app.lyric_metrics.compact_current } else { app.lyric_metrics.desktop_current }, bold: true)
+                        Text(content: tr! { "zh-Hans" => "暂无歌词", "zh-Hant" => "沒有歌詞", "en" => "No Lyrics" }, style: title2, font_size: if window.watch { 16 } else if window.compact { app.lyric_metrics.compact_current } else { app.lyric_metrics.desktop_current }, bold: true)
                     }
                     if window.watch || app.lyric_align != LyricAlign::Trailing {
                         Spacer
@@ -3781,9 +3594,9 @@ pub fn like_button(app: enji::Client) -> impl View {
             if window.watch {
                 watch_like_button(app: app)
             } else if app.current_liked {
-                IconButton(id: unlike, icon: "heart.fill", prominence: plain, label: tr! { "zh-Hans" => "取消喜欢", "en" => "Unlike" }, nudge: app.current_liked) => app.toggle_like()
+                IconButton(id: unlike, icon: "heart.fill", prominence: plain, label: tr! { "zh-Hans" => "取消喜欢", "zh-Hant" => "取消喜歡", "en" => "Unlike" }, nudge: app.current_liked) => app.toggle_like()
             } else {
-                IconButton(id: like, icon: "heart", prominence: plain, label: tr! { "zh-Hans" => "喜欢", "en" => "Like" }) => app.toggle_like()
+                IconButton(id: like, icon: "heart", prominence: plain, label: tr! { "zh-Hans" => "喜欢", "zh-Hant" => "喜歡", "en" => "Like" }) => app.toggle_like()
             }
         }
     }
@@ -3793,9 +3606,9 @@ pub fn like_button(app: enji::Client) -> impl View {
 pub fn watch_like_button(app: enji::Client) -> impl View {
     ui! {
         if app.current_liked {
-            IconButton(id: unlike, icon: "heart.fill", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "取消喜欢", "en" => "Unlike" }, nudge: app.current_liked) => app.toggle_like()
+            IconButton(id: unlike, icon: "heart.fill", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "取消喜欢", "zh-Hant" => "取消喜歡", "en" => "Unlike" }, nudge: app.current_liked) => app.toggle_like()
         } else {
-            IconButton(id: like, icon: "heart", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "喜欢", "en" => "Like" }) => app.toggle_like()
+            IconButton(id: like, icon: "heart", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "喜欢", "zh-Hant" => "喜歡", "en" => "Like" }) => app.toggle_like()
         }
     }
 }
@@ -3807,7 +3620,7 @@ pub fn song_note(app: enji::Client) -> impl View {
     ui! {
         Column(height: 18, align: leading) {
             if app.preview {
-                Text(content: tr! { "zh-Hans" => "试听片段 · 完整版需要黑胶会员", "en" => "Preview · the full song is for members" }, style: caption, color: accent, lines: 1)
+                Text(content: tr! { "zh-Hans" => "试听片段 · 完整版需要黑胶会员", "zh-Hant" => "試聽片段 · 完整版需要黑膠會員", "en" => "Preview · the full song is for members" }, style: caption, color: accent, lines: 1)
             } else if app.show_format && app.format != "" {
                 Text(content: app.format, style: caption, emphasis: tertiary, lines: 1)
             }
@@ -3822,7 +3635,7 @@ pub fn mode_button(app: enji::Client) -> impl View {
         if window.watch {
             watch_mode_button(app: app)
         } else if app.fm {
-            IconButton(id: fm_dislike, icon: "trash", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "不喜欢", "en" => "Dislike" }) => app.fm_dislike()
+            IconButton(id: fm_dislike, icon: "trash", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "不喜欢", "zh-Hant" => "不喜歡", "en" => "Dislike" }) => app.fm_dislike()
         } else {
             mode_choice(app: app)
         }
@@ -3833,21 +3646,21 @@ pub fn mode_button(app: enji::Client) -> impl View {
 pub fn watch_mode_button(app: enji::Client) -> impl View {
     ui! {
         if app.fm {
-            IconButton(id: fm_dislike, icon: "trash", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "不喜欢", "en" => "Dislike" }) => app.fm_dislike()
+            IconButton(id: fm_dislike, icon: "trash", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "不喜欢", "zh-Hant" => "不喜歡", "en" => "Dislike" }) => app.fm_dislike()
         } else {
             match app.mode {
                 PlayMode::RepeatAll => {
-                    IconButton(id: repeat_all, icon: "repeat", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "列表循环", "en" => "Repeat All" }) => app.next_mode()
+                    IconButton(id: repeat_all, icon: "repeat", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "列表循环", "zh-Hant" => "循環播放", "en" => "Repeat All" }) => app.next_mode()
                 }
                 PlayMode::RepeatOne => {
-                    IconButton(id: repeat_one, icon: "repeat.1", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "单曲循环", "en" => "Repeat One" }) => app.next_mode()
+                    IconButton(id: repeat_one, icon: "repeat.1", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "单曲循环", "zh-Hant" => "單曲循環", "en" => "Repeat One" }) => app.next_mode()
                 }
                 PlayMode::Shuffle => {
-                    IconButton(id: shuffle, icon: "shuffle", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }) => app.next_mode()
+                    IconButton(id: shuffle, icon: "shuffle", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }) => app.next_mode()
                 }
                 PlayMode::Heart => {
                     Stack(variant: tint) {
-                        IconButton(id: heart, icon: "heart.fill", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" }) => app.next_mode()
+                        IconButton(id: heart, icon: "heart.fill", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" }) => app.next_mode()
                     }
                 }
             }
@@ -3861,17 +3674,17 @@ pub fn mode_choice(app: enji::Client) -> impl View {
     ui! {
         match app.mode {
             PlayMode::RepeatAll => {
-                IconButton(id: repeat_all, icon: "repeat", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "列表循环", "en" => "Repeat All" }) => app.next_mode()
+                IconButton(id: repeat_all, icon: "repeat", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "列表循环", "zh-Hant" => "循環播放", "en" => "Repeat All" }) => app.next_mode()
             }
             PlayMode::RepeatOne => {
-                IconButton(id: repeat_one, icon: "repeat.1", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "单曲循环", "en" => "Repeat One" }) => app.next_mode()
+                IconButton(id: repeat_one, icon: "repeat.1", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "单曲循环", "zh-Hant" => "單曲循環", "en" => "Repeat One" }) => app.next_mode()
             }
             PlayMode::Shuffle => {
-                IconButton(id: shuffle, icon: "shuffle", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }) => app.next_mode()
+                IconButton(id: shuffle, icon: "shuffle", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }) => app.next_mode()
             }
             PlayMode::Heart => {
                 Stack(variant: tint) {
-                    IconButton(id: heart, icon: "heart.fill", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" }) => app.next_mode()
+                    IconButton(id: heart, icon: "heart.fill", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" }) => app.next_mode()
                 }
             }
         }
@@ -3883,7 +3696,7 @@ pub fn mode_choice(app: enji::Client) -> impl View {
 pub fn tv_mode_button(app: enji::Client) -> impl View {
     ui! {
         if app.fm {
-            IconButton(id: tv_fm_dislike, icon: "trash", font_size: 30, height: 84, label: tr! { "zh-Hans" => "不喜欢", "en" => "Dislike" }) => app.fm_dislike()
+            IconButton(id: tv_fm_dislike, icon: "trash", font_size: 30, height: 84, label: tr! { "zh-Hans" => "不喜欢", "zh-Hant" => "不喜歡", "en" => "Dislike" }) => app.fm_dislike()
         } else {
             tv_mode_choice(app: app)
         }
@@ -3896,17 +3709,17 @@ pub fn tv_mode_choice(app: enji::Client) -> impl View {
     ui! {
         match app.mode {
             PlayMode::RepeatAll => {
-                IconButton(id: tv_repeat_all, icon: "repeat", font_size: 30, height: 84, label: tr! { "zh-Hans" => "列表循环", "en" => "Repeat All" }) => app.next_mode()
+                IconButton(id: tv_repeat_all, icon: "repeat", font_size: 30, height: 84, label: tr! { "zh-Hans" => "列表循环", "zh-Hant" => "循環播放", "en" => "Repeat All" }) => app.next_mode()
             }
             PlayMode::RepeatOne => {
-                IconButton(id: tv_repeat_one, icon: "repeat.1", font_size: 30, height: 84, label: tr! { "zh-Hans" => "单曲循环", "en" => "Repeat One" }) => app.next_mode()
+                IconButton(id: tv_repeat_one, icon: "repeat.1", font_size: 30, height: 84, label: tr! { "zh-Hans" => "单曲循环", "zh-Hant" => "單曲循環", "en" => "Repeat One" }) => app.next_mode()
             }
             PlayMode::Shuffle => {
-                IconButton(id: tv_shuffle, icon: "shuffle", font_size: 30, height: 84, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }) => app.next_mode()
+                IconButton(id: tv_shuffle, icon: "shuffle", font_size: 30, height: 84, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }) => app.next_mode()
             }
             PlayMode::Heart => {
                 Stack(variant: tint) {
-                    IconButton(id: tv_heart, icon: "heart.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" }) => app.next_mode()
+                    IconButton(id: tv_heart, icon: "heart.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" }) => app.next_mode()
                 }
             }
         }
@@ -3918,7 +3731,7 @@ pub fn tv_mode_choice(app: enji::Client) -> impl View {
 pub fn tv_small_mode_button(app: enji::Client) -> impl View {
     ui! {
         if app.fm {
-            IconButton(id: tv_fm_dislike_small, icon: "trash", font_size: 18, height: 44, label: tr! { "zh-Hans" => "不喜欢", "en" => "Dislike" }) => app.fm_dislike()
+            IconButton(id: tv_fm_dislike_small, icon: "trash", font_size: 18, height: 44, label: tr! { "zh-Hans" => "不喜欢", "zh-Hant" => "不喜歡", "en" => "Dislike" }) => app.fm_dislike()
         } else {
             tv_small_mode_choice(app: app)
         }
@@ -3931,17 +3744,17 @@ pub fn tv_small_mode_choice(app: enji::Client) -> impl View {
     ui! {
         match app.mode {
             PlayMode::RepeatAll => {
-                IconButton(id: tv_repeat_all_small, icon: "repeat", font_size: 18, height: 44, label: tr! { "zh-Hans" => "列表循环", "en" => "Repeat All" }) => app.next_mode()
+                IconButton(id: tv_repeat_all_small, icon: "repeat", font_size: 18, height: 44, label: tr! { "zh-Hans" => "列表循环", "zh-Hant" => "循環播放", "en" => "Repeat All" }) => app.next_mode()
             }
             PlayMode::RepeatOne => {
-                IconButton(id: tv_repeat_one_small, icon: "repeat.1", font_size: 18, height: 44, label: tr! { "zh-Hans" => "单曲循环", "en" => "Repeat One" }) => app.next_mode()
+                IconButton(id: tv_repeat_one_small, icon: "repeat.1", font_size: 18, height: 44, label: tr! { "zh-Hans" => "单曲循环", "zh-Hant" => "單曲循環", "en" => "Repeat One" }) => app.next_mode()
             }
             PlayMode::Shuffle => {
-                IconButton(id: tv_shuffle_small, icon: "shuffle", font_size: 18, height: 44, label: tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" }) => app.next_mode()
+                IconButton(id: tv_shuffle_small, icon: "shuffle", font_size: 18, height: 44, label: tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" }) => app.next_mode()
             }
             PlayMode::Heart => {
                 Stack(variant: tint) {
-                    IconButton(id: tv_heart_small, icon: "heart.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" }) => app.next_mode()
+                    IconButton(id: tv_heart_small, icon: "heart.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" }) => app.next_mode()
                 }
             }
         }
@@ -3954,23 +3767,23 @@ pub fn tv_controls(app: enji::Client) -> impl View {
     ui! {
         Row(gap: 16, align: center) {
             tv_mode_button(app: app)
-            IconButton(id: tv_previous, icon: "backward.end.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }) => app.previous_song()
+            IconButton(id: tv_previous, icon: "backward.end.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
             if app.playing {
-                IconButton(id: tv_pause, icon: "pause.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "暂停", "en" => "Pause" }, default_focus: true) => app.toggle()
+                IconButton(id: tv_pause, icon: "pause.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }, default_focus: true) => app.toggle()
             } else {
-                IconButton(id: tv_play, icon: "play.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "播放", "en" => "Play" }, default_focus: true) => app.toggle()
+                IconButton(id: tv_play, icon: "play.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }, default_focus: true) => app.toggle()
             }
-            IconButton(id: tv_next, icon: "forward.end.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
+            IconButton(id: tv_next, icon: "forward.end.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
             if app.login == Login::In {
                 if app.current_liked {
                     Stack(variant: tint) {
-                        IconButton(id: tv_unlike, icon: "heart.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "取消喜欢", "en" => "Unlike" }) => app.toggle_like()
+                        IconButton(id: tv_unlike, icon: "heart.fill", font_size: 30, height: 84, label: tr! { "zh-Hans" => "取消喜欢", "zh-Hant" => "取消喜歡", "en" => "Unlike" }) => app.toggle_like()
                     }
                 } else {
-                    IconButton(id: tv_like, icon: "heart", font_size: 30, height: 84, label: tr! { "zh-Hans" => "喜欢", "en" => "Like" }) => app.toggle_like()
+                    IconButton(id: tv_like, icon: "heart", font_size: 30, height: 84, label: tr! { "zh-Hans" => "喜欢", "zh-Hant" => "喜歡", "en" => "Like" }) => app.toggle_like()
                 }
                 if app.together {
-                    IconButton(id: tv_together, icon: "headphones", font_size: 30, height: 84, label: tr! { "zh-Hans" => "一起听", "en" => "Listen Together" }) => app.open_together()
+                    IconButton(id: tv_together, icon: "headphones", font_size: 30, height: 84, label: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" }) => app.open_together()
                 }
             }
         }
@@ -3982,23 +3795,23 @@ pub fn tv_small_controls(app: enji::Client) -> impl View {
     ui! {
         Row(gap: 8, align: center) {
             tv_small_mode_button(app: app)
-            IconButton(id: tv_previous_small, icon: "backward.end.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }) => app.previous_song()
+            IconButton(id: tv_previous_small, icon: "backward.end.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
             if app.playing {
-                IconButton(id: tv_pause_small, icon: "pause.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "暂停", "en" => "Pause" }, default_focus: true) => app.toggle()
+                IconButton(id: tv_pause_small, icon: "pause.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }, default_focus: true) => app.toggle()
             } else {
-                IconButton(id: tv_play_small, icon: "play.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "播放", "en" => "Play" }, default_focus: true) => app.toggle()
+                IconButton(id: tv_play_small, icon: "play.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }, default_focus: true) => app.toggle()
             }
-            IconButton(id: tv_next_small, icon: "forward.end.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
+            IconButton(id: tv_next_small, icon: "forward.end.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
             if app.login == Login::In {
                 if app.current_liked {
                     Stack(variant: tint) {
-                        IconButton(id: tv_unlike_small, icon: "heart.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "取消喜欢", "en" => "Unlike" }) => app.toggle_like()
+                        IconButton(id: tv_unlike_small, icon: "heart.fill", font_size: 18, height: 44, label: tr! { "zh-Hans" => "取消喜欢", "zh-Hant" => "取消喜歡", "en" => "Unlike" }) => app.toggle_like()
                     }
                 } else {
-                    IconButton(id: tv_like_small, icon: "heart", font_size: 18, height: 44, label: tr! { "zh-Hans" => "喜欢", "en" => "Like" }) => app.toggle_like()
+                    IconButton(id: tv_like_small, icon: "heart", font_size: 18, height: 44, label: tr! { "zh-Hans" => "喜欢", "zh-Hant" => "喜歡", "en" => "Like" }) => app.toggle_like()
                 }
                 if app.together {
-                    IconButton(id: tv_together_small, icon: "headphones", font_size: 18, height: 44, label: tr! { "zh-Hans" => "一起听", "en" => "Listen Together" }) => app.open_together()
+                    IconButton(id: tv_together_small, icon: "headphones", font_size: 18, height: 44, label: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" }) => app.open_together()
                 }
             }
         }
@@ -4008,12 +3821,8 @@ pub fn tv_small_controls(app: enji::Client) -> impl View {
 #[component]
 pub fn tv_now_cover(app: enji::Client, song: enji::Song) -> impl View {
     ui! {
-        Stack(nudge_key: app.cover_pulse_strong, nudge_scale: 1.055, nudge_motion: beat) {
-            Stack(nudge_key: app.cover_pulse, nudge_scale: 1.035, nudge_motion: beat) {
-                Stack(nudge_key: app.cover_pulse_soft, nudge_scale: 1.018, nudge_motion: beat) {
-                    Image(source: song.artwork, width: if window.short { 260 } else { 500 }, height: if window.short { 260 } else { 500 }, fit: cover, corner: if window.short { 12 } else { 20 }, label: song.name)
-                }
-            }
+        Stack {
+            Image(source: song.artwork, width: if window.short { 260 } else { 500 }, height: if window.short { 260 } else { 500 }, fit: cover, corner: if window.short { 12 } else { 20 }, label: song.name)
         }
     }
 }
@@ -4029,13 +3838,11 @@ pub fn tv_lyric_current_text(app: enji::Client, line: LyricLine) -> impl View {
 pub fn watch_play_ring(app: enji::Client) -> impl View {
     ui! {
         Stack(align: center) {
-            Progress(style: ring, value: app.progress, total: 1, width: 54, stroke_width: 3, label: tr! { "zh-Hans" => "播放进度", "en" => "Progress" })
-            Stack(nudge_key: app.cover_pulse_soft, nudge_scale: 1.04, nudge_motion: beat) {
-                if app.playing {
-                    IconButton(id: watch_pause, icon: "pause.fill", height: 44, font_size: 20, prominence: prominent, label: tr! { "zh-Hans" => "暂停", "en" => "Pause" }) => app.toggle()
-                } else {
-                    IconButton(id: watch_play, icon: "play.fill", height: 44, font_size: 20, prominence: prominent, label: tr! { "zh-Hans" => "播放", "en" => "Play" }) => app.toggle()
-                }
+            Progress(style: ring, value: app.progress, total: 1, width: 54, stroke_width: 3, label: tr! { "zh-Hans" => "播放进度", "zh-Hant" => "播放進度", "en" => "Progress" })
+            if app.playing {
+                IconButton(id: watch_pause, icon: "pause.fill", height: 44, font_size: 20, prominence: prominent, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }) => app.toggle()
+            } else {
+                IconButton(id: watch_play, icon: "play.fill", height: 44, font_size: 20, prominence: prominent, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.toggle()
             }
         }
     }
@@ -4061,7 +3868,6 @@ pub fn tv_now_playing(
                             Text(content: song.artists, style: callout, emphasis: secondary, lines: 1, font_family: app.track_font)
                         }
                         Spacer
-                        player_plugin_button(app: app, song: song)
                     }
                     tv_progress(app: app)
                     if window.short {
@@ -4096,7 +3902,7 @@ pub fn tv_now_playing(
             }
         } else {
             Column(align: center, padding_y: if window.short { 160 } else { 240 }) {
-                Text(content: tr! { "zh-Hans" => "还没有在播放的歌", "en" => "Nothing is playing" }, emphasis: secondary)
+                Text(content: tr! { "zh-Hans" => "还没有在播放的歌", "zh-Hant" => "還沒有播放歌曲", "en" => "Nothing is playing" }, emphasis: secondary)
             }
         }
     }
@@ -4119,7 +3925,7 @@ pub fn watch_now_playing(
                         Row(gap: 6, padding_x: 8, align: center) {
                             Text(content: song.name, style: caption, bold: true, lines: 1, font_family: app.track_font)
                             Spacer
-                            IconButton(id: watch_close_panel, icon: "chevron.down", height: 28, font_size: 14, label: tr! { "zh-Hans" => "收起", "en" => "Close" }) => app.toggle_panel(app.panel)
+                            IconButton(id: watch_close_panel, icon: "chevron.down", height: 28, font_size: 14, label: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Close" }) => app.toggle_panel(app.panel)
                         }
                         match app.panel {
                             Panel::Lyrics => { lyrics(app: app) }
@@ -4131,23 +3937,22 @@ pub fn watch_now_playing(
                     Column(gap: 4, padding_x: 10, align: center) {
                         Column(variant: watch_top_room) {}
                         Row(gap: 2, align: center) {
-                            Column(gap: 1, padding_x: if app.has_player_actions { 2 } else { 8 }, align: center) {
+                            Column(gap: 1, padding_x: 8, align: center) {
                                 Text(content: song.name, style: headline, bold: true, lines: 1, font_family: app.track_font)
                                 Text(content: song.artists, style: caption, emphasis: secondary, lines: 1, font_family: app.track_font)
                             }
-                            player_plugin_button(app: app, song: song)
                         }
                         Spacer
                         Row(gap: 6, align: center) {
-                            IconButton(id: watch_previous, icon: "backward.fill", height: 36, font_size: 16, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }) => app.previous_song()
+                            IconButton(id: watch_previous, icon: "backward.fill", height: 36, font_size: 16, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
                             watch_play_ring(app: app)
-                            IconButton(id: watch_next, icon: "forward.fill", height: 36, font_size: 16, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
+                            IconButton(id: watch_next, icon: "forward.fill", height: 36, font_size: 16, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
                         }
                         Spacer
                         Row(gap: 6, padding_y: 2, align: center) {
                             like_button(app: app)
-                            IconButton(id: watch_lyrics, icon: "quote.bubble", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "歌词", "en" => "Lyrics" }) => app.toggle_panel(Panel::Lyrics)
-                            PopoverButton(id: watch_queue, presented: draft.now_queue_open, label: tr! { "zh-Hans" => "播放列表", "en" => "Queue" }, icon: "music.note.list", font_size: 15, prominence: plain) {
+                            IconButton(id: watch_lyrics, icon: "quote.bubble", height: 32, font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" }) => app.toggle_panel(Panel::Lyrics)
+                            PopoverButton(id: watch_queue, presented: draft.now_queue_open, label: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" }, icon: "music.note.list", font_size: 15, prominence: plain) {
                                 watch_queue_list(app: app)
                             }
                             mode_button(app: app)
@@ -4160,7 +3965,7 @@ pub fn watch_now_playing(
             } else {
                 Column(align: center, padding_x: 20) {
                     Spacer
-                    Text(content: tr! { "zh-Hans" => "还没有在播放的歌", "en" => "Nothing is playing" }, style: callout, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "还没有在播放的歌", "zh-Hant" => "還沒有播放歌曲", "en" => "Nothing is playing" }, style: callout, emphasis: secondary)
                     Spacer
                 }
             }
@@ -4173,7 +3978,7 @@ pub fn watch_now_playing(
 pub fn watch_queue_list(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 6) {
-            Text(content: tr! { "zh-Hans" => "播放列表", "en" => "Queue" }, style: headline)
+            Text(content: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" }, style: headline)
             clear_play_next_button(app: app)
             ForEach(items: app.queue, key: index) |song| {
                 queue_song_row(app: app, song: song)
@@ -4191,9 +3996,9 @@ pub fn report_dialog(app: enji::Client) -> impl View {
             Column(gap: 0) {
                 Row(padding: 8) {
                     Spacer
-                    IconButton(id: close_report, icon: "xmark", prominence: plain, label: tr! { "zh-Hans" => "关闭", "en" => "Close" }) => app.close_report()
+                    IconButton(id: close_report, icon: "xmark", prominence: plain, label: tr! { "zh-Hans" => "关闭", "zh-Hant" => "關閉", "en" => "Close" }) => app.close_report()
                 }
-                WebPage(url: app.report_url, cookies_file: app.cookie_file, cookie_domain: app.cookie_domain, user_agent: app.report_agent, content_mode: mobile, close_on: app.report_close, label: tr! { "zh-Hans" => "年度听歌报告", "en" => "Annual Report" }) => app.close_report()
+                WebPage(url: app.report_url, cookies_file: app.cookie_file, cookie_domain: app.cookie_domain, user_agent: app.report_agent, content_mode: mobile, close_on: app.report_close, label: tr! { "zh-Hans" => "年度听歌报告", "zh-Hant" => "年度聽歌報告", "en" => "Annual Report" }) => app.close_report()
             }
             Shortcut(key: "escape") => app.close_report()
         }
@@ -4207,10 +4012,10 @@ pub fn together_button(app: enji::Client) -> impl View {
         if app.together && app.login == Login::In {
             if app.together_room != "" {
                 Stack(variant: tint) {
-                    IconButton(id: in_together, icon: "headphones", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "一起听中", "en" => "Listening Together" }) => app.open_together()
+                    IconButton(id: in_together, icon: "headphones", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "一起听中", "zh-Hant" => "正在一起聽", "en" => "Listening Together" }) => app.open_together()
                 }
             } else {
-                IconButton(id: open_together, icon: "headphones", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "一起听", "en" => "Listen Together" }) => app.open_together()
+                IconButton(id: open_together, icon: "headphones", height: if app.android { 48 } else if app.windows { 36 } else { 32 }, font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" }) => app.open_together()
             }
         }
     }
@@ -4233,7 +4038,7 @@ pub fn together_sheet(app: enji::Client, #[session] draft: MainDraft) -> impl Vi
     ui! {
         Modal(width: if window.tv { 860 } else { 420 }) {
             Column(gap: 16, padding: 22) {
-                Text(content: tr! { "zh-Hans" => "一起听", "en" => "Listen Together" }, style: title3, bold: true)
+                Text(content: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" }, style: title3, bold: true)
                 if app.together_room != "" {
                     Row(gap: 12, align: center) {
                         ForEach(items: app.together_users, key: id) |user| {
@@ -4244,25 +4049,25 @@ pub fn together_sheet(app: enji::Client, #[session] draft: MainDraft) -> impl Vi
                         }
                     }
                     if app.together_struggling {
-                        Text(content: tr! { "zh-Hans" => "连接中断，正在重试", "en" => "Reconnecting" }, style: callout, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "连接中断，正在重试", "zh-Hant" => "連線中斷，正在重試", "en" => "Reconnecting" }, style: callout, emphasis: secondary)
                     } else if app.together_alone {
-                        Text(content: tr! { "zh-Hans" => "把邀请链接发给对方，在网易云音乐里打开就能加入", "en" => "Send the link: it opens in NetEase Cloud Music" }, style: callout, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "把邀请链接发给对方，在网易云音乐里打开就能加入", "zh-Hant" => "把邀請連結傳給對方，在網易雲音樂裡開啟就能加入", "en" => "Send the link: it opens in NetEase Cloud Music" }, style: callout, emphasis: secondary)
                     }
                     Row(gap: 10) {
-                        Button(id: copy_together_link, label: tr! { "zh-Hans" => "复制邀请链接", "en" => "Copy Invite Link" }, icon: "link") => app.copy_together_link()
+                        Button(id: copy_together_link, label: tr! { "zh-Hans" => "复制邀请链接", "zh-Hant" => "複製邀請連結", "en" => "Copy Invite Link" }, icon: "link") => app.copy_together_link()
                         Spacer
-                        Button(id: leave_together, label: tr! { "zh-Hans" => "退出", "en" => "Leave" }, role: destructive) => app.leave_together()
+                        Button(id: leave_together, label: tr! { "zh-Hans" => "退出", "zh-Hant" => "離開", "en" => "Leave" }, role: destructive) => app.leave_together()
                     }
                 } else {
-                    Button(id: create_together, label: tr! { "zh-Hans" => "创建房间", "en" => "Start a Room" }, prominence: prominent, enabled: !app.together_busy) => app.create_together()
+                    Button(id: create_together, label: tr! { "zh-Hans" => "创建房间", "zh-Hant" => "建立房間", "en" => "Start a Room" }, prominence: prominent, enabled: !app.together_busy) => app.create_together()
                     Row(gap: 10, align: center) {
-                        TextInput(id: together_link, label: tr! { "zh-Hans" => "邀请链接", "en" => "Invite Link" }, label_hidden: true, value: draft.together_link, prompt: tr! { "zh-Hans" => "粘贴邀请链接", "en" => "Paste an invite link" })
-                        Button(id: join_together, label: tr! { "zh-Hans" => "加入", "en" => "Join" }, enabled: draft.together_link != "" && !app.together_busy, clears: draft.together_link) => app.join_together(draft.together_link)
+                        TextInput(id: together_link, label: tr! { "zh-Hans" => "邀请链接", "zh-Hant" => "邀請連結", "en" => "Invite Link" }, label_hidden: true, value: draft.together_link, prompt: tr! { "zh-Hans" => "粘贴邀请链接", "zh-Hant" => "貼上邀請連結", "en" => "Paste an invite link" })
+                        Button(id: join_together, label: tr! { "zh-Hans" => "加入", "zh-Hant" => "加入", "en" => "Join" }, enabled: draft.together_link != "" && !app.together_busy, clears: draft.together_link) => app.join_together(draft.together_link)
                     }
                 }
                 Row(gap: 10) {
                     Spacer
-                    Button(id: close_together, label: tr! { "zh-Hans" => "完成", "en" => "Done" }) => app.close_together()
+                    Button(id: close_together, label: tr! { "zh-Hans" => "完成", "zh-Hant" => "完成", "en" => "Done" }) => app.close_together()
                 }
             }
             Shortcut(key: "escape") => app.close_together()
@@ -4276,7 +4081,7 @@ pub fn watch_together_dialog(app: enji::Client, #[session] draft: MainDraft) -> 
         Modal(width: 220) {
             ScrollView {
                 Column(gap: 10, variant: watch_modal) {
-                    Text(content: tr! { "zh-Hans" => "一起听", "en" => "Listen Together" }, style: headline, bold: true)
+                    Text(content: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" }, style: headline, bold: true)
                     if app.together_room != "" {
                         ForEach(items: app.together_users, key: id) |user| {
                             Row(gap: 8, align: center) {
@@ -4285,15 +4090,15 @@ pub fn watch_together_dialog(app: enji::Client, #[session] draft: MainDraft) -> 
                             }
                         }
                         if app.together_struggling {
-                            Text(content: tr! { "zh-Hans" => "连接中断，正在重试", "en" => "Reconnecting" }, style: caption, emphasis: secondary)
+                            Text(content: tr! { "zh-Hans" => "连接中断，正在重试", "zh-Hant" => "連線中斷，正在重試", "en" => "Reconnecting" }, style: caption, emphasis: secondary)
                         }
-                        Button(id: leave_together, label: tr! { "zh-Hans" => "退出", "en" => "Leave" }, role: destructive, width: fill) => app.leave_together()
+                        Button(id: leave_together, label: tr! { "zh-Hans" => "退出", "zh-Hant" => "離開", "en" => "Leave" }, role: destructive, width: fill) => app.leave_together()
                     } else {
-                        Button(id: create_together, label: tr! { "zh-Hans" => "创建房间", "en" => "Start a Room" }, prominence: prominent, width: fill, enabled: !app.together_busy) => app.create_together()
-                        TextInput(id: together_link, label: tr! { "zh-Hans" => "邀请链接", "en" => "Invite Link" }, label_hidden: true, value: draft.together_link, prompt: tr! { "zh-Hans" => "粘贴邀请链接", "en" => "Paste an invite link" })
-                        Button(id: join_together, label: tr! { "zh-Hans" => "加入", "en" => "Join" }, width: fill, enabled: draft.together_link != "" && !app.together_busy, clears: draft.together_link) => app.join_together(draft.together_link)
+                        Button(id: create_together, label: tr! { "zh-Hans" => "创建房间", "zh-Hant" => "建立房間", "en" => "Start a Room" }, prominence: prominent, width: fill, enabled: !app.together_busy) => app.create_together()
+                        TextInput(id: together_link, label: tr! { "zh-Hans" => "邀请链接", "zh-Hant" => "邀請連結", "en" => "Invite Link" }, label_hidden: true, value: draft.together_link, prompt: tr! { "zh-Hans" => "粘贴邀请链接", "zh-Hant" => "貼上邀請連結", "en" => "Paste an invite link" })
+                        Button(id: join_together, label: tr! { "zh-Hans" => "加入", "zh-Hant" => "加入", "en" => "Join" }, width: fill, enabled: draft.together_link != "" && !app.together_busy, clears: draft.together_link) => app.join_together(draft.together_link)
                     }
-                    Button(id: close_together, label: tr! { "zh-Hans" => "完成", "en" => "Done" }, width: fill) => app.close_together()
+                    Button(id: close_together, label: tr! { "zh-Hans" => "完成", "zh-Hant" => "完成", "en" => "Done" }, width: fill) => app.close_together()
                 }
             }
             Shortcut(key: "escape") => app.close_together()
@@ -4307,7 +4112,7 @@ pub fn queue_list(app: enji::Client, width: f64) -> impl View {
     ui! {
         Column(gap: 8, padding: 12, width: width, height: 480) {
             Row(gap: 8, align: center) {
-                Text(content: tr! { "zh-Hans" => "播放列表", "en" => "Queue" }, style: headline)
+                Text(content: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" }, style: headline)
                 Spacer
                 clear_play_next_button(app: app)
             }
@@ -4326,7 +4131,7 @@ pub fn queue_list(app: enji::Client, width: f64) -> impl View {
 pub fn clear_play_next_button(app: enji::Client) -> impl View {
     ui! {
         if app.play_next_count > 0 {
-            Button(id: clear_play_next, label: tr! { "zh-Hans" => "清除插队（{n}）", "en" => "Clear Play Next ({n})"; n: app.play_next_count }, prominence: plain) => app.clear_play_next()
+            Button(id: clear_play_next, label: tr! { "zh-Hans" => "清除插队（{n}）", "zh-Hant" => "清除接著播放的歌曲（{n}）", "en" => "Clear Play Next ({n})"; n: app.play_next_count }, prominence: plain) => app.clear_play_next()
         }
     }
 }
@@ -4335,37 +4140,17 @@ pub fn clear_play_next_button(app: enji::Client) -> impl View {
 pub fn queue_song_row(app: enji::Client, song: enji::Song) -> impl View {
     ui! {
         if window.watch {
-            if app.has_track_actions {
-                Button(id: watch_queued_with_plugins, label: song.name, variant: row, width: fill) {
-                    queue_song_line(app: app, song: song)
-                    ContextMenu {
-                        MenuItem(id: watch_queued_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
-                    }
-                } => app.play_queued(song.index)
-            } else {
-                Button(id: watch_queued, label: song.name, variant: row, width: fill) {
-                    queue_song_line(app: app, song: song)
-                } => app.play_queued(song.index)
-            }
-        } else if app.has_track_actions {
-            Button(id: queued_with_plugins, label: song.name, variant: row) {
+            Button(id: watch_queued, label: song.name, variant: row, width: fill) {
                 queue_song_line(app: app, song: song)
-                ContextMenu {
-                    MenuItem(id: queued_copy_name_p, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: queued_copy_artist_p, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
-                    MenuItem(id: queued_plugins, label: tr! { "zh-Hans" => "插件操作…", "en" => "Plugin Actions…" }, icon: "puzzlepiece.extension") => app.open_plugin_actions(song, false)
-                    Divider
-                    MenuItem(id: queued_remove, label: tr! { "zh-Hans" => "从播放队列中删除", "en" => "Remove from Queue" }, icon: "trash", role: destructive, enabled: song.index != app.queue_at) => app.remove_from_queue(song.index)
-                }
             } => app.play_queued(song.index)
         } else {
             Button(id: queued, label: song.name, variant: row) {
                 queue_song_line(app: app, song: song)
                 ContextMenu {
-                    MenuItem(id: queued_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
-                    MenuItem(id: queued_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
+                    MenuItem(id: queued_copy_name, label: tr! { "zh-Hans" => "复制歌曲名", "zh-Hant" => "複製歌曲名稱", "en" => "Copy Song Name" }, icon: "square.on.square", enabled: song.name != "") => app.copy_text(CopyKind::SongName, song.name)
+                    MenuItem(id: queued_copy_artist, label: tr! { "zh-Hans" => "复制歌手名", "zh-Hant" => "複製歌手名稱", "en" => "Copy Artist Name" }, icon: "square.on.square", enabled: song.artists != "") => app.copy_text(CopyKind::ArtistName, song.artists)
                     Divider
-                    MenuItem(id: unqueue, label: tr! { "zh-Hans" => "从播放队列中删除", "en" => "Remove from Queue" }, icon: "trash", role: destructive, enabled: song.index != app.queue_at) => app.remove_from_queue(song.index)
+                    MenuItem(id: unqueue, label: tr! { "zh-Hans" => "从播放队列中删除", "zh-Hant" => "從播放佇列中移除", "en" => "Remove from Queue" }, icon: "trash", role: destructive, enabled: song.index != app.queue_at) => app.remove_from_queue(song.index)
                 }
             } => app.play_queued(song.index)
         }
@@ -4410,7 +4195,7 @@ pub fn playlist_chooser(app: enji::Client, song: enji::Song) -> impl View {
             Modal(width: 380) {
                 Column(gap: 14, padding: 22) {
                     Column(gap: 4, align: leading) {
-                        Text(content: tr! { "zh-Hans" => "添加到歌单", "en" => "Add to Playlist" }, style: title3, bold: true)
+                        Text(content: tr! { "zh-Hans" => "添加到歌单", "zh-Hant" => "加入歌單", "en" => "Add to Playlist" }, style: title3, bold: true)
                         Text(content: song.name, style: subheadline, emphasis: secondary, lines: 1)
                     }
                     Column(height: 320) {
@@ -4435,7 +4220,7 @@ pub fn playlist_chooser(app: enji::Client, song: enji::Song) -> impl View {
                     }
                     Row {
                         Spacer
-                        Button(id: cancel_choosing, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }) => app.cancel_choosing()
+                        Button(id: cancel_choosing, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }) => app.cancel_choosing()
                     }
                 }
                 Shortcut(key: "escape") => app.cancel_choosing()
@@ -4450,7 +4235,7 @@ pub fn watch_playlist_chooser(app: enji::Client) -> impl View {
         Modal(width: 220) {
             ScrollView {
                 Column(gap: 8, variant: watch_modal) {
-                    Text(content: tr! { "zh-Hans" => "添加到歌单", "en" => "Add to Playlist" }, style: headline, bold: true)
+                    Text(content: tr! { "zh-Hans" => "添加到歌单", "zh-Hant" => "加入歌單", "en" => "Add to Playlist" }, style: headline, bold: true)
                     ForEach(items: app.mine, key: id) |list| {
                         if list.owned {
                             Button(id: choose_list, label: list.name, variant: row, width: fill) {
@@ -4462,7 +4247,7 @@ pub fn watch_playlist_chooser(app: enji::Client) -> impl View {
                             } => app.add_to_playlist(list.id)
                         }
                     }
-                    Button(id: cancel_choosing, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }, width: fill) => app.cancel_choosing()
+                    Button(id: cancel_choosing, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }, width: fill) => app.cancel_choosing()
                 }
             }
             Shortcut(key: "escape") => app.cancel_choosing()
@@ -4478,14 +4263,14 @@ pub fn match_dialog(app: enji::Client, song: enji::Song, #[session] draft: MainD
         Modal(width: 460) {
             Column(gap: 14, padding: 22) {
                 Column(gap: 4, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "匹配网易云歌曲", "en" => "Match on NetEase" }, style: title3, bold: true)
-                    Text(content: tr! { "zh-Hans" => "{name} · {artists} · {time}", "en" => "{name} · {artists} · {time}"; name: song.name, artists: song.artists, time: song.duration }, style: subheadline, emphasis: secondary, lines: 1)
+                    Text(content: tr! { "zh-Hans" => "匹配网易云歌曲", "zh-Hant" => "比對網易雲歌曲", "en" => "Match on NetEase" }, style: title3, bold: true)
+                    Text(content: tr! { "zh-Hans" => "{name} · {artists} · {time}", "zh-Hant" => "{name} · {artists} · {time}", "en" => "{name} · {artists} · {time}"; name: song.name, artists: song.artists, time: song.duration }, style: subheadline, emphasis: secondary, lines: 1)
                 }
-                Search(id: match_search, value: draft.match_words, prompt: tr! { "zh-Hans" => "歌名、歌手", "en" => "Title, singer" }) => app.search_matching(draft.match_words)
+                Search(id: match_search, value: draft.match_words, prompt: tr! { "zh-Hans" => "歌名、歌手", "zh-Hant" => "歌名、歌手", "en" => "Title, singer" }) => app.search_matching(draft.match_words)
                 Column(height: 360) {
                     if !app.match_loading && !app.has_match_candidates {
                         Column(padding_y: 60, align: center) {
-                            Text(content: tr! { "zh-Hans" => "没有找到", "en" => "Nothing found" }, emphasis: secondary)
+                            Text(content: tr! { "zh-Hans" => "没有找到", "zh-Hant" => "找不到結果", "en" => "Nothing found" }, emphasis: secondary)
                         }
                     } else {
                         ScrollView {
@@ -4497,7 +4282,7 @@ pub fn match_dialog(app: enji::Client, song: enji::Song, #[session] draft: MainD
                                             Column(gap: 2, align: leading) {
                                                 Text(content: found.name, lines: 1)
                                                 if found.album != "" {
-                                                    Text(content: tr! { "zh-Hans" => "{artists} · {album}", "en" => "{artists} · {album}"; artists: found.artists, album: found.album }, style: caption, emphasis: secondary, lines: 1)
+                                                    Text(content: tr! { "zh-Hans" => "{artists} · {album}", "zh-Hant" => "{artists} · {album}", "en" => "{artists} · {album}"; artists: found.artists, album: found.album }, style: caption, emphasis: secondary, lines: 1)
                                                 } else {
                                                     Text(content: found.artists, style: caption, emphasis: secondary, lines: 1)
                                                 }
@@ -4505,7 +4290,7 @@ pub fn match_dialog(app: enji::Client, song: enji::Song, #[session] draft: MainD
                                             Spacer
                                             if found.id == song.id {
                                                 Stack(variant: tint) {
-                                                    Label(title: tr! { "zh-Hans" => "当前匹配", "en" => "Current match" }, icon: "checkmark", display: icon, font_size: 14)
+                                                    Label(title: tr! { "zh-Hans" => "当前匹配", "zh-Hant" => "目前的比對結果", "en" => "Current match" }, icon: "checkmark", display: icon, font_size: 14)
                                                 }
                                             }
                                             Text(content: found.duration, style: caption, emphasis: tertiary, lines: 1)
@@ -4517,9 +4302,9 @@ pub fn match_dialog(app: enji::Client, song: enji::Song, #[session] draft: MainD
                     }
                 }
                 Row(gap: 10) {
-                    Button(id: unmatch, label: tr! { "zh-Hans" => "都不是", "en" => "None of These" }, clears: draft.match_words) => app.unmatch()
+                    Button(id: unmatch, label: tr! { "zh-Hans" => "都不是", "zh-Hant" => "都不是", "en" => "None of These" }, clears: draft.match_words) => app.unmatch()
                     Spacer
-                    Button(id: cancel_matching, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }, clears: draft.match_words) => app.cancel_matching()
+                    Button(id: cancel_matching, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }, clears: draft.match_words) => app.cancel_matching()
                 }
             }
             Shortcut(key: "escape") => app.cancel_matching()
@@ -4535,12 +4320,12 @@ pub fn naming_dialog(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
         } else {
             Modal(width: 360) {
                 Column(gap: 16, padding: 22) {
-                    Text(content: tr! { "zh-Hans" => "新建歌单", "en" => "New Playlist" }, style: title3, bold: true)
-                    TextInput(id: new_name, label: tr! { "zh-Hans" => "歌单名称", "en" => "Name" }, label_hidden: true, value: draft.new_name, prompt: tr! { "zh-Hans" => "歌单名称", "en" => "Name" }, submit: clear) => app.create_playlist(draft.new_name)
+                    Text(content: tr! { "zh-Hans" => "新建歌单", "zh-Hant" => "建立歌單", "en" => "New Playlist" }, style: title3, bold: true)
+                    TextInput(id: new_name, label: tr! { "zh-Hans" => "歌单名称", "zh-Hant" => "歌單名稱", "en" => "Name" }, label_hidden: true, value: draft.new_name, prompt: tr! { "zh-Hans" => "歌单名称", "zh-Hant" => "歌單名稱", "en" => "Name" }, submit: clear) => app.create_playlist(draft.new_name)
                     Row(gap: 10) {
                         Spacer
-                        Button(id: cancel_naming, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }) => app.cancel_naming()
-                        Button(id: create_playlist, label: tr! { "zh-Hans" => "新建", "en" => "Create" }, prominence: prominent, enabled: draft.new_name != "", clears: draft.new_name) => app.create_playlist(draft.new_name)
+                        Button(id: cancel_naming, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }) => app.cancel_naming()
+                        Button(id: create_playlist, label: tr! { "zh-Hans" => "新建", "zh-Hant" => "建立", "en" => "Create" }, prominence: prominent, enabled: draft.new_name != "", clears: draft.new_name) => app.create_playlist(draft.new_name)
                     }
                 }
                 Shortcut(key: "escape") => app.cancel_naming()
@@ -4555,10 +4340,10 @@ pub fn watch_naming_dialog(app: enji::Client, #[session] draft: MainDraft) -> im
         Modal(width: 220) {
             ScrollView {
                 Column(gap: 10, variant: watch_modal) {
-                    Text(content: tr! { "zh-Hans" => "新建歌单", "en" => "New Playlist" }, style: headline, bold: true)
-                    TextInput(id: new_name, label: tr! { "zh-Hans" => "歌单名称", "en" => "Name" }, label_hidden: true, value: draft.new_name, prompt: tr! { "zh-Hans" => "歌单名称", "en" => "Name" }, submit: clear) => app.create_playlist(draft.new_name)
-                    Button(id: create_playlist, label: tr! { "zh-Hans" => "新建", "en" => "Create" }, prominence: prominent, width: fill, enabled: draft.new_name != "", clears: draft.new_name) => app.create_playlist(draft.new_name)
-                    Button(id: cancel_naming, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }, width: fill) => app.cancel_naming()
+                    Text(content: tr! { "zh-Hans" => "新建歌单", "zh-Hant" => "建立歌單", "en" => "New Playlist" }, style: headline, bold: true)
+                    TextInput(id: new_name, label: tr! { "zh-Hans" => "歌单名称", "zh-Hant" => "歌單名稱", "en" => "Name" }, label_hidden: true, value: draft.new_name, prompt: tr! { "zh-Hans" => "歌单名称", "zh-Hant" => "歌單名稱", "en" => "Name" }, submit: clear) => app.create_playlist(draft.new_name)
+                    Button(id: create_playlist, label: tr! { "zh-Hans" => "新建", "zh-Hant" => "建立", "en" => "Create" }, prominence: prominent, width: fill, enabled: draft.new_name != "", clears: draft.new_name) => app.create_playlist(draft.new_name)
+                    Button(id: cancel_naming, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }, width: fill) => app.cancel_naming()
                 }
             }
             Shortcut(key: "escape") => app.cancel_naming()
@@ -4571,32 +4356,32 @@ pub fn profile_edit_dialog(app: enji::Client, #[session] draft: MainDraft) -> im
     ui! {
         Modal(width: 420) {
             Column(gap: 16, padding: 22) {
-                Text(content: tr! { "zh-Hans" => "编辑资料", "en" => "Edit Profile" }, style: title3, bold: true)
+                Text(content: tr! { "zh-Hans" => "编辑资料", "zh-Hant" => "編輯個人資料", "en" => "Edit Profile" }, style: title3, bold: true)
                 Column(gap: 6, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "昵称", "en" => "Nickname" }, style: caption, emphasis: secondary)
-                    TextInput(id: edit_profile_nickname, label: tr! { "zh-Hans" => "昵称", "en" => "Nickname" }, label_hidden: true, value: draft.edit_nickname, prompt: tr! { "zh-Hans" => "昵称", "en" => "Nickname" })
+                    Text(content: tr! { "zh-Hans" => "昵称", "zh-Hant" => "暱稱", "en" => "Nickname" }, style: caption, emphasis: secondary)
+                    TextInput(id: edit_profile_nickname, label: tr! { "zh-Hans" => "昵称", "zh-Hant" => "暱稱", "en" => "Nickname" }, label_hidden: true, value: draft.edit_nickname, prompt: tr! { "zh-Hans" => "昵称", "zh-Hant" => "暱稱", "en" => "Nickname" })
                 }
                 Column(gap: 6, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "简介", "en" => "Bio" }, style: caption, emphasis: secondary)
-                    TextInput(id: edit_profile_signature, label: tr! { "zh-Hans" => "简介", "en" => "Bio" }, label_hidden: true, value: draft.edit_signature, prompt: tr! { "zh-Hans" => "简介", "en" => "Bio" }, kind: multiline)
+                    Text(content: tr! { "zh-Hans" => "简介", "zh-Hant" => "簡介", "en" => "Bio" }, style: caption, emphasis: secondary)
+                    TextInput(id: edit_profile_signature, label: tr! { "zh-Hans" => "简介", "zh-Hant" => "簡介", "en" => "Bio" }, label_hidden: true, value: draft.edit_signature, prompt: tr! { "zh-Hans" => "简介", "zh-Hant" => "簡介", "en" => "Bio" }, kind: multiline)
                 }
                 Column(gap: 6, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "性别", "en" => "Gender" }, style: caption, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "性别", "zh-Hant" => "性別", "en" => "Gender" }, style: caption, emphasis: secondary)
                     Row(gap: 8, align: center) {
                         if draft.edit_gender == 0 {
-                            Button(id: gender_secret_on, label: tr! { "zh-Hans" => "保密", "en" => "Private" }, shape: capsule, prominence: prominent) => draft.edit_gender.set(0)
+                            Button(id: gender_secret_on, label: tr! { "zh-Hans" => "保密", "zh-Hant" => "不公開", "en" => "Private" }, shape: capsule, prominence: prominent) => draft.edit_gender.set(0)
                         } else {
-                            Button(id: gender_secret, label: tr! { "zh-Hans" => "保密", "en" => "Private" }, shape: capsule) => draft.edit_gender.set(0)
+                            Button(id: gender_secret, label: tr! { "zh-Hans" => "保密", "zh-Hant" => "不公開", "en" => "Private" }, shape: capsule) => draft.edit_gender.set(0)
                         }
                         if draft.edit_gender == 1 {
-                            Button(id: gender_male_on, label: tr! { "zh-Hans" => "男", "en" => "Male" }, shape: capsule, prominence: prominent) => draft.edit_gender.set(1)
+                            Button(id: gender_male_on, label: tr! { "zh-Hans" => "男", "zh-Hant" => "男", "en" => "Male" }, shape: capsule, prominence: prominent) => draft.edit_gender.set(1)
                         } else {
-                            Button(id: gender_male, label: tr! { "zh-Hans" => "男", "en" => "Male" }, shape: capsule) => draft.edit_gender.set(1)
+                            Button(id: gender_male, label: tr! { "zh-Hans" => "男", "zh-Hant" => "男", "en" => "Male" }, shape: capsule) => draft.edit_gender.set(1)
                         }
                         if draft.edit_gender == 2 {
-                            Button(id: gender_female_on, label: tr! { "zh-Hans" => "女", "en" => "Female" }, shape: capsule, prominence: prominent) => draft.edit_gender.set(2)
+                            Button(id: gender_female_on, label: tr! { "zh-Hans" => "女", "zh-Hant" => "女", "en" => "Female" }, shape: capsule, prominence: prominent) => draft.edit_gender.set(2)
                         } else {
-                            Button(id: gender_female, label: tr! { "zh-Hans" => "女", "en" => "Female" }, shape: capsule) => draft.edit_gender.set(2)
+                            Button(id: gender_female, label: tr! { "zh-Hans" => "女", "zh-Hant" => "女", "en" => "Female" }, shape: capsule) => draft.edit_gender.set(2)
                         }
                     }
                 }
@@ -4612,8 +4397,8 @@ pub fn profile_edit_dialog(app: enji::Client, #[session] draft: MainDraft) -> im
                 }
                 Row(gap: 10) {
                     Spacer
-                    Button(id: cancel_edit_profile, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }, enabled: !app.account_busy) => app.cancel_edit_profile()
-                    Button(id: save_profile, label: tr! { "zh-Hans" => "保存", "en" => "Save" }, prominence: prominent, enabled: draft.edit_nickname != "" && !app.account_busy) => app.update_profile(draft.edit_nickname, draft.edit_signature, draft.edit_gender)
+                    Button(id: cancel_edit_profile, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }, enabled: !app.account_busy) => app.cancel_edit_profile()
+                    Button(id: save_profile, label: tr! { "zh-Hans" => "保存", "zh-Hant" => "儲存", "en" => "Save" }, prominence: prominent, enabled: draft.edit_nickname != "" && !app.account_busy) => app.update_profile(draft.edit_nickname, draft.edit_signature, draft.edit_gender)
                 }
             }
             Watch(value: app.profile_edit_open) => draft.edit_nickname.set(app.nickname)
@@ -4633,12 +4418,12 @@ pub fn playlist_edit_dialog(app: enji::Client, #[session] draft: MainDraft) -> i
     ui! {
         Modal(width: 440) {
             Column(gap: 16, padding: 22) {
-                Text(content: tr! { "zh-Hans" => "编辑歌单", "en" => "Edit Playlist" }, style: title3, bold: true)
+                Text(content: tr! { "zh-Hans" => "编辑歌单", "zh-Hant" => "編輯歌單", "en" => "Edit Playlist" }, style: title3, bold: true)
                 if let Some(list) = app.opened {
                     Row(gap: 14, align: center) {
                         Image(source: list.cover, width: 72, height: 72, fit: cover, corner: 10)
                         Column(gap: 8, align: leading) {
-                            Button(id: pick_playlist_cover, label: tr! { "zh-Hans" => "更换封面", "en" => "Change Cover" }, icon: "photo", shape: capsule, enabled: !app.playlist_edit_busy, pick: draft.cover_file, files: ".webp .gif .png .jpg .jpeg") => app.upload_playlist_cover(draft.cover_file)
+                            Button(id: pick_playlist_cover, label: tr! { "zh-Hans" => "更换封面", "zh-Hant" => "更換封面", "en" => "Change Cover" }, icon: "photo", shape: capsule, enabled: !app.playlist_edit_busy, pick: draft.cover_file, files: ".webp .gif .png .jpg .jpeg") => app.upload_playlist_cover(draft.cover_file)
                             if app.playlist_edit_busy {
                                 Row(gap: 8, align: center) {
                                     Progress
@@ -4655,219 +4440,21 @@ pub fn playlist_edit_dialog(app: enji::Client, #[session] draft: MainDraft) -> i
                     Watch(value: app.playlist_edit_open) => draft.edit_playlist_name.set(list.name)
                 }
                 Column(gap: 6, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "歌单名称", "en" => "Name" }, style: caption, emphasis: secondary)
-                    TextInput(id: edit_playlist_name, label: tr! { "zh-Hans" => "歌单名称", "en" => "Name" }, label_hidden: true, value: draft.edit_playlist_name, prompt: tr! { "zh-Hans" => "歌单名称", "en" => "Name" })
+                    Text(content: tr! { "zh-Hans" => "歌单名称", "zh-Hant" => "歌單名稱", "en" => "Name" }, style: caption, emphasis: secondary)
+                    TextInput(id: edit_playlist_name, label: tr! { "zh-Hans" => "歌单名称", "zh-Hant" => "歌單名稱", "en" => "Name" }, label_hidden: true, value: draft.edit_playlist_name, prompt: tr! { "zh-Hans" => "歌单名称", "zh-Hant" => "歌單名稱", "en" => "Name" })
                 }
                 Column(gap: 6, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "歌单简介", "en" => "Description" }, style: caption, emphasis: secondary)
-                    TextInput(id: edit_playlist_desc, label: tr! { "zh-Hans" => "歌单简介", "en" => "Description" }, label_hidden: true, value: draft.edit_playlist_desc, prompt: tr! { "zh-Hans" => "歌单简介", "en" => "Description" }, kind: multiline)
+                    Text(content: tr! { "zh-Hans" => "歌单简介", "zh-Hant" => "歌單簡介", "en" => "Description" }, style: caption, emphasis: secondary)
+                    TextInput(id: edit_playlist_desc, label: tr! { "zh-Hans" => "歌单简介", "zh-Hant" => "歌單簡介", "en" => "Description" }, label_hidden: true, value: draft.edit_playlist_desc, prompt: tr! { "zh-Hans" => "歌单简介", "zh-Hant" => "歌單簡介", "en" => "Description" }, kind: multiline)
                 }
                 Row(gap: 10) {
                     Spacer
-                    Button(id: cancel_edit_playlist, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }, enabled: !app.playlist_edit_busy) => app.cancel_edit_playlist()
-                    Button(id: save_playlist_info, label: tr! { "zh-Hans" => "保存", "en" => "Save" }, prominence: prominent, enabled: draft.edit_playlist_name != "" && !app.playlist_edit_busy) => app.update_playlist_info(draft.edit_playlist_name, draft.edit_playlist_desc)
+                    Button(id: cancel_edit_playlist, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }, enabled: !app.playlist_edit_busy) => app.cancel_edit_playlist()
+                    Button(id: save_playlist_info, label: tr! { "zh-Hans" => "保存", "zh-Hant" => "儲存", "en" => "Save" }, prominence: prominent, enabled: draft.edit_playlist_name != "" && !app.playlist_edit_busy) => app.update_playlist_info(draft.edit_playlist_name, draft.edit_playlist_desc)
                 }
             }
             Watch(value: app.playlist_edit_open) => draft.edit_playlist_desc.set(app.opened_description)
             Shortcut(key: "escape") => app.cancel_edit_playlist()
-        }
-    }
-}
-
-/// In a player layout `song` is the displayed record, not a request to look
-/// up whichever song happens to be current when the worker handles the tap.
-#[component]
-pub fn player_plugin_button(app: enji::Client, song: enji::Song) -> impl View {
-    ui! {
-        if app.has_player_actions {
-            IconButton(id: player_plugin_actions, icon: "ellipsis", height: if window.watch { 28 } else if app.android { 48 } else { 36 }, font_size: 18, prominence: plain, label: tr! { "zh-Hans" => "正在播放的插件操作", "en" => "Now Playing Plugin Actions" }) => app.open_plugin_actions(song, true)
-        }
-    }
-}
-
-/// A chooser is keyed to an opening, not just to a plugin or song id. Its
-/// buttons carry that token and the declaring plugin even across list edits.
-#[component]
-pub fn plugin_actions_dialog(app: enji::Client, song: enji::Song, player: bool, token: i64) -> impl View {
-    ui! {
-        Modal(width: if window.watch { 220 } else if window.tv { 720 } else { 420 }) {
-            Column(gap: if window.watch { 6 } else { 12 }, padding: if window.watch { 8 } else { 20 }) {
-                Column(gap: 2, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "插件操作", "en" => "Plugin Actions" }, style: headline, bold: true)
-                    Text(content: song.name, style: subheadline, lines: 2)
-                    Text(content: song.artists, style: caption, emphasis: secondary, lines: 1)
-                }
-                ScrollView {
-                    Column(gap: 2) {
-                        ForEach(items: app.plugins, key: id) |plugin| {
-                            if plugin.enabled && plugin.fits {
-                                if player {
-                                    ForEach(items: plugin.player_actions, key: id) |item| {
-                                        plugin_action_row(app: app, plugin: plugin, item: item, token: token)
-                                    }
-                                } else {
-                                    ForEach(items: plugin.track_actions, key: id) |item| {
-                                        plugin_action_row(app: app, plugin: plugin, item: item, token: token)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Button(id: close_plugin_actions, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }, role: cancel) => app.close_plugin_actions(token)
-            }
-            Shortcut(key: "escape") => app.close_plugin_actions(token)
-        }
-    }
-}
-
-#[component]
-pub fn plugin_action_row(app: enji::Client, plugin: enji::Plugin, item: enji::PluginAction, token: i64) -> impl View {
-    ui! {
-        Button(id: run_plugin_action, label: tr! { "zh-Hans" => "{name}：{action}（{id}）", "en" => "{name}: {action} ({id})"; name: plugin.name, action: item.label, id: plugin.id }, variant: row) {
-            Row(padding_x: 8, padding_y: 6) {
-                Column(gap: 2, align: leading) {
-                    Text(content: item.label)
-                    Text(content: tr! { "zh-Hans" => "{name} · {id}", "en" => "{name} · {id}"; name: plugin.name, id: plugin.id }, style: caption, emphasis: secondary)
-                }
-                Spacer
-            }
-        } => app.run_plugin_action(plugin.id, item.id, token)
-    }
-}
-
-/// Settings declared by this plugin. Submit the native control's new value on
-/// its own typed command; in particular the enum option "true" stays a string.
-#[component]
-pub fn plugin_settings(app: enji::Client, plugin: enji::Plugin) -> impl View {
-    ui! {
-        Column(gap: 0, align: leading) {
-            ForEach(items: plugin.switches, key: id) |setting| {
-                Column(padding_y: 6) {
-                    Switch(id: plugin_bool, label: setting.label, checked: setting.value, style: switch) => app.set_plugin_bool(plugin.id, setting.id, setting.value)
-                }
-            }
-            ForEach(items: plugin.numbers, key: id) |setting| {
-                Column(gap: 4, padding_y: 6, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "{label}：{value}", "en" => "{label}: {value}"; label: setting.label, value: setting.value })
-                    Slider(id: plugin_number, label: setting.label, label_hidden: true, current: setting.position, min: 0, max: 1) => app.set_plugin_number_position(plugin.id, setting.id, setting.position)
-                }
-            }
-            ForEach(items: plugin.choices, key: id) |setting| {
-                Column(gap: 6, padding_y: 6, align: leading) {
-                    Text(content: setting.label)
-                    Flow(gap: 6) {
-                        ForEach(items: setting.options, key: value) |option| {
-                            if option.value == setting.value {
-                                Button(id: plugin_option_selected, label: tr! { "zh-Hans" => "{option}（已选）", "en" => "{option} (selected)"; option: option.value }, icon: "checkmark", shape: chip, prominence: prominent) => app.set_plugin_choice(plugin.id, setting.id, option.value)
-                            } else {
-                                Button(id: plugin_option, label: option.value, shape: chip) => app.set_plugin_choice(plugin.id, setting.id, option.value)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Show declared write access before installing, updating or enabling a
-/// plugin, rather than only after the plugin is already running.
-#[component]
-pub fn plugin_permissions(playback: bool, gain: bool) -> impl View {
-    ui! {
-        if playback || gain {
-            Column(gap: 2, align: leading) {
-                if playback {
-                    Text(content: tr! { "zh-Hans" => "可控制播放", "en" => "Can control playback" }, style: caption, bold: true)
-                }
-                if gain {
-                    Text(content: tr! { "zh-Hans" => "可建议单曲增益", "en" => "Can suggest per-track gain" }, style: caption, bold: true)
-                }
-            }
-        }
-    }
-}
-
-/// The installed plugins and what the market lists, over the settings.
-#[component]
-pub fn plugins_dialog(app: enji::Client, #[session] draft: MainDraft) -> impl View {
-    ui! {
-        Modal(width: if window.tv { 1000 } else { 560 }) {
-            Column(gap: if window.watch { 8 } else { 14 }, padding_x: if window.watch { 16 } else { 22 }, padding_y: if window.watch { 24 } else { 22 }) {
-                if window.watch {
-                    Text(content: tr! { "zh-Hans" => "插件", "en" => "Plugins" }, style: headline, bold: true)
-                } else {
-                    Text(content: tr! { "zh-Hans" => "插件", "en" => "Plugins" }, style: title3, bold: true)
-                }
-                Column {
-                    ScrollView {
-                        Column(gap: 18) {
-                            if app.has_plugins {
-                                Column(gap: 0) {
-                                    ForEach(items: app.plugins, key: id) |plugin| {
-                                        Row(gap: 12, padding_y: 8, align: center) {
-                                            Column(gap: 2, align: leading) {
-                                                Text(content: tr! { "zh-Hans" => "{name} {version}", "en" => "{name} {version}"; name: plugin.name, version: plugin.version })
-                                                Text(content: plugin.description, style: caption, emphasis: secondary, lines: 2)
-                                                plugin_permissions(playback: plugin.playback_control, gain: plugin.audio_gain)
-                                                if !plugin.fits {
-                                                    Text(content: tr! { "zh-Hans" => "仅支持 {platforms}", "en" => "{platforms} only"; platforms: plugin.platforms }, style: caption, emphasis: tertiary)
-                                                }
-                                            }
-                                            Spacer
-                                            Switch(id: plugin_enabled, label: plugin.name, label_hidden: true, checked: plugin.enabled, style: switch) => app.set_plugin_enabled(plugin.id, plugin.enabled)
-                                            IconButton(id: remove_plugin, icon: "trash", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "删除插件", "en" => "Remove Plugin" }) => app.remove_plugin(plugin.id)
-                                        }
-                                        if plugin.fits {
-                                            plugin_settings(app: app, plugin: plugin)
-                                        }
-                                    }
-                                }
-                            }
-                            Column(gap: 6) {
-                                Row(gap: 6, align: center) {
-                                    Text(content: tr! { "zh-Hans" => "插件商店", "en" => "Plugin Market" }, style: footnote, bold: true, emphasis: secondary)
-                                    Spacer
-                                    if !app.offers_loading {
-                                        IconButton(id: refresh_plugin_market, icon: "arrow.clockwise", label: tr! { "zh-Hans" => "刷新插件目录", "en" => "Refresh Catalog" }, prominence: plain) => app.load_offers()
-                                    }
-                                }
-                                Column(gap: 0, skeleton: app.offers_loading, skeleton_count: 4) {
-                                    ForEach(items: app.offers, key: id) |offer| {
-                                        Row(gap: 12, padding_y: 8, align: center) {
-                                            Column(gap: 2, align: leading) {
-                                                Text(content: tr! { "zh-Hans" => "{name} {version}", "en" => "{name} {version}"; name: offer.name, version: offer.version })
-                                                Text(content: offer.description, style: caption, emphasis: secondary, lines: 2)
-                                                plugin_permissions(playback: offer.playback_control, gain: offer.audio_gain)
-                                                if !offer.fits {
-                                                    Text(content: tr! { "zh-Hans" => "仅支持 {platforms}", "en" => "{platforms} only"; platforms: offer.platforms }, style: caption, emphasis: tertiary)
-                                                }
-                                            }
-                                            Spacer
-                                            if offer.installed && !offer.newer {
-                                                Text(content: tr! { "zh-Hans" => "已安装", "en" => "Installed" }, style: caption, emphasis: secondary)
-                                            } else if offer.newer {
-                                                Button(id: update_plugin, label: tr! { "zh-Hans" => "更新", "en" => "Update" }, shape: capsule) => app.install_plugin(offer.id)
-                                            } else {
-                                                Button(id: install_plugin, label: tr! { "zh-Hans" => "安装", "en" => "Install" }, shape: capsule, prominence: prominent) => app.install_plugin(offer.id)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Row(gap: 10) {
-                    if !window.tv && !window.watch {
-                        Button(id: import_plugin, label: tr! { "zh-Hans" => "导入插件…", "en" => "Import Plugin…" }, icon: "plus", pick: draft.plugin_file, files: ".enj") => app.import_plugin(draft.plugin_file)
-                    }
-                    Spacer
-                    Button(id: close_plugins, label: tr! { "zh-Hans" => "完成", "en" => "Done" }, prominence: prominent) => app.close_plugins()
-                }
-            }
-            Shortcut(key: "escape") => app.close_plugins()
         }
     }
 }
@@ -4882,13 +4469,13 @@ pub fn delete_dialog(app: enji::Client, list: enji::Playlist) -> impl View {
             Modal(width: 360) {
                 Column(gap: 16, padding: 22) {
                     Column(gap: 6, align: leading) {
-                        Text(content: tr! { "zh-Hans" => "删除歌单「{name}」？", "en" => "Delete “{name}”?"; name: list.name }, style: title3, bold: true)
-                        Text(content: tr! { "zh-Hans" => "删除后不能恢复。", "en" => "This cannot be undone." }, style: subheadline, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "删除歌单「{name}」？", "zh-Hant" => "要刪除歌單「{name}」嗎？", "en" => "Delete “{name}”?"; name: list.name }, style: title3, bold: true)
+                        Text(content: tr! { "zh-Hans" => "删除后不能恢复。", "zh-Hant" => "刪除後無法復原。", "en" => "This cannot be undone." }, style: subheadline, emphasis: secondary)
                     }
                     Row(gap: 10) {
                         Spacer
-                        Button(id: cancel_delete, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }) => app.cancel_delete()
-                        Button(id: confirm_delete, label: tr! { "zh-Hans" => "删除", "en" => "Delete" }, role: destructive, prominence: prominent) => app.confirm_delete()
+                        Button(id: cancel_delete, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }) => app.cancel_delete()
+                        Button(id: confirm_delete, label: tr! { "zh-Hans" => "删除", "zh-Hant" => "刪除", "en" => "Delete" }, role: destructive, prominence: prominent) => app.confirm_delete()
                     }
                 }
                 Shortcut(key: "escape") => app.cancel_delete()
@@ -4903,10 +4490,10 @@ pub fn watch_delete_dialog(app: enji::Client, list: enji::Playlist) -> impl View
         Modal(width: 220) {
             ScrollView {
                 Column(gap: 10, variant: watch_modal) {
-                    Text(content: tr! { "zh-Hans" => "删除歌单「{name}」？", "en" => "Delete “{name}”?"; name: list.name }, style: headline, bold: true)
-                    Text(content: tr! { "zh-Hans" => "删除后不能恢复。", "en" => "This cannot be undone." }, style: caption, emphasis: secondary)
-                    Button(id: confirm_delete, label: tr! { "zh-Hans" => "删除", "en" => "Delete" }, role: destructive, prominence: prominent, width: fill) => app.confirm_delete()
-                    Button(id: cancel_delete, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }, width: fill) => app.cancel_delete()
+                    Text(content: tr! { "zh-Hans" => "删除歌单「{name}」？", "zh-Hant" => "要刪除歌單「{name}」嗎？", "en" => "Delete “{name}”?"; name: list.name }, style: headline, bold: true)
+                    Text(content: tr! { "zh-Hans" => "删除后不能恢复。", "zh-Hant" => "刪除後無法復原。", "en" => "This cannot be undone." }, style: caption, emphasis: secondary)
+                    Button(id: confirm_delete, label: tr! { "zh-Hans" => "删除", "zh-Hant" => "刪除", "en" => "Delete" }, role: destructive, prominence: prominent, width: fill) => app.confirm_delete()
+                    Button(id: cancel_delete, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }, width: fill) => app.cancel_delete()
                 }
             }
             Shortcut(key: "escape") => app.cancel_delete()
@@ -4924,13 +4511,13 @@ pub fn delete_download_dialog(app: enji::Client) -> impl View {
             Modal(width: 360) {
                 Column(gap: 16, padding: 22) {
                     Column(gap: 6, align: leading) {
-                        Text(content: tr! { "zh-Hans" => "删除本地文件？", "en" => "Delete Local File?" }, style: title3, bold: true)
-                        Text(content: tr! { "zh-Hans" => "将从设备中删除《{title}》的本地音频文件。", "en" => "This will delete the local audio file for “{title}” from this device."; title: app.delete_download_title }, style: subheadline, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "删除本地文件？", "zh-Hant" => "要刪除本機檔案嗎？", "en" => "Delete Local File?" }, style: title3, bold: true)
+                        Text(content: tr! { "zh-Hans" => "将从设备中删除《{title}》的本地音频文件。", "zh-Hant" => "會從裝置中刪除《{title}》的本機音訊檔案。", "en" => "This will delete the local audio file for “{title}” from this device."; title: app.delete_download_title }, style: subheadline, emphasis: secondary)
                     }
                     Row(gap: 10) {
                         Spacer
-                        Button(id: cancel_delete_download, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }) => app.cancel_delete_download()
-                        Button(id: confirm_delete_download, label: tr! { "zh-Hans" => "删除", "en" => "Delete" }, role: destructive, prominence: prominent) => app.confirm_delete_download()
+                        Button(id: cancel_delete_download, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }) => app.cancel_delete_download()
+                        Button(id: confirm_delete_download, label: tr! { "zh-Hans" => "删除", "zh-Hant" => "刪除", "en" => "Delete" }, role: destructive, prominence: prominent) => app.confirm_delete_download()
                     }
                 }
                 Shortcut(key: "escape") => app.cancel_delete_download()
@@ -4945,10 +4532,10 @@ pub fn watch_delete_download_dialog(app: enji::Client) -> impl View {
         Modal(width: 220) {
             ScrollView {
                 Column(gap: 10, variant: watch_modal) {
-                    Text(content: tr! { "zh-Hans" => "删除本地文件？", "en" => "Delete Local File?" }, style: headline, bold: true)
-                    Text(content: tr! { "zh-Hans" => "将从设备中删除《{title}》的本地音频文件。", "en" => "This will delete the local audio file for “{title}” from this device."; title: app.delete_download_title }, style: caption, emphasis: secondary)
-                    Button(id: confirm_delete_download, label: tr! { "zh-Hans" => "删除", "en" => "Delete" }, role: destructive, prominence: prominent, width: fill) => app.confirm_delete_download()
-                    Button(id: cancel_delete_download, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }, width: fill) => app.cancel_delete_download()
+                    Text(content: tr! { "zh-Hans" => "删除本地文件？", "zh-Hant" => "要刪除本機檔案嗎？", "en" => "Delete Local File?" }, style: headline, bold: true)
+                    Text(content: tr! { "zh-Hans" => "将从设备中删除《{title}》的本地音频文件。", "zh-Hant" => "會從裝置中刪除《{title}》的本機音訊檔案。", "en" => "This will delete the local audio file for “{title}” from this device."; title: app.delete_download_title }, style: caption, emphasis: secondary)
+                    Button(id: confirm_delete_download, label: tr! { "zh-Hans" => "删除", "zh-Hant" => "刪除", "en" => "Delete" }, role: destructive, prominence: prominent, width: fill) => app.confirm_delete_download()
+                    Button(id: cancel_delete_download, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }, width: fill) => app.cancel_delete_download()
                 }
             }
             Shortcut(key: "escape") => app.cancel_delete_download()
@@ -4966,8 +4553,8 @@ pub fn update_dialog(app: enji::Client) -> impl View {
             Modal(width: if window.tv { 680 } else { 440 }) {
                 Column(gap: 16, padding: 22) {
                     Column(gap: 4, align: leading) {
-                        Text(content: tr! { "zh-Hans" => "发现新版本 v{version}", "en" => "New Version v{version}"; version: app.update_version }, style: title3, bold: true)
-                        Text(content: tr! { "zh-Hans" => "当前版本 v{current}", "en" => "Current v{current}"; current: window.app_version }, style: subheadline, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "发现新版本 v{version}", "zh-Hant" => "有新版本 v{version}", "en" => "New Version v{version}"; version: app.update_version }, style: title3, bold: true)
+                        Text(content: tr! { "zh-Hans" => "当前版本 v{current}", "zh-Hant" => "目前版本 v{current}", "en" => "Current v{current}"; current: window.app_version }, style: subheadline, emphasis: secondary)
                     }
                     if app.update_notes != "" {
                         Column(height: 240) {
@@ -4980,9 +4567,9 @@ pub fn update_dialog(app: enji::Client) -> impl View {
                     }
                     Row(gap: 10) {
                         Spacer
-                        Button(id: dismiss_update, label: tr! { "zh-Hans" => "稍后", "en" => "Later" }) => app.dismiss_update_modal()
+                        Button(id: dismiss_update, label: tr! { "zh-Hans" => "稍后", "zh-Hant" => "稍後", "en" => "Later" }) => app.dismiss_update_modal()
                         if app.github_link_supported {
-                            Button(id: open_update_release, label: tr! { "zh-Hans" => "前往 GitHub 下载", "en" => "Download on GitHub" }, icon: "arrow.up.right.square", prominence: prominent) => app.open_update_release()
+                            Button(id: open_update_release, label: tr! { "zh-Hans" => "前往 GitHub 下载", "zh-Hant" => "前往 GitHub 下載", "en" => "Download on GitHub" }, icon: "arrow.up.right.square", prominence: prominent) => app.open_update_release()
                         }
                     }
                 }
@@ -4998,12 +4585,12 @@ pub fn watch_update_dialog(app: enji::Client) -> impl View {
         Modal(width: 220) {
             ScrollView {
                 Column(gap: 10, variant: watch_modal) {
-                    Text(content: tr! { "zh-Hans" => "发现新版本 v{version}", "en" => "New Version v{version}"; version: app.update_version }, style: headline, bold: true)
-                    Text(content: tr! { "zh-Hans" => "当前版本 v{current}", "en" => "Current v{current}"; current: window.app_version }, style: caption, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "发现新版本 v{version}", "zh-Hant" => "有新版本 v{version}", "en" => "New Version v{version}"; version: app.update_version }, style: headline, bold: true)
+                    Text(content: tr! { "zh-Hans" => "当前版本 v{current}", "zh-Hant" => "目前版本 v{current}", "en" => "Current v{current}"; current: window.app_version }, style: caption, emphasis: secondary)
                     if app.update_notes != "" {
                         Text(content: app.update_notes, style: caption)
                     }
-                    Button(id: dismiss_update, label: tr! { "zh-Hans" => "知道了", "en" => "OK" }, prominence: prominent, width: fill) => app.dismiss_update_modal()
+                    Button(id: dismiss_update, label: tr! { "zh-Hans" => "知道了", "zh-Hant" => "知道了", "en" => "OK" }, prominence: prominent, width: fill) => app.dismiss_update_modal()
                 }
             }
             Shortcut(key: "escape") => app.dismiss_update_modal()
@@ -5017,7 +4604,7 @@ pub fn comments_panel(app: enji::Client) -> impl View {
     ui! {
         ScrollView(indicators: hidden) {
             Column(gap: 20, padding_x: 14, padding_y: 88) {
-                Text(content: tr! { "zh-Hans" => "评论 {count}", "en" => "Comments {count}"; count: app.comments_total }, style: title2, bold: true)
+                Text(content: tr! { "zh-Hans" => "评论 {count}", "zh-Hant" => "留言 {count}", "en" => "Comments {count}"; count: app.comments_total }, style: title2, bold: true)
                 Column(gap: 20, skeleton: app.comments_loading && app.comments_total == 0, skeleton_count: 5) {
                     ForEach(items: app.comments, key: id) |comment| {
                         Row(gap: 12, align: top) {
@@ -5035,9 +4622,9 @@ pub fn comments_panel(app: enji::Client) -> impl View {
                     }
                 }
                 if app.comments_loading && app.comments_total > 0 {
-                    Progress(label: tr! { "zh-Hans" => "正在加载评论", "en" => "Loading comments" })
+                    Progress(label: tr! { "zh-Hans" => "正在加载评论", "zh-Hant" => "正在載入留言", "en" => "Loading comments" })
                 } else if app.comments_more {
-                    Button(id: more_comments, label: tr! { "zh-Hans" => "更多评论", "en" => "More Comments" }) => app.more_comments()
+                    Button(id: more_comments, label: tr! { "zh-Hans" => "更多评论", "zh-Hant" => "更多留言", "en" => "More Comments" }) => app.more_comments()
                 }
             }
         }
@@ -5089,38 +4676,17 @@ pub fn loudness_settings(app: enji::Client) -> impl View {
                 Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                     Column(width: 22, align: center) {
                         Stack(variant: quiet) {
-                            Label(title: tr! { "zh-Hans" => "响度归一化", "en" => "Loudness Normalization" }, icon: "waveform", display: icon, font_size: 15)
+                            Label(title: tr! { "zh-Hans" => "响度归一化", "zh-Hant" => "音量平衡", "en" => "Loudness Normalization" }, icon: "waveform", display: icon, font_size: 15)
                         }
                     }
-                    Text(content: tr! { "zh-Hans" => "响度归一化", "en" => "Loudness Normalization" })
+                    Text(content: tr! { "zh-Hans" => "响度归一化", "zh-Hant" => "音量平衡", "en" => "Loudness Normalization" })
                     Spacer
-                    Switch(id: loudness_enabled, label: tr! { "zh-Hans" => "响度归一化", "en" => "Loudness Normalization" }, label_hidden: true, checked: app.loudness_enabled, style: switch) => app.set_loudness_enabled(app.loudness_enabled)
+                    Switch(id: loudness_enabled, label: tr! { "zh-Hans" => "响度归一化", "zh-Hant" => "音量平衡", "en" => "Loudness Normalization" }, label_hidden: true, checked: app.loudness_enabled, style: switch) => app.set_loudness_enabled(app.loudness_enabled)
                 }
                 Column(gap: 6, padding_x: 16, padding_y: 10, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "让歌曲之间的音量更接近。更改从下次播放起生效，位完美输出不作调整。", "en" => "Keep songs at a similar volume. Changes apply the next time playback starts. Bit-perfect output is unchanged." }, style: caption, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "让歌曲之间的音量更接近。更改从下次播放起生效，位完美输出不作调整。", "zh-Hant" => "讓每首歌的音量更接近。變更從下次播放起生效，位元完美輸出不會調整。", "en" => "Keep songs at a similar volume. Changes apply the next time playback starts. Bit-perfect output is unchanged." }, style: caption, emphasis: secondary)
                     if app.loudness_enabled {
-                        Text(content: tr! { "zh-Hans" => "未知响度在后台测量，不会为此下载歌曲。", "en" => "Unknown loudness is measured in the background without downloading music just for analysis." }, style: caption, emphasis: secondary)
-                        if app.has_gain_plugins {
-                            Column(gap: 8, padding_y: 4, align: leading) {
-                                Text(content: tr! { "zh-Hans" => "响度处理方式", "en" => "Normalization Method" }, style: subheadline, bold: true)
-                                Flow(gap: 6) {
-                                    if app.loudness_provider == "" {
-                                        Button(id: gain_builtin_selected, label: tr! { "zh-Hans" => "内置（已选）", "en" => "Built-in (selected)" }, icon: "checkmark", shape: chip, prominence: prominent) => app.set_loudness_provider("")
-                                    } else {
-                                        Button(id: gain_builtin, label: tr! { "zh-Hans" => "内置", "en" => "Built-in" }, shape: chip) => app.set_loudness_provider("")
-                                    }
-                                    ForEach(items: app.plugins, key: id) |plugin| {
-                                        if plugin.enabled && plugin.fits && plugin.audio_gain {
-                                            if app.loudness_provider == plugin.id {
-                                                Button(id: gain_plugin_selected, label: tr! { "zh-Hans" => "{name}（已选）", "en" => "{name} (selected)"; name: plugin.name }, icon: "checkmark", shape: chip, prominence: prominent) => app.set_loudness_provider(plugin.id)
-                                            } else {
-                                                Button(id: gain_plugin, label: plugin.name, shape: chip) => app.set_loudness_provider(plugin.id)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        Text(content: tr! { "zh-Hans" => "未知响度在后台测量，不会为此下载歌曲。", "zh-Hant" => "響度未知的歌曲會在背景測量，不會為此下載歌曲。", "en" => "Unknown loudness is measured in the background without downloading music just for analysis." }, style: caption, emphasis: secondary)
                     }
                 }
             }
@@ -5132,29 +4698,10 @@ pub fn loudness_settings(app: enji::Client) -> impl View {
 pub fn watch_loudness_settings(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 8, align: leading) {
-            Switch(id: loudness_enabled, label: tr! { "zh-Hans" => "响度归一化", "en" => "Loudness Normalization" }, checked: app.loudness_enabled, style: switch) => app.set_loudness_enabled(app.loudness_enabled)
-            Text(content: tr! { "zh-Hans" => "让歌曲之间的音量更接近。更改从下次播放起生效，位完美输出不作调整。", "en" => "Keep songs at a similar volume. Changes apply the next time playback starts. Bit-perfect output is unchanged." }, style: caption, emphasis: secondary)
+            Switch(id: loudness_enabled, label: tr! { "zh-Hans" => "响度归一化", "zh-Hant" => "音量平衡", "en" => "Loudness Normalization" }, checked: app.loudness_enabled, style: switch) => app.set_loudness_enabled(app.loudness_enabled)
+            Text(content: tr! { "zh-Hans" => "让歌曲之间的音量更接近。更改从下次播放起生效，位完美输出不作调整。", "zh-Hant" => "讓每首歌的音量更接近。變更從下次播放起生效，位元完美輸出不會調整。", "en" => "Keep songs at a similar volume. Changes apply the next time playback starts. Bit-perfect output is unchanged." }, style: caption, emphasis: secondary)
             if app.loudness_enabled {
-                Text(content: tr! { "zh-Hans" => "未知响度在后台测量，不会为此下载歌曲。", "en" => "Unknown loudness is measured in the background without downloading music just for analysis." }, style: caption, emphasis: secondary)
-                if app.has_gain_plugins {
-                    Text(content: tr! { "zh-Hans" => "响度处理方式", "en" => "Normalization Method" }, style: subheadline, bold: true)
-                    Flow(gap: 6) {
-                        if app.loudness_provider == "" {
-                            Button(id: gain_builtin_selected, label: tr! { "zh-Hans" => "内置（已选）", "en" => "Built-in (selected)" }, icon: "checkmark", shape: chip, prominence: prominent) => app.set_loudness_provider("")
-                        } else {
-                            Button(id: gain_builtin, label: tr! { "zh-Hans" => "内置", "en" => "Built-in" }, shape: chip) => app.set_loudness_provider("")
-                        }
-                        ForEach(items: app.plugins, key: id) |plugin| {
-                            if plugin.enabled && plugin.fits && plugin.audio_gain {
-                                if app.loudness_provider == plugin.id {
-                                    Button(id: gain_plugin_selected, label: tr! { "zh-Hans" => "{name}（已选）", "en" => "{name} (selected)"; name: plugin.name }, icon: "checkmark", shape: chip, prominence: prominent) => app.set_loudness_provider(plugin.id)
-                                } else {
-                                    Button(id: gain_plugin, label: plugin.name, shape: chip) => app.set_loudness_provider(plugin.id)
-                                }
-                            }
-                        }
-                    }
-                }
+                Text(content: tr! { "zh-Hans" => "未知响度在后台测量，不会为此下载歌曲。", "zh-Hant" => "響度未知的歌曲會在背景測量，不會為此下載歌曲。", "en" => "Unknown loudness is measured in the background without downloading music just for analysis." }, style: caption, emphasis: secondary)
             }
         }
     }
@@ -5170,7 +4717,7 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
             Navigation(id: settings_navigation, path: draft.settings_path) {
                 ScrollView(restore_key: "settings") {
                     Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                        Text(content: tr! { "zh-Hans" => "设置", "en" => "Settings" }, style: large_title)
+                        Text(content: tr! { "zh-Hans" => "设置", "zh-Hant" => "設定", "en" => "Settings" }, style: large_title)
                         if app.netease {
                             Stack(variant: card) {
                                 settings_account_entry(app: app)
@@ -5182,10 +4729,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                     Row(gap: 12, align: center) {
                                         Column(width: 22, align: center) {
                                             Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "播放与音频", "en" => "Playback & Audio" }, icon: "headphones", display: icon, font_size: 15)
+                                                Label(title: tr! { "zh-Hans" => "播放与音频", "zh-Hant" => "播放與音訊", "en" => "Playback & Audio" }, icon: "headphones", display: icon, font_size: 15)
                                             }
                                         }
-                                        Text(content: tr! { "zh-Hans" => "播放与音频", "en" => "Playback & Audio" })
+                                        Text(content: tr! { "zh-Hans" => "播放与音频", "zh-Hant" => "播放與音訊", "en" => "Playback & Audio" })
                                     }
                                 }
                                 Column(padding_x: 16) { Divider }
@@ -5193,10 +4740,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                     Row(gap: 12, align: center) {
                                         Column(width: 22, align: center) {
                                             Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "歌词", "en" => "Lyrics" }, icon: "quote.bubble", display: icon, font_size: 15)
+                                                Label(title: tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" }, icon: "quote.bubble", display: icon, font_size: 15)
                                             }
                                         }
-                                        Text(content: tr! { "zh-Hans" => "歌词", "en" => "Lyrics" })
+                                        Text(content: tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" })
                                     }
                                 }
                                 if app.desktop_lyrics_supported || app.desktop_style_supported {
@@ -5205,10 +4752,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                         Row(gap: 12, align: center) {
                                             Column(width: 22, align: center) {
                                                 Stack(variant: quiet) {
-                                                    Label(title: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" }, icon: "captions.bubble", display: icon, font_size: 15)
+                                                    Label(title: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" }, icon: "captions.bubble", display: icon, font_size: 15)
                                                 }
                                             }
-                                            Text(content: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" })
+                                            Text(content: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" })
                                         }
                                     }
                                 }
@@ -5218,10 +4765,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                         Row(gap: 12, align: center) {
                                             Column(width: 22, align: center) {
                                                 Stack(variant: quiet) {
-                                                    Label(title: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, icon: "folder", display: icon, font_size: 15)
+                                                    Label(title: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, icon: "folder", display: icon, font_size: 15)
                                                 }
                                             }
-                                            Text(content: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" })
+                                            Text(content: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" })
                                         }
                                     }
                                 }
@@ -5230,10 +4777,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                     Row(gap: 12, align: center) {
                                         Column(width: 22, align: center) {
                                             Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "外观与语言", "en" => "Appearance & Language" }, icon: "paintpalette", display: icon, font_size: 15)
+                                                Label(title: tr! { "zh-Hans" => "外观与语言", "zh-Hant" => "外觀與語言", "en" => "Appearance & Language" }, icon: "paintpalette", display: icon, font_size: 15)
                                             }
                                         }
-                                        Text(content: tr! { "zh-Hans" => "外观与语言", "en" => "Appearance & Language" })
+                                        Text(content: tr! { "zh-Hans" => "外观与语言", "zh-Hant" => "外觀與語言", "en" => "Appearance & Language" })
                                     }
                                 }
                                 if app.fonts_available && !window.tv {
@@ -5242,10 +4789,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                         Row(gap: 12, align: center) {
                                             Column(width: 22, align: center) {
                                                 Stack(variant: quiet) {
-                                                    Label(title: tr! { "zh-Hans" => "字体", "en" => "Fonts" }, icon: "textformat", display: icon, font_size: 15)
+                                                    Label(title: tr! { "zh-Hans" => "字体", "zh-Hant" => "字型", "en" => "Fonts" }, icon: "textformat", display: icon, font_size: 15)
                                                 }
                                             }
-                                            Text(content: tr! { "zh-Hans" => "字体", "en" => "Fonts" })
+                                            Text(content: tr! { "zh-Hans" => "字体", "zh-Hant" => "字型", "en" => "Fonts" })
                                         }
                                     }
                                 }
@@ -5255,10 +4802,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                         Row(gap: 12, align: center) {
                                             Column(width: 22, align: center) {
                                                 Stack(variant: quiet) {
-                                                    Label(title: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" }, icon: "pip.enter", display: icon, font_size: 15)
+                                                    Label(title: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" }, icon: "pip.enter", display: icon, font_size: 15)
                                                 }
                                             }
-                                            Text(content: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" })
+                                            Text(content: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" })
                                         }
                                     }
                                 }
@@ -5268,10 +4815,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                         Row(gap: 12, align: center) {
                                             Column(width: 22, align: center) {
                                                 Stack(variant: quiet) {
-                                                    Label(title: tr! { "zh-Hans" => "快捷键", "en" => "Keyboard Shortcuts" }, icon: "keyboard", display: icon, font_size: 15)
+                                                    Label(title: tr! { "zh-Hans" => "快捷键", "zh-Hant" => "鍵盤快速鍵", "en" => "Keyboard Shortcuts" }, icon: "keyboard", display: icon, font_size: 15)
                                                 }
                                             }
-                                            Text(content: tr! { "zh-Hans" => "快捷键", "en" => "Keyboard Shortcuts" })
+                                            Text(content: tr! { "zh-Hans" => "快捷键", "zh-Hant" => "鍵盤快速鍵", "en" => "Keyboard Shortcuts" })
                                         }
                                     }
                                 }
@@ -5283,34 +4830,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                     Row(gap: 12, align: center) {
                                         Column(width: 22, align: center) {
                                             Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "可选功能", "en" => "Optional Features" }, icon: "switch.2", display: icon, font_size: 15)
+                                                Label(title: tr! { "zh-Hans" => "可选功能", "zh-Hant" => "選用功能", "en" => "Optional Features" }, icon: "switch.2", display: icon, font_size: 15)
                                             }
                                         }
-                                        Text(content: tr! { "zh-Hans" => "可选功能", "en" => "Optional Features" })
-                                    }
-                                }
-                                Column(padding_x: 16) { Divider }
-                                NavLink(id: settings_plugins, route: SettingsRoute::Plugins) {
-                                    Row(gap: 12, align: center) {
-                                        Column(width: 22, align: center) {
-                                            Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "插件", "en" => "Plugins" }, icon: "puzzlepiece.extension", display: icon, font_size: 15)
-                                            }
-                                        }
-                                        Text(content: tr! { "zh-Hans" => "插件", "en" => "Plugins" })
-                                    }
-                                }
-                                if app.web_ui_available {
-                                    Column(padding_x: 16) { Divider }
-                                    NavLink(id: settings_web_ui, route: SettingsRoute::WebUi) {
-                                        Row(gap: 12, align: center) {
-                                            Column(width: 22, align: center) {
-                                                Stack(variant: quiet) {
-                                                    Label(title: tr! { "zh-Hans" => "网页控制", "en" => "WebUI" }, icon: "globe", display: icon, font_size: 15)
-                                                }
-                                            }
-                                            Text(content: tr! { "zh-Hans" => "网页控制", "en" => "WebUI" })
-                                        }
+                                        Text(content: tr! { "zh-Hans" => "可选功能", "zh-Hant" => "選用功能", "en" => "Optional Features" })
                                     }
                                 }
                                 Column(padding_x: 16) { Divider }
@@ -5318,10 +4841,10 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                     Row(gap: 12, align: center) {
                                         Column(width: 22, align: center) {
                                             Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "运行日志", "en" => "Runtime Logs" }, icon: "list.bullet.rectangle", display: icon, font_size: 15)
+                                                Label(title: tr! { "zh-Hans" => "运行日志", "zh-Hant" => "執行記錄", "en" => "Runtime Logs" }, icon: "list.bullet.rectangle", display: icon, font_size: 15)
                                             }
                                         }
-                                        Text(content: tr! { "zh-Hans" => "运行日志", "en" => "Runtime Logs" })
+                                        Text(content: tr! { "zh-Hans" => "运行日志", "zh-Hant" => "執行記錄", "en" => "Runtime Logs" })
                                     }
                                 }
                             }
@@ -5354,8 +4877,6 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                             }
                         }
                         SettingsRoute::Features => { optional_settings(app: app) }
-                        SettingsRoute::Plugins => { plugins_settings(app: app) }
-                        SettingsRoute::WebUi => { web_ui_settings(app: app) }
                         SettingsRoute::RuntimeLogs => { runtime_logs_settings(app: app) }
                     }
                 }
@@ -5369,71 +4890,52 @@ pub fn settings_identity(app: enji::Client) -> impl View {
     ui! {
         Column(gap: 0) {
             Row(gap: 14, padding: 16, align: center) {
-                Image(source: "assets/mark.png", width: 42, height: 42, label: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" })
+                Image(source: "assets/mark.png", width: 42, height: 42, label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" })
                 Column(gap: 3, align: leading) {
-                    Text(content: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" }, style: headline)
-                    Text(content: tr! { "zh-Hans" => "版本 {version}", "en" => "Version {version}"; version: window.app_version }, style: caption, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" }, style: headline)
+                    Text(content: tr! { "zh-Hans" => "版本 {version}", "zh-Hant" => "版本 {version}", "en" => "Version {version}"; version: window.app_version }, style: caption, emphasis: secondary)
                     if app.bern_credit {
                         if app.bern_link_supported {
-                            Button(id: open_bern_homepage, label: tr! { "zh-Hans" => "使用Bern框架荣誉构建", "en" => "Proudly built with Bern" }, cursor: pointer) {
-                                Text(content: tr! { "zh-Hans" => "使用Bern框架荣誉构建", "en" => "Proudly built with Bern" }, style: caption, emphasis: tertiary)
+                            Button(id: open_bern_homepage, label: tr! { "zh-Hans" => "使用Bern框架荣誉构建", "zh-Hant" => "以 Bern 框架打造", "en" => "Proudly built with Bern" }, cursor: pointer) {
+                                Text(content: tr! { "zh-Hans" => "使用Bern框架荣誉构建", "zh-Hant" => "以 Bern 框架打造", "en" => "Proudly built with Bern" }, style: caption, emphasis: tertiary)
                             } => app.open_bern_homepage()
                         } else {
-                            Text(content: tr! { "zh-Hans" => "使用Bern框架荣誉构建", "en" => "Proudly built with Bern" }, style: caption, emphasis: tertiary)
+                            Text(content: tr! { "zh-Hans" => "使用Bern框架荣誉构建", "zh-Hant" => "以 Bern 框架打造", "en" => "Proudly built with Bern" }, style: caption, emphasis: tertiary)
                         }
                     }
                 }
                 Spacer
             }
-            Column(padding_x: 16) { Divider }
-            if app.update_checking {
-                Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
-                    Progress(label: tr! { "zh-Hans" => "正在检查更新…", "en" => "Checking for Updates…" })
-                    Spacer
-                }
-            } else {
-                Button(id: check_update, label: tr! { "zh-Hans" => "检查更新", "en" => "Check for Updates" }, variant: row, width: fill) {
-                    Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
-                        Column(width: 22, align: center) {
-                            Stack(variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "检查更新", "en" => "Check for Updates" }, icon: "arrow.clockwise", display: icon, font_size: 15)
-                            }
-                        }
-                        Text(content: tr! { "zh-Hans" => "检查更新", "en" => "Check for Updates" })
-                        Spacer
-                    }
-                } => app.check_update()
-            }
             if app.github_link_supported && !window.watch {
                 Column(padding_x: 16) { Divider }
-                Button(id: open_github_repo, label: tr! { "zh-Hans" => "GitHub", "en" => "GitHub" }, variant: row, width: fill) {
+                Button(id: open_github_repo, label: tr! { "zh-Hans" => "基于 Enji 开发", "zh-Hant" => "以 Enji 為基礎", "en" => "Based on Enji" }, variant: row, width: fill) {
                     Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
                         Column(width: 22, align: center) {
                             Stack(variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "GitHub", "en" => "GitHub" }, icon: "globe", display: icon, font_size: 15)
+                                Label(title: tr! { "zh-Hans" => "基于 Enji 开发", "zh-Hant" => "以 Enji 為基礎", "en" => "Based on Enji" }, icon: "globe", display: icon, font_size: 15)
                             }
                         }
-                        Text(content: tr! { "zh-Hans" => "GitHub", "en" => "GitHub" })
+                        Text(content: tr! { "zh-Hans" => "基于 Enji 开发", "zh-Hant" => "以 Enji 為基礎", "en" => "Based on Enji" })
                         Spacer
                         Stack(variant: quiet) {
-                            Label(title: tr! { "zh-Hans" => "打开", "en" => "Open" }, icon: "arrow.up.right.square", display: icon, font_size: 13)
+                            Label(title: tr! { "zh-Hans" => "打开", "zh-Hant" => "開啟", "en" => "Open" }, icon: "arrow.up.right.square", display: icon, font_size: 13)
                         }
                     }
                 } => app.open_github_repo()
             }
             if app.external_ai_available && !window.watch {
                 Column(padding_x: 16) { Divider }
-                Button(id: copy_external_ai_prompt, label: tr! { "zh-Hans" => "对接外部 AI", "en" => "External AI" }, variant: row, width: fill) {
+                Button(id: copy_external_ai_prompt, label: tr! { "zh-Hans" => "对接外部 AI", "zh-Hant" => "連接外部 AI", "en" => "External AI" }, variant: row, width: fill) {
                     Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
                         Column(width: 22, align: center) {
                             Stack(variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "对接外部 AI", "en" => "External AI" }, icon: "sparkles", display: icon, font_size: 15)
+                                Label(title: tr! { "zh-Hans" => "对接外部 AI", "zh-Hant" => "連接外部 AI", "en" => "External AI" }, icon: "sparkles", display: icon, font_size: 15)
                             }
                         }
-                        Text(content: tr! { "zh-Hans" => "对接外部 AI", "en" => "External AI" })
+                        Text(content: tr! { "zh-Hans" => "对接外部 AI", "zh-Hant" => "連接外部 AI", "en" => "External AI" })
                         Spacer
                         Stack(variant: quiet) {
-                            Label(title: tr! { "zh-Hans" => "复制", "en" => "Copy" }, icon: "square.on.square", display: icon, font_size: 13)
+                            Label(title: tr! { "zh-Hans" => "复制", "zh-Hant" => "複製", "en" => "Copy" }, icon: "square.on.square", display: icon, font_size: 13)
                         }
                     }
                 } => app.copy_external_ai_prompt()
@@ -5446,25 +4948,25 @@ pub fn settings_identity(app: enji::Client) -> impl View {
 pub fn settings_account_entry(app: enji::Client) -> impl View {
     ui! {
         if app.login == Login::In {
-            Button(id: open_account, label: tr! { "zh-Hans" => "个人资料：{name}", "en" => "Profile: {name}"; name: app.nickname }, variant: row, width: fill) {
+            Button(id: open_account, label: tr! { "zh-Hans" => "个人资料：{name}", "zh-Hant" => "個人資料：{name}", "en" => "Profile: {name}"; name: app.nickname }, variant: row, width: fill) {
                 Row(gap: 14, padding: 16, align: center) {
                     Image(source: app.avatar, width: 52, height: 52, fit: cover, corner: 26)
                     Column(gap: 2, align: leading) {
                         Text(content: app.nickname, style: title3, bold: true, lines: 1)
-                        Text(content: tr! { "zh-Hans" => "网易云音乐", "en" => "NetEase Cloud Music" }, style: caption, emphasis: secondary, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "网易云音乐", "zh-Hant" => "網易雲音樂", "en" => "NetEase Cloud Music" }, style: caption, emphasis: secondary, lines: 1)
                     }
                     Spacer
                     Stack(variant: quiet) {
-                        Label(title: tr! { "zh-Hans" => "个人资料", "en" => "Profile" }, icon: "chevron.right", display: icon, font_size: 13)
+                        Label(title: tr! { "zh-Hans" => "个人资料", "zh-Hant" => "個人資料", "en" => "Profile" }, icon: "chevron.right", display: icon, font_size: 13)
                     }
                 }
             } => app.open_account()
         } else {
             Row(gap: 14, padding: 16, align: center) {
-                Image(source: "assets/mark.png", width: 44, height: 44, label: tr! { "zh-Hans" => "Enji Music", "en" => "Enji Music" })
-                Text(content: tr! { "zh-Hans" => "未登录", "en" => "Not Signed In" }, style: headline)
+                Image(source: "assets/mark.png", width: 44, height: 44, label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" })
+                Text(content: tr! { "zh-Hans" => "未登录", "zh-Hant" => "尚未登入", "en" => "Not Signed In" }, style: headline)
                 Spacer
-                Button(id: settings_sign_in, label: tr! { "zh-Hans" => "扫码登录", "en" => "Sign In" }, icon: "qrcode", prominence: prominent, shape: capsule) => app.sign_in()
+                Button(id: settings_sign_in, label: tr! { "zh-Hans" => "扫码登录", "zh-Hant" => "掃描登入", "en" => "Sign In" }, icon: "qrcode", prominence: prominent, shape: capsule) => app.sign_in()
             }
         }
     }
@@ -5476,20 +4978,20 @@ pub fn desktop_lyric_type(app: enji::Client) -> impl View {
         if !window.tv && !window.watch {
             Section {
                 Column(gap: 4) {
-                    Text(content: tr! { "zh-Hans" => "主行字号：{size}", "en" => "Primary text size: {size}"; size: app.desktop_style.primary_size })
-                    Slider(id: desktop_primary_size, label: tr! { "zh-Hans" => "主行字号", "en" => "Primary text size" }, label_hidden: true, continuous: true, current: app.desktop_style.primary_size, min: 10, max: 72, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::PrimarySize, app.desktop_style.primary_size)
+                    Text(content: tr! { "zh-Hans" => "主行字号：{size}", "zh-Hant" => "主要歌詞大小：{size}", "en" => "Primary text size: {size}"; size: app.desktop_style.primary_size })
+                    Slider(id: desktop_primary_size, label: tr! { "zh-Hans" => "主行字号", "zh-Hant" => "主要歌詞大小", "en" => "Primary text size" }, label_hidden: true, continuous: true, current: app.desktop_style.primary_size, min: 10, max: 72, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::PrimarySize, app.desktop_style.primary_size)
                 }
-                ColorPicker(id: desktop_primary_color, label: tr! { "zh-Hans" => "主行颜色", "en" => "Primary color" }, current: app.desktop_style.primary_rgb) => app.set_desktop_lyric_color(true, app.desktop_style.primary_rgb)
+                ColorPicker(id: desktop_primary_color, label: tr! { "zh-Hans" => "主行颜色", "zh-Hant" => "主要歌詞顏色", "en" => "Primary color" }, current: app.desktop_style.primary_rgb) => app.set_desktop_lyric_color(true, app.desktop_style.primary_rgb)
                 Column(gap: 4) {
-                    Text(content: tr! { "zh-Hans" => "副行字号：{size}", "en" => "Secondary text size: {size}"; size: app.desktop_style.secondary_size })
-                    Slider(id: desktop_secondary_size, label: tr! { "zh-Hans" => "副行字号", "en" => "Secondary text size" }, label_hidden: true, continuous: true, current: app.desktop_style.secondary_size, min: 10, max: 72, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::SecondarySize, app.desktop_style.secondary_size)
+                    Text(content: tr! { "zh-Hans" => "副行字号：{size}", "zh-Hant" => "次要歌詞大小：{size}", "en" => "Secondary text size: {size}"; size: app.desktop_style.secondary_size })
+                    Slider(id: desktop_secondary_size, label: tr! { "zh-Hans" => "副行字号", "zh-Hant" => "次要歌詞大小", "en" => "Secondary text size" }, label_hidden: true, continuous: true, current: app.desktop_style.secondary_size, min: 10, max: 72, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::SecondarySize, app.desktop_style.secondary_size)
                 }
-                ColorPicker(id: desktop_secondary_color, label: tr! { "zh-Hans" => "副行颜色", "en" => "Secondary color" }, current: app.desktop_style.secondary_rgb) => app.set_desktop_lyric_color(false, app.desktop_style.secondary_rgb)
+                ColorPicker(id: desktop_secondary_color, label: tr! { "zh-Hans" => "副行颜色", "zh-Hant" => "次要歌詞顏色", "en" => "Secondary color" }, current: app.desktop_style.secondary_rgb) => app.set_desktop_lyric_color(false, app.desktop_style.secondary_rgb)
                 Column(gap: 4) {
-                    Text(content: tr! { "zh-Hans" => "整体不透明度：{value}%", "en" => "Overall opacity: {value}%"; value: app.desktop_style.opacity })
-                    Slider(id: desktop_opacity, label: tr! { "zh-Hans" => "整体不透明度", "en" => "Overall opacity" }, label_hidden: true, continuous: true, current: app.desktop_style.opacity, min: 0, max: 100, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::Opacity, app.desktop_style.opacity)
+                    Text(content: tr! { "zh-Hans" => "整体不透明度：{value}%", "zh-Hant" => "整體不透明度：{value}%", "en" => "Overall opacity: {value}%"; value: app.desktop_style.opacity })
+                    Slider(id: desktop_opacity, label: tr! { "zh-Hans" => "整体不透明度", "zh-Hant" => "整體不透明度", "en" => "Overall opacity" }, label_hidden: true, continuous: true, current: app.desktop_style.opacity, min: 0, max: 100, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::Opacity, app.desktop_style.opacity)
                 }
-                Picker(id: desktop_lyric_effect, label: tr! { "zh-Hans" => "文字效果", "en" => "Text Effect" }, selected: app.desktop_style.effect, style: menu) => app.set_desktop_lyric_effect(app.desktop_style.effect)
+                Picker(id: desktop_lyric_effect, label: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" }, selected: app.desktop_style.effect, style: menu) => app.set_desktop_lyric_effect(app.desktop_style.effect)
             }
         }
     }
@@ -5500,68 +5002,69 @@ pub fn desktop_lyrics_settings(app: enji::Client) -> impl View {
     ui! {
         ScrollView(restore_key: "settings:desktop_lyrics") {
             Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                Text(content: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" }, style: large_title)
+                Text(content: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" }, style: large_title)
                 if app.desktop_lyrics_supported {
                     Stack(variant: card) {
                         Column(gap: 0) {
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "显示桌面歌词", "en" => "Show Desktop Lyrics" }, icon: "captions.bubble", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "显示桌面歌词", "zh-Hant" => "顯示桌面歌詞", "en" => "Show Desktop Lyrics" }, icon: "captions.bubble", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "显示桌面歌词", "en" => "Show Desktop Lyrics" })
+                                Text(content: tr! { "zh-Hans" => "显示桌面歌词", "zh-Hant" => "顯示桌面歌詞", "en" => "Show Desktop Lyrics" })
                                 Spacer
-                                Switch(id: desktop_lyrics, label: tr! { "zh-Hans" => "显示桌面歌词", "en" => "Show Desktop Lyrics" }, label_hidden: true, checked: app.desktop_lyrics, style: switch) => app.set_desktop_lyrics(app.desktop_lyrics)
+                                Switch(id: desktop_lyrics, label: tr! { "zh-Hans" => "显示桌面歌词", "zh-Hant" => "顯示桌面歌詞", "en" => "Show Desktop Lyrics" }, label_hidden: true, checked: app.desktop_lyrics, style: switch) => app.set_desktop_lyrics(app.desktop_lyrics)
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "锁定桌面歌词", "en" => "Lock Desktop Lyrics" }, icon: "lock", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "锁定桌面歌词", "zh-Hant" => "鎖定桌面歌詞", "en" => "Lock Desktop Lyrics" }, icon: "lock", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "锁定桌面歌词", "en" => "Lock Desktop Lyrics" })
+                                Text(content: tr! { "zh-Hans" => "锁定桌面歌词", "zh-Hant" => "鎖定桌面歌詞", "en" => "Lock Desktop Lyrics" })
                                 Spacer
-                                Switch(id: desktop_lyrics_locked, label: tr! { "zh-Hans" => "锁定桌面歌词", "en" => "Lock Desktop Lyrics" }, label_hidden: true, checked: app.desktop_lyrics_locked, style: switch) => app.set_desktop_lyrics_locked(app.desktop_lyrics_locked)
+                                Switch(id: desktop_lyrics_locked, label: tr! { "zh-Hans" => "锁定桌面歌词", "zh-Hant" => "鎖定桌面歌詞", "en" => "Lock Desktop Lyrics" }, label_hidden: true, checked: app.desktop_lyrics_locked, style: switch) => app.set_desktop_lyrics_locked(app.desktop_lyrics_locked)
                             }
                         }
                     }
                 }
+                Slot(id: desktop_lyrics_style)
                 if !window.tv && !window.watch && app.desktop_style_supported {
                     Stack(variant: card) {
                         Column(gap: 0) {
                             Column(gap: 6, padding_x: 16, padding_y: 12) {
-                                Text(content: tr! { "zh-Hans" => "主行字号：{size}", "en" => "Primary text size: {size}"; size: app.desktop_style.primary_size })
-                                Slider(id: desktop_primary_size, label: tr! { "zh-Hans" => "主行字号", "en" => "Primary text size" }, label_hidden: true, continuous: true, current: app.desktop_style.primary_size, min: 10, max: 72, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::PrimarySize, app.desktop_style.primary_size)
+                                Text(content: tr! { "zh-Hans" => "主行字号：{size}", "zh-Hant" => "主要歌詞大小：{size}", "en" => "Primary text size: {size}"; size: app.desktop_style.primary_size })
+                                Slider(id: desktop_primary_size, label: tr! { "zh-Hans" => "主行字号", "zh-Hant" => "主要歌詞大小", "en" => "Primary text size" }, label_hidden: true, continuous: true, current: app.desktop_style.primary_size, min: 10, max: 72, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::PrimarySize, app.desktop_style.primary_size)
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                Text(content: tr! { "zh-Hans" => "主行颜色", "en" => "Primary color" })
+                                Text(content: tr! { "zh-Hans" => "主行颜色", "zh-Hant" => "主要歌詞顏色", "en" => "Primary color" })
                                 Spacer
-                                ColorPicker(id: desktop_primary_color, label: tr! { "zh-Hans" => "主行颜色", "en" => "Primary color" }, label_hidden: true, current: app.desktop_style.primary_rgb) => app.set_desktop_lyric_color(true, app.desktop_style.primary_rgb)
+                                ColorPicker(id: desktop_primary_color, label: tr! { "zh-Hans" => "主行颜色", "zh-Hant" => "主要歌詞顏色", "en" => "Primary color" }, label_hidden: true, current: app.desktop_style.primary_rgb) => app.set_desktop_lyric_color(true, app.desktop_style.primary_rgb)
                             }
                             Column(padding_x: 16) { Divider }
                             Column(gap: 6, padding_x: 16, padding_y: 12) {
-                                Text(content: tr! { "zh-Hans" => "副行字号：{size}", "en" => "Secondary text size: {size}"; size: app.desktop_style.secondary_size })
-                                Slider(id: desktop_secondary_size, label: tr! { "zh-Hans" => "副行字号", "en" => "Secondary text size" }, label_hidden: true, continuous: true, current: app.desktop_style.secondary_size, min: 10, max: 72, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::SecondarySize, app.desktop_style.secondary_size)
+                                Text(content: tr! { "zh-Hans" => "副行字号：{size}", "zh-Hant" => "次要歌詞大小：{size}", "en" => "Secondary text size: {size}"; size: app.desktop_style.secondary_size })
+                                Slider(id: desktop_secondary_size, label: tr! { "zh-Hans" => "副行字号", "zh-Hant" => "次要歌詞大小", "en" => "Secondary text size" }, label_hidden: true, continuous: true, current: app.desktop_style.secondary_size, min: 10, max: 72, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::SecondarySize, app.desktop_style.secondary_size)
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                Text(content: tr! { "zh-Hans" => "副行颜色", "en" => "Secondary color" })
+                                Text(content: tr! { "zh-Hans" => "副行颜色", "zh-Hant" => "次要歌詞顏色", "en" => "Secondary color" })
                                 Spacer
-                                ColorPicker(id: desktop_secondary_color, label: tr! { "zh-Hans" => "副行颜色", "en" => "Secondary color" }, label_hidden: true, current: app.desktop_style.secondary_rgb) => app.set_desktop_lyric_color(false, app.desktop_style.secondary_rgb)
+                                ColorPicker(id: desktop_secondary_color, label: tr! { "zh-Hans" => "副行颜色", "zh-Hant" => "次要歌詞顏色", "en" => "Secondary color" }, label_hidden: true, current: app.desktop_style.secondary_rgb) => app.set_desktop_lyric_color(false, app.desktop_style.secondary_rgb)
                             }
                             Column(padding_x: 16) { Divider }
                             Column(gap: 6, padding_x: 16, padding_y: 12) {
-                                Text(content: tr! { "zh-Hans" => "整体不透明度：{value}%", "en" => "Overall opacity: {value}%"; value: app.desktop_style.opacity })
-                                Slider(id: desktop_opacity, label: tr! { "zh-Hans" => "整体不透明度", "en" => "Overall opacity" }, label_hidden: true, continuous: true, current: app.desktop_style.opacity, min: 0, max: 100, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::Opacity, app.desktop_style.opacity)
+                                Text(content: tr! { "zh-Hans" => "整体不透明度：{value}%", "zh-Hant" => "整體不透明度：{value}%", "en" => "Overall opacity: {value}%"; value: app.desktop_style.opacity })
+                                Slider(id: desktop_opacity, label: tr! { "zh-Hans" => "整体不透明度", "zh-Hant" => "整體不透明度", "en" => "Overall opacity" }, label_hidden: true, continuous: true, current: app.desktop_style.opacity, min: 0, max: 100, step: 1) => app.set_desktop_lyric_value(DesktopLyricValue::Opacity, app.desktop_style.opacity)
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                Text(content: tr! { "zh-Hans" => "文字效果", "en" => "Text Effect" })
+                                Text(content: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" })
                                 Spacer
-                                Picker(id: desktop_lyric_effect, label: tr! { "zh-Hans" => "文字效果", "en" => "Text Effect" }, label_hidden: true, selected: app.desktop_style.effect, style: menu) => app.set_desktop_lyric_effect(app.desktop_style.effect)
+                                Picker(id: desktop_lyric_effect, label: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" }, label_hidden: true, selected: app.desktop_style.effect, style: menu) => app.set_desktop_lyric_effect(app.desktop_style.effect)
                             }
                         }
                     }
@@ -5583,167 +5086,80 @@ pub fn desktop_lyrics_window(app: enji::Client) -> impl View {
 }
 
 #[component]
-pub fn plugins_settings(app: enji::Client, #[session] draft: MainDraft) -> impl View {
-    ui! {
-        Stack {
-            ScrollView(restore_key: "settings:plugins") {
-                Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                    Row(gap: 12, align: center) {
-                        Text(content: tr! { "zh-Hans" => "插件", "en" => "Plugins" }, style: large_title)
-                        Spacer
-                        if !window.tv && !window.watch {
-                            Button(id: import_plugin, label: tr! { "zh-Hans" => "导入插件…", "en" => "Import Plugin…" }, icon: "plus", shape: capsule, pick: draft.plugin_file, files: ".enj") => app.import_plugin(draft.plugin_file)
-                        }
-                        Button(id: refresh_plugin_market, label: tr! { "zh-Hans" => "刷新插件目录", "en" => "Refresh Catalog" }, icon: "arrow.clockwise", shape: capsule, enabled: !app.offers_loading) => app.load_offers()
-                    }
-                    if app.has_plugins {
-                        Column(gap: 8) {
-                            Column(padding_x: 16) {
-                                Text(content: tr! { "zh-Hans" => "已安装", "en" => "Installed" }, style: footnote, bold: true, emphasis: secondary)
-                            }
-                            Stack(variant: card) {
-                                Column(gap: 0) {
-                                    ForEach(items: app.plugins, key: id) |plugin| {
-                                        Column(gap: 0, align: leading) {
-                                            Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
-                                                Column(gap: 3, align: leading) {
-                                                    Text(content: tr! { "zh-Hans" => "{name} {version}", "en" => "{name} {version}"; name: plugin.name, version: plugin.version }, bold: true)
-                                                    Text(content: plugin.description, style: caption, emphasis: secondary, lines: 2)
-                                                    plugin_permissions(playback: plugin.playback_control, gain: plugin.audio_gain)
-                                                    if !plugin.fits {
-                                                        Text(content: tr! { "zh-Hans" => "仅支持 {platforms}", "en" => "{platforms} only"; platforms: plugin.platforms }, style: caption, emphasis: tertiary)
-                                                    }
-                                                }
-                                                Spacer
-                                                Switch(id: plugin_enabled, label: plugin.name, label_hidden: true, checked: plugin.enabled, style: switch) => app.set_plugin_enabled(plugin.id, plugin.enabled)
-                                                IconButton(id: remove_plugin, icon: "trash", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "删除插件", "en" => "Remove Plugin" }) => app.remove_plugin(plugin.id)
-                                            }
-                                            if plugin.fits {
-                                                Column(padding_x: 16, padding_y: 4) {
-                                                    plugin_settings(app: app, plugin: plugin)
-                                                }
-                                            }
-                                            Column(padding_x: 16) { Divider }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Column(gap: 8) {
-                        Column(padding_x: 16) {
-                            Text(content: tr! { "zh-Hans" => "插件商店", "en" => "Plugin Market" }, style: footnote, bold: true, emphasis: secondary)
-                        }
-                        Stack(variant: card) {
-                            Column(gap: 0) {
-                                ForEach(items: app.offers, key: id, skeleton: app.offers_loading, skeleton_count: 4) |offer| {
-                                    Column(gap: 0) {
-                                        Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
-                                            Column(gap: 3, align: leading) {
-                                                Text(content: tr! { "zh-Hans" => "{name} {version}", "en" => "{name} {version}"; name: offer.name, version: offer.version }, bold: true)
-                                                Text(content: offer.description, style: caption, emphasis: secondary, lines: 2)
-                                                plugin_permissions(playback: offer.playback_control, gain: offer.audio_gain)
-                                                if !offer.fits {
-                                                    Text(content: tr! { "zh-Hans" => "仅支持 {platforms}", "en" => "{platforms} only"; platforms: offer.platforms }, style: caption, emphasis: tertiary)
-                                                }
-                                            }
-                                            Spacer
-                                            if offer.installed && !offer.newer {
-                                                Text(content: tr! { "zh-Hans" => "已安装", "en" => "Installed" }, style: caption, emphasis: secondary)
-                                            } else if offer.newer {
-                                                Button(id: update_plugin, label: tr! { "zh-Hans" => "更新", "en" => "Update" }, shape: capsule) => app.install_plugin(offer.id)
-                                            } else {
-                                                Button(id: install_plugin, label: tr! { "zh-Hans" => "安装", "en" => "Install" }, shape: capsule, prominence: prominent) => app.install_plugin(offer.id)
-                                            }
-                                        }
-                                        Column(padding_x: 16) { Divider }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            Watch(value: true) => app.load_offers()
-        }
-    }
-}
-
-#[component]
 pub fn optional_settings(app: enji::Client) -> impl View {
     ui! {
         ScrollView(restore_key: "settings:features") {
             Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                Text(content: tr! { "zh-Hans" => "可选功能", "en" => "Optional Features" }, style: large_title)
+                Text(content: tr! { "zh-Hans" => "可选功能", "zh-Hant" => "選用功能", "en" => "Optional Features" }, style: large_title)
                 Stack(variant: card) {
                     Column(gap: 0) {
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "网易云音乐", "en" => "NetEase Cloud Music" }, icon: "music.note.list", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "网易云音乐", "zh-Hant" => "網易雲音樂", "en" => "NetEase Cloud Music" }, icon: "music.note.list", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "网易云音乐", "en" => "NetEase Cloud Music" })
+                            Text(content: tr! { "zh-Hans" => "网易云音乐", "zh-Hant" => "網易雲音樂", "en" => "NetEase Cloud Music" })
                             Spacer
-                            Switch(id: netease, label: tr! { "zh-Hans" => "网易云音乐", "en" => "NetEase Cloud Music" }, label_hidden: true, checked: app.netease, style: switch) => app.set_netease(app.netease)
+                            Switch(id: netease, label: tr! { "zh-Hans" => "网易云音乐", "zh-Hant" => "網易雲音樂", "en" => "NetEase Cloud Music" }, label_hidden: true, checked: app.netease, style: switch) => app.set_netease(app.netease)
                         }
                         if app.netease {
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" }, icon: "heart", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" }, icon: "heart", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" })
+                                Text(content: tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" })
                                 Spacer
-                                Switch(id: heart_mode, label: tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" }, label_hidden: true, checked: app.heart_mode, style: switch) => app.set_heart_mode(app.heart_mode)
+                                Switch(id: heart_mode, label: tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" }, label_hidden: true, checked: app.heart_mode, style: switch) => app.set_heart_mode(app.heart_mode)
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "一起听", "en" => "Listen Together" }, icon: "headphones", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" }, icon: "headphones", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "一起听", "en" => "Listen Together" })
+                                Text(content: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" })
                                 Spacer
-                                Switch(id: together, label: tr! { "zh-Hans" => "一起听", "en" => "Listen Together" }, label_hidden: true, checked: app.together, style: switch) => app.set_together(app.together)
+                                Switch(id: together, label: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" }, label_hidden: true, checked: app.together, style: switch) => app.set_together(app.together)
                             }
                             if !window.tv {
                                 Column(padding_x: 16) { Divider }
                                 Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                     Column(width: 22, align: center) {
                                         Stack(variant: quiet) {
-                                            Label(title: tr! { "zh-Hans" => "年度听歌报告", "en" => "Annual Report" }, icon: "calendar", display: icon, font_size: 15)
+                                            Label(title: tr! { "zh-Hans" => "年度听歌报告", "zh-Hant" => "年度聽歌報告", "en" => "Annual Report" }, icon: "calendar", display: icon, font_size: 15)
                                         }
                                     }
-                                    Text(content: tr! { "zh-Hans" => "年度听歌报告", "en" => "Annual Report" })
+                                    Text(content: tr! { "zh-Hans" => "年度听歌报告", "zh-Hant" => "年度聽歌報告", "en" => "Annual Report" })
                                     Spacer
-                                    Switch(id: annual_report, label: tr! { "zh-Hans" => "年度听歌报告", "en" => "Annual Report" }, label_hidden: true, checked: app.annual_report, style: switch) => app.set_annual_report(app.annual_report)
+                                    Switch(id: annual_report, label: tr! { "zh-Hans" => "年度听歌报告", "zh-Hant" => "年度聽歌報告", "en" => "Annual Report" }, label_hidden: true, checked: app.annual_report, style: switch) => app.set_annual_report(app.annual_report)
                                 }
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "评论区", "en" => "Comments" }, icon: "text.bubble", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "评论区", "zh-Hant" => "留言", "en" => "Comments" }, icon: "text.bubble", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "评论区", "en" => "Comments" })
+                                Text(content: tr! { "zh-Hans" => "评论区", "zh-Hant" => "留言", "en" => "Comments" })
                                 Spacer
-                                Switch(id: comments_enabled, label: tr! { "zh-Hans" => "评论区", "en" => "Comments" }, label_hidden: true, checked: app.comments_enabled, style: switch) => app.set_comments_enabled(app.comments_enabled)
+                                Switch(id: comments_enabled, label: tr! { "zh-Hans" => "评论区", "zh-Hant" => "留言", "en" => "Comments" }, label_hidden: true, checked: app.comments_enabled, style: switch) => app.set_comments_enabled(app.comments_enabled)
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "歌曲介绍", "en" => "Song Information" }, icon: "info.circle", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "歌曲介绍", "zh-Hant" => "歌曲介紹", "en" => "Song Information" }, icon: "info.circle", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "歌曲介绍", "en" => "Song Information" })
+                                Text(content: tr! { "zh-Hans" => "歌曲介绍", "zh-Hant" => "歌曲介紹", "en" => "Song Information" })
                                 Spacer
-                                Switch(id: details_enabled, label: tr! { "zh-Hans" => "歌曲介绍", "en" => "Song Information" }, label_hidden: true, checked: app.details_enabled, style: switch) => app.set_details_enabled(app.details_enabled)
+                                Switch(id: details_enabled, label: tr! { "zh-Hans" => "歌曲介绍", "zh-Hant" => "歌曲介紹", "en" => "Song Information" }, label_hidden: true, checked: app.details_enabled, style: switch) => app.set_details_enabled(app.details_enabled)
                             }
                         }
                         Slot(id: feature_switches)
@@ -5753,12 +5169,12 @@ pub fn optional_settings(app: enji::Client) -> impl View {
                     Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                         Column(width: 22, align: center) {
                             Stack(variant: quiet) {
-                                Label(title: tr! { "zh-Hans" => "显示 Bern 框架署名", "en" => "Show Bern Credit" }, icon: "sparkles", display: icon, font_size: 15)
+                                Label(title: tr! { "zh-Hans" => "显示 Bern 框架署名", "zh-Hant" => "顯示 Bern 框架標示", "en" => "Show Bern Credit" }, icon: "sparkles", display: icon, font_size: 15)
                             }
                         }
-                        Text(content: tr! { "zh-Hans" => "显示 Bern 框架署名", "en" => "Show Bern Credit" })
+                        Text(content: tr! { "zh-Hans" => "显示 Bern 框架署名", "zh-Hant" => "顯示 Bern 框架標示", "en" => "Show Bern Credit" })
                         Spacer
-                        Switch(id: bern_credit, label: tr! { "zh-Hans" => "显示 Bern 框架署名", "en" => "Show Bern Credit" }, label_hidden: true, checked: app.bern_credit, style: switch) => app.set_bern_credit(app.bern_credit)
+                        Switch(id: bern_credit, label: tr! { "zh-Hans" => "显示 Bern 框架署名", "zh-Hant" => "顯示 Bern 框架標示", "en" => "Show Bern Credit" }, label_hidden: true, checked: app.bern_credit, style: switch) => app.set_bern_credit(app.bern_credit)
                     }
                 }
             }
@@ -5772,43 +5188,44 @@ pub fn playback_settings(app: enji::Client, #[session] draft: MainDraft) -> impl
         Stack {
             ScrollView(restore_key: "settings:playback") {
             Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                Text(content: tr! { "zh-Hans" => "播放与音频", "en" => "Playback & Audio" }, style: large_title)
+                Text(content: tr! { "zh-Hans" => "播放与音频", "zh-Hant" => "播放與音訊", "en" => "Playback & Audio" }, style: large_title)
                 Stack(variant: card) {
                     Column(gap: 0) {
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "音质", "en" => "Quality" }, icon: "waveform", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "音质", "zh-Hant" => "音質", "en" => "Quality" }, icon: "waveform", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "音质", "en" => "Quality" })
+                            Text(content: tr! { "zh-Hans" => "音质", "zh-Hant" => "音質", "en" => "Quality" })
                             Spacer
-                            Picker(id: quality, label: tr! { "zh-Hans" => "音质", "en" => "Quality" }, label_hidden: true, selected: app.quality, style: menu) => app.set_quality(app.quality)
+                            Picker(id: quality, label: tr! { "zh-Hans" => "音质", "zh-Hant" => "音質", "en" => "Quality" }, label_hidden: true, selected: app.quality, style: menu) => app.set_quality(app.quality)
                         }
+                        Slot(id: playback_quality)
                         Column(padding_x: 16) { Divider }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "定时关闭", "en" => "Sleep Timer" }, icon: "moon", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "定时关闭", "zh-Hant" => "睡眠計時器", "en" => "Sleep Timer" }, icon: "moon", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "定时关闭", "en" => "Sleep Timer" })
+                            Text(content: tr! { "zh-Hans" => "定时关闭", "zh-Hant" => "睡眠計時器", "en" => "Sleep Timer" })
                             Spacer
                             if app.sleep_timer_active {
                                 Stack(variant: tint) {
                                     if app.sleep_timer_end_of_track {
-                                        Text(content: tr! { "zh-Hans" => "播完当前歌曲", "en" => "End of Track" }, style: subheadline, lines: 1)
+                                        Text(content: tr! { "zh-Hans" => "播完当前歌曲", "zh-Hant" => "播完目前的歌曲", "en" => "End of Track" }, style: subheadline, lines: 1)
                                     } else {
                                         Text(content: app.sleep_timer_countdown, style: subheadline, bold: true, lines: 1)
                                     }
                                 }
                             } else {
-                                Text(content: tr! { "zh-Hans" => "关闭", "en" => "Off" }, emphasis: secondary, lines: 1)
+                                Text(content: tr! { "zh-Hans" => "关闭", "zh-Hant" => "關閉", "en" => "Off" }, emphasis: secondary, lines: 1)
                             }
                             PopoverButton(
                                 id: settings_sleep_timer,
                                 presented: draft.sleep_timer_settings_open,
-                                label: tr! { "zh-Hans" => "定时关闭", "en" => "Sleep Timer" },
+                                label: tr! { "zh-Hans" => "定时关闭", "zh-Hant" => "睡眠計時器", "en" => "Sleep Timer" },
                                 icon: "chevron.up.chevron.down",
                                 height: 28,
                                 font_size: 13,
@@ -5821,23 +5238,23 @@ pub fn playback_settings(app: enji::Client, #[session] draft: MainDraft) -> impl
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "编码与比特率", "en" => "Codec and Bitrate" }, icon: "info.circle", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "编码与比特率", "zh-Hant" => "編碼與位元率", "en" => "Codec and Bitrate" }, icon: "info.circle", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "编码与比特率", "en" => "Codec and Bitrate" })
+                            Text(content: tr! { "zh-Hans" => "编码与比特率", "zh-Hant" => "編碼與位元率", "en" => "Codec and Bitrate" })
                             Spacer
-                            Switch(id: show_format, label: tr! { "zh-Hans" => "编码与比特率", "en" => "Codec and Bitrate" }, label_hidden: true, checked: app.show_format, style: switch) => app.set_show_format(app.show_format)
+                            Switch(id: show_format, label: tr! { "zh-Hans" => "编码与比特率", "zh-Hant" => "編碼與位元率", "en" => "Codec and Bitrate" }, label_hidden: true, checked: app.show_format, style: switch) => app.set_show_format(app.show_format)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "播放次数", "en" => "Play Counts" }, icon: "chart.bar", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "播放次数", "zh-Hant" => "播放次數", "en" => "Play Counts" }, icon: "chart.bar", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "播放次数", "en" => "Play Counts" })
+                            Text(content: tr! { "zh-Hans" => "播放次数", "zh-Hant" => "播放次數", "en" => "Play Counts" })
                             Spacer
-                            Switch(id: play_counts, label: tr! { "zh-Hans" => "播放次数", "en" => "Play Counts" }, label_hidden: true, checked: app.show_plays, style: switch) => app.set_show_plays(app.show_plays)
+                            Switch(id: play_counts, label: tr! { "zh-Hans" => "播放次数", "zh-Hant" => "播放次數", "en" => "Play Counts" }, label_hidden: true, checked: app.show_plays, style: switch) => app.set_show_plays(app.show_plays)
                         }
                     }
                 }
@@ -5851,28 +5268,28 @@ pub fn playback_settings(app: enji::Client, #[session] draft: MainDraft) -> impl
                                 Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                     Column(width: 22, align: center) {
                                         Stack(variant: quiet) {
-                                            Label(title: tr! { "zh-Hans" => "USB 独占输出", "en" => "USB Exclusive Output" }, icon: "hifispeaker", display: icon, font_size: 15)
+                                            Label(title: tr! { "zh-Hans" => "USB 独占输出", "zh-Hant" => "USB 獨佔輸出", "en" => "USB Exclusive Output" }, icon: "hifispeaker", display: icon, font_size: 15)
                                         }
                                     }
-                                    Text(content: tr! { "zh-Hans" => "USB 独占输出", "en" => "USB Exclusive Output" })
+                                    Text(content: tr! { "zh-Hans" => "USB 独占输出", "zh-Hant" => "USB 獨佔輸出", "en" => "USB Exclusive Output" })
                                     Spacer
-                                    Switch(id: usb_exclusive, label: tr! { "zh-Hans" => "USB 独占输出", "en" => "USB Exclusive Output" }, label_hidden: true, checked: app.usb_exclusive, style: switch) => app.set_usb_exclusive(app.usb_exclusive)
+                                    Switch(id: usb_exclusive, label: tr! { "zh-Hans" => "USB 独占输出", "zh-Hant" => "USB 獨佔輸出", "en" => "USB Exclusive Output" }, label_hidden: true, checked: app.usb_exclusive, style: switch) => app.set_usb_exclusive(app.usb_exclusive)
                                 }
                                 if app.usb_exclusive {
                                     Column(padding_x: 16, padding_y: 8) {
                                         if app.usb_format != "" {
                                             Text(content: app.usb_format, style: caption, emphasis: secondary)
                                         } else if app.usb_refused {
-                                            Text(content: tr! { "zh-Hans" => "这台设备无法独占播放这首歌", "en" => "This device can't play this song exclusively" }, style: caption, emphasis: secondary)
+                                            Text(content: tr! { "zh-Hans" => "这台设备无法独占播放这首歌", "zh-Hant" => "這台裝置無法獨佔播放這首歌", "en" => "This device can't play this song exclusively" }, style: caption, emphasis: secondary)
                                         } else if !app.usb_plugged {
-                                            Text(content: tr! { "zh-Hans" => "未连接 USB 音频设备", "en" => "No USB audio device" }, style: caption, emphasis: secondary)
+                                            Text(content: tr! { "zh-Hans" => "未连接 USB 音频设备", "zh-Hant" => "未連接 USB 音訊裝置", "en" => "No USB audio device" }, style: caption, emphasis: secondary)
                                         }
                                     }
                                 }
                             }
                         }
                         Column(padding_x: 16) {
-                            Text(content: tr! { "zh-Hans" => "启用独占输出时，系统音量不再生效，请先调低设备音量。", "en" => "In exclusive mode, system volume no longer applies. Turn down the device volume first." }, style: caption, emphasis: secondary)
+                            Text(content: tr! { "zh-Hans" => "启用独占输出时，系统音量不再生效，请先调低设备音量。", "zh-Hant" => "啟用獨佔輸出後，系統音量不再有作用，請先調低裝置音量。", "en" => "In exclusive mode, system volume no longer applies. Turn down the device volume first." }, style: caption, emphasis: secondary)
                         }
                     }
                 }
@@ -5882,49 +5299,49 @@ pub fn playback_settings(app: enji::Client, #[session] draft: MainDraft) -> impl
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "同步听歌记录", "en" => "Sync Listening" }, icon: "clock.arrow.circlepath", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "同步听歌记录", "zh-Hant" => "同步聽歌記錄", "en" => "Sync Listening" }, icon: "clock.arrow.circlepath", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "同步听歌记录", "en" => "Sync Listening" })
+                                Text(content: tr! { "zh-Hans" => "同步听歌记录", "zh-Hant" => "同步聽歌記錄", "en" => "Sync Listening" })
                                 Spacer
-                                Switch(id: report_listening, label: tr! { "zh-Hans" => "同步听歌记录", "en" => "Sync Listening" }, label_hidden: true, checked: app.report_listening, style: switch) => app.set_report_listening(app.report_listening)
+                                Switch(id: report_listening, label: tr! { "zh-Hans" => "同步听歌记录", "zh-Hant" => "同步聽歌記錄", "en" => "Sync Listening" }, label_hidden: true, checked: app.report_listening, style: switch) => app.set_report_listening(app.report_listening)
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "启动时打开私人漫游", "en" => "Start with Roaming" }, icon: "dot.radiowaves.left.and.right", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "启动时打开私人漫游", "zh-Hant" => "啟動時開啟私人漫遊", "en" => "Start with Roaming" }, icon: "dot.radiowaves.left.and.right", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "启动时打开私人漫游", "en" => "Start with Roaming" })
+                                Text(content: tr! { "zh-Hans" => "启动时打开私人漫游", "zh-Hant" => "啟動時開啟私人漫遊", "en" => "Start with Roaming" })
                                 Spacer
-                                Switch(id: fm_on_start, label: tr! { "zh-Hans" => "启动时打开私人漫游", "en" => "Start with Roaming" }, label_hidden: true, checked: app.fm_on_start, style: switch) => app.set_fm_on_start(app.fm_on_start)
+                                Switch(id: fm_on_start, label: tr! { "zh-Hans" => "启动时打开私人漫游", "zh-Hant" => "啟動時開啟私人漫遊", "en" => "Start with Roaming" }, label_hidden: true, checked: app.fm_on_start, style: switch) => app.set_fm_on_start(app.fm_on_start)
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "海外 IP 播放", "en" => "Overseas IP Playback" }, icon: "globe", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "海外 IP 播放", "zh-Hant" => "海外 IP 播放", "en" => "Overseas IP Playback" }, icon: "globe", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "海外 IP 播放", "en" => "Overseas IP Playback" })
+                                Text(content: tr! { "zh-Hans" => "海外 IP 播放", "zh-Hant" => "海外 IP 播放", "en" => "Overseas IP Playback" })
                                 Spacer
-                                Switch(id: real_ip_enabled, label: tr! { "zh-Hans" => "海外 IP 播放", "en" => "Overseas IP Playback" }, label_hidden: true, checked: app.real_ip_enabled, style: switch) => app.set_real_ip_enabled(app.real_ip_enabled)
+                                Switch(id: real_ip_enabled, label: tr! { "zh-Hans" => "海外 IP 播放", "zh-Hant" => "海外 IP 播放", "en" => "Overseas IP Playback" }, label_hidden: true, checked: app.real_ip_enabled, style: switch) => app.set_real_ip_enabled(app.real_ip_enabled)
                             }
                             if app.real_ip_enabled {
                                 Column(padding_x: 16) { Divider }
                                 Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                     Column(width: 22, align: center) {
                                         Stack(variant: quiet) {
-                                            Label(title: tr! { "zh-Hans" => "国内 IP", "en" => "China IP" }, icon: "server.rack", display: icon, font_size: 15)
+                                            Label(title: tr! { "zh-Hans" => "国内 IP", "zh-Hant" => "中國 IP", "en" => "China IP" }, icon: "server.rack", display: icon, font_size: 15)
                                         }
                                     }
-                                    Text(content: tr! { "zh-Hans" => "国内 IP", "en" => "China IP" })
+                                    Text(content: tr! { "zh-Hans" => "国内 IP", "zh-Hant" => "中國 IP", "en" => "China IP" })
                                     Spacer
                                     Column(width: 160) {
-                                        TextInput(id: real_ip, label: tr! { "zh-Hans" => "国内 IP", "en" => "China IP" }, label_hidden: true, value: draft.real_ip, prompt: tr! { "zh-Hans" => "留空自动随机", "en" => "Blank for random" }) => app.set_real_ip(draft.real_ip)
+                                        TextInput(id: real_ip, label: tr! { "zh-Hans" => "国内 IP", "zh-Hant" => "中國 IP", "en" => "China IP" }, label_hidden: true, value: draft.real_ip, prompt: tr! { "zh-Hans" => "留空自动随机", "zh-Hant" => "留空會自動隨機選擇", "en" => "Blank for random" }) => app.set_real_ip(draft.real_ip)
                                     }
-                                    Button(id: apply_real_ip, label: tr! { "zh-Hans" => "应用", "en" => "Apply" }, shape: capsule) => app.set_real_ip(draft.real_ip)
+                                    Button(id: apply_real_ip, label: tr! { "zh-Hans" => "应用", "zh-Hant" => "套用", "en" => "Apply" }, shape: capsule) => app.set_real_ip(draft.real_ip)
                                 }
                             }
                         }
@@ -5935,12 +5352,12 @@ pub fn playback_settings(app: enji::Client, #[session] draft: MainDraft) -> impl
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "关闭窗口时", "en" => "When the Window Closes" }, icon: "xmark.circle", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "关闭窗口时", "zh-Hant" => "關閉視窗時", "en" => "When the Window Closes" }, icon: "xmark.circle", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "关闭窗口时", "en" => "When the Window Closes" })
+                            Text(content: tr! { "zh-Hans" => "关闭窗口时", "zh-Hant" => "關閉視窗時", "en" => "When the Window Closes" })
                             Spacer
-                            Picker(id: on_close, label: tr! { "zh-Hans" => "关闭窗口时", "en" => "When the Window Closes" }, label_hidden: true, selected: app.on_close, style: menu) => app.set_on_close(app.on_close)
+                            Picker(id: on_close, label: tr! { "zh-Hans" => "关闭窗口时", "zh-Hant" => "關閉視窗時", "en" => "When the Window Closes" }, label_hidden: true, selected: app.on_close, style: menu) => app.set_on_close(app.on_close)
                         }
                     }
                 }
@@ -5957,15 +5374,15 @@ pub fn local_music_settings(app: enji::Client, #[session] draft: MainDraft) -> i
         ScrollView(restore_key: "settings:local_music") {
             Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
                 Watch(value: true) => app.ensure_local(true)
-                Text(content: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, style: large_title)
+                Text(content: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, style: large_title)
                 if app.phone_folder == "" && !window.tv && !window.watch {
                     Flow(gap: 10) {
-                        Button(id: settings_add_folder, label: tr! { "zh-Hans" => "添加文件夹", "en" => "Add Folder" }, icon: "plus", shape: capsule, pick: draft.folder, files: "folder") => app.add_folder(draft.folder)
+                        Button(id: settings_add_folder, label: tr! { "zh-Hans" => "添加文件夹", "zh-Hant" => "加入資料夾", "en" => "Add Folder" }, icon: "plus", shape: capsule, pick: draft.folder, files: "folder") => app.add_folder(draft.folder)
                         if app.desktop || app.android {
-                            Button(id: settings_auto_scan, label: tr! { "zh-Hans" => "扫描本机音乐", "en" => "Scan Device Music" }, icon: "magnifyingglass", shape: capsule) => app.auto_scan_local()
+                            Button(id: settings_auto_scan, label: tr! { "zh-Hans" => "扫描本机音乐", "zh-Hant" => "掃描本機音樂", "en" => "Scan Device Music" }, icon: "magnifyingglass", shape: capsule) => app.auto_scan_local()
                         }
                         if app.has_folders {
-                            Button(id: settings_rescan, label: tr! { "zh-Hans" => "重新扫描", "en" => "Scan Again" }, icon: "arrow.clockwise", shape: capsule) => app.rescan()
+                            Button(id: settings_rescan, label: tr! { "zh-Hans" => "重新扫描", "zh-Hant" => "重新掃描", "en" => "Scan Again" }, icon: "arrow.clockwise", shape: capsule) => app.rescan()
                         }
                     }
                 }
@@ -5974,12 +5391,12 @@ pub fn local_music_settings(app: enji::Client, #[session] draft: MainDraft) -> i
                         Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "「文件」App 中的 Enji", "en" => "Enji in the Files App" }, icon: "folder", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "「文件」App 中的 Enji", "zh-Hant" => "「檔案」App 中的 Enji", "en" => "Enji in the Files App" }, icon: "folder", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "「文件」App 中的 Enji", "en" => "Enji in the Files App" })
+                            Text(content: tr! { "zh-Hans" => "「文件」App 中的 Enji", "zh-Hant" => "「檔案」App 中的 Enji", "en" => "Enji in the Files App" })
                             Spacer
-                            Text(content: tr! { "zh-Hans" => "{count} 首", "en" => "{count} songs"; count: app.local_count }, emphasis: secondary)
+                            Text(content: tr! { "zh-Hans" => "{count} 首", "zh-Hant" => "{count} 首", "en" => "{count} songs"; count: app.local_count }, emphasis: secondary)
                         }
                     }
                 } else if app.has_folders {
@@ -6000,8 +5417,8 @@ pub fn local_music_settings(app: enji::Client, #[session] draft: MainDraft) -> i
                                             }
                                         }
                                         Spacer
-                                        Text(content: tr! { "zh-Hans" => "{count} 首", "en" => "{count} songs"; count: folder.count }, emphasis: secondary)
-                                        IconButton(id: remove_folder, icon: "xmark", prominence: plain, label: tr! { "zh-Hans" => "移除文件夹", "en" => "Remove Folder" }) => app.remove_folder(folder.key)
+                                        Text(content: tr! { "zh-Hans" => "{count} 首", "zh-Hant" => "{count} 首", "en" => "{count} songs"; count: folder.count }, emphasis: secondary)
+                                        IconButton(id: remove_folder, icon: "xmark", prominence: plain, label: tr! { "zh-Hans" => "移除文件夹", "zh-Hant" => "移除資料夾", "en" => "Remove Folder" }) => app.remove_folder(folder.key)
                                     }
                                     Column(padding_x: 16) { Divider }
                                 }
@@ -6019,69 +5436,69 @@ pub fn lyrics_settings(app: enji::Client) -> impl View {
     ui! {
         ScrollView(restore_key: "settings:lyrics") {
             Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                Text(content: tr! { "zh-Hans" => "歌词", "en" => "Lyrics" }, style: large_title)
+                Text(content: tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" }, style: large_title)
                 Stack(variant: card) {
                     Column(gap: 0) {
                         if !window.tv && !window.watch {
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "歌词字号", "en" => "Lyric Size" }, icon: "textformat.size", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "歌词字号", "zh-Hant" => "歌詞大小", "en" => "Lyric Size" }, icon: "textformat.size", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "歌词字号", "en" => "Lyric Size" })
+                                Text(content: tr! { "zh-Hans" => "歌词字号", "zh-Hant" => "歌詞大小", "en" => "Lyric Size" })
                                 Spacer
                                 if window.compact {
-                                    Picker(id: settings_lyric_size_compact, label: tr! { "zh-Hans" => "歌词字号", "en" => "Lyric Size" }, label_hidden: true, selected: app.lyric_size, style: menu) => app.set_lyric_size(app.lyric_size)
+                                    Picker(id: settings_lyric_size_compact, label: tr! { "zh-Hans" => "歌词字号", "zh-Hant" => "歌詞大小", "en" => "Lyric Size" }, label_hidden: true, selected: app.lyric_size, style: menu) => app.set_lyric_size(app.lyric_size)
                                 } else {
-                                    Picker(id: settings_lyric_size, label: tr! { "zh-Hans" => "歌词字号", "en" => "Lyric Size" }, label_hidden: true, selected: app.lyric_size, style: segmented) => app.set_lyric_size(app.lyric_size)
+                                    Picker(id: settings_lyric_size, label: tr! { "zh-Hans" => "歌词字号", "zh-Hant" => "歌詞大小", "en" => "Lyric Size" }, label_hidden: true, selected: app.lyric_size, style: segmented) => app.set_lyric_size(app.lyric_size)
                                 }
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "歌词对齐", "en" => "Lyric Alignment" }, icon: "textformat", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "歌词对齐", "zh-Hant" => "歌詞對齊", "en" => "Lyric Alignment" }, icon: "textformat", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "歌词对齐", "en" => "Lyric Alignment" })
+                                Text(content: tr! { "zh-Hans" => "歌词对齐", "zh-Hant" => "歌詞對齊", "en" => "Lyric Alignment" })
                                 Spacer
-                                Picker(id: settings_lyric_align, label: tr! { "zh-Hans" => "歌词对齐", "en" => "Lyric Alignment" }, label_hidden: true, selected: app.lyric_align, style: segmented) => app.set_lyric_align(app.lyric_align)
+                                Picker(id: settings_lyric_align, label: tr! { "zh-Hans" => "歌词对齐", "zh-Hant" => "歌詞對齊", "en" => "Lyric Alignment" }, label_hidden: true, selected: app.lyric_align, style: segmented) => app.set_lyric_align(app.lyric_align)
                             }
                             Column(padding_x: 16) { Divider }
                         }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "歌词翻译", "en" => "Lyric Translations" }, icon: "globe", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "歌词翻译", "zh-Hant" => "歌詞翻譯", "en" => "Lyric Translations" }, icon: "globe", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "歌词翻译", "en" => "Lyric Translations" })
+                            Text(content: tr! { "zh-Hans" => "歌词翻译", "zh-Hant" => "歌詞翻譯", "en" => "Lyric Translations" })
                             Spacer
-                            Switch(id: translation, label: tr! { "zh-Hans" => "歌词翻译", "en" => "Lyric Translations" }, label_hidden: true, checked: app.show_translation, style: switch) => app.set_show_translation(app.show_translation)
+                            Switch(id: translation, label: tr! { "zh-Hans" => "歌词翻译", "zh-Hant" => "歌詞翻譯", "en" => "Lyric Translations" }, label_hidden: true, checked: app.show_translation, style: switch) => app.set_show_translation(app.show_translation)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "假名注音", "en" => "Furigana" }, icon: "character.phonetic", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "假名注音", "zh-Hant" => "假名注音", "en" => "Furigana" }, icon: "character.phonetic", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "假名注音", "en" => "Furigana" })
+                            Text(content: tr! { "zh-Hans" => "假名注音", "zh-Hant" => "假名注音", "en" => "Furigana" })
                             Spacer
-                            Switch(id: furigana, label: tr! { "zh-Hans" => "假名注音", "en" => "Furigana" }, label_hidden: true, checked: app.show_furigana, style: switch) => app.set_show_furigana(app.show_furigana)
+                            Switch(id: furigana, label: tr! { "zh-Hans" => "假名注音", "zh-Hant" => "假名注音", "en" => "Furigana" }, label_hidden: true, checked: app.show_furigana, style: switch) => app.set_show_furigana(app.show_furigana)
                         }
                         if app.phone && !window.tv {
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "封面下的歌词", "en" => "Lyrics Under the Cover" }, icon: "quote.bubble", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "封面下的歌词", "zh-Hant" => "封面下的歌詞", "en" => "Lyrics Under the Cover" }, icon: "quote.bubble", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "封面下的歌词", "en" => "Lyrics Under the Cover" })
+                                Text(content: tr! { "zh-Hans" => "封面下的歌词", "zh-Hant" => "封面下的歌詞", "en" => "Lyrics Under the Cover" })
                                 Spacer
-                                Switch(id: cover_lyrics, label: tr! { "zh-Hans" => "封面下的歌词", "en" => "Lyrics Under the Cover" }, label_hidden: true, checked: app.cover_lyrics, style: switch) => app.set_cover_lyrics(app.cover_lyrics)
+                                Switch(id: cover_lyrics, label: tr! { "zh-Hans" => "封面下的歌词", "zh-Hant" => "封面下的歌詞", "en" => "Lyrics Under the Cover" }, label_hidden: true, checked: app.cover_lyrics, style: switch) => app.set_cover_lyrics(app.cover_lyrics)
                             }
                         }
                     }
@@ -6092,23 +5509,23 @@ pub fn lyrics_settings(app: enji::Client) -> impl View {
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "在线歌词与封面", "en" => "Online Lyrics and Covers" }, icon: "quote.bubble", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "在线歌词与封面", "zh-Hant" => "線上歌詞與封面", "en" => "Online Lyrics and Covers" }, icon: "quote.bubble", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "在线歌词与封面", "en" => "Online Lyrics and Covers" })
+                                Text(content: tr! { "zh-Hans" => "在线歌词与封面", "zh-Hant" => "線上歌詞與封面", "en" => "Online Lyrics and Covers" })
                                 Spacer
-                                Switch(id: online_info, label: tr! { "zh-Hans" => "在线歌词与封面", "en" => "Online Lyrics and Covers" }, label_hidden: true, checked: app.online_info, style: switch) => app.set_online_info(app.online_info)
+                                Switch(id: online_info, label: tr! { "zh-Hans" => "在线歌词与封面", "zh-Hant" => "線上歌詞與封面", "en" => "Online Lyrics and Covers" }, label_hidden: true, checked: app.online_info, style: switch) => app.set_online_info(app.online_info)
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "逐字歌词", "en" => "Word-by-Word Lyrics" }, icon: "text.bubble", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "逐字歌词", "zh-Hant" => "逐字歌詞", "en" => "Word-by-Word Lyrics" }, icon: "text.bubble", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "逐字歌词", "en" => "Word-by-Word Lyrics" })
+                                Text(content: tr! { "zh-Hans" => "逐字歌词", "zh-Hant" => "逐字歌詞", "en" => "Word-by-Word Lyrics" })
                                 Spacer
-                                Switch(id: word_lyrics, label: tr! { "zh-Hans" => "逐字歌词", "en" => "Word-by-Word Lyrics" }, label_hidden: true, checked: app.word_lyrics, style: switch) => app.set_word_lyrics(app.word_lyrics)
+                                Switch(id: word_lyrics, label: tr! { "zh-Hans" => "逐字歌词", "zh-Hant" => "逐字歌詞", "en" => "Word-by-Word Lyrics" }, label_hidden: true, checked: app.word_lyrics, style: switch) => app.set_word_lyrics(app.word_lyrics)
                             }
                         }
                     }
@@ -6118,12 +5535,12 @@ pub fn lyrics_settings(app: enji::Client) -> impl View {
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "音响歌词", "en" => "Speaker Lyrics" }, icon: "speaker.wave.2", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "音响歌词", "zh-Hant" => "音響歌詞", "en" => "Speaker Lyrics" }, icon: "speaker.wave.2", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "音响歌词", "en" => "Speaker Lyrics" })
+                            Text(content: tr! { "zh-Hans" => "音响歌词", "zh-Hant" => "音響歌詞", "en" => "Speaker Lyrics" })
                             Spacer
-                            Switch(id: speaker_lyrics, label: tr! { "zh-Hans" => "音响歌词", "en" => "Speaker Lyrics" }, label_hidden: true, checked: app.speaker_lyrics, style: switch) => app.set_speaker_lyrics(app.speaker_lyrics)
+                            Switch(id: speaker_lyrics, label: tr! { "zh-Hans" => "音响歌词", "zh-Hant" => "音響歌詞", "en" => "Speaker Lyrics" }, label_hidden: true, checked: app.speaker_lyrics, style: switch) => app.set_speaker_lyrics(app.speaker_lyrics)
                         }
                     }
                 }
@@ -6137,62 +5554,51 @@ pub fn appearance_settings(app: enji::Client) -> impl View {
     ui! {
         ScrollView(restore_key: "settings:appearance") {
             Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                Text(content: tr! { "zh-Hans" => "外观与语言", "en" => "Appearance & Language" }, style: large_title)
+                Text(content: tr! { "zh-Hans" => "外观与语言", "zh-Hant" => "外觀與語言", "en" => "Appearance & Language" }, style: large_title)
                 Stack(variant: card) {
                     Column(gap: 0) {
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "外观", "en" => "Appearance" }, icon: "paintpalette", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "主题", "zh-Hant" => "主題", "en" => "Theme" }, icon: "paintpalette", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "外观", "en" => "Appearance" })
+                            Text(content: tr! { "zh-Hans" => "主题", "zh-Hant" => "主題", "en" => "Theme" })
                             Spacer
-                            Picker(id: appearance, label: tr! { "zh-Hans" => "外观", "en" => "Appearance" }, label_hidden: true, selected: app.appearance, style: segmented) => app.set_appearance(app.appearance)
+                            Picker(id: theme, label: tr! { "zh-Hans" => "主题", "zh-Hant" => "主題", "en" => "Theme" }, label_hidden: true, selected: app.theme, style: segmented) => app.set_theme(app.theme)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "封面背景", "en" => "Cover Backdrop" }, icon: "photo", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "封面光效", "zh-Hant" => "封面光效", "en" => "Cover Glow" }, icon: "sparkles", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "封面背景", "en" => "Cover Backdrop" })
+                            Text(content: tr! { "zh-Hans" => "封面光效", "zh-Hant" => "封面光效", "en" => "Cover Glow" })
                             Spacer
-                            Switch(id: backdrop, label: tr! { "zh-Hans" => "封面背景", "en" => "Cover Backdrop" }, label_hidden: true, checked: app.backdrop, style: switch) => app.set_backdrop(app.backdrop)
+                            Switch(id: cover_glow, label: tr! { "zh-Hans" => "封面光效", "zh-Hant" => "封面光效", "en" => "Cover Glow" }, label_hidden: true, checked: app.cover_glow, style: switch) => app.set_cover_glow(app.cover_glow)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "封面光效", "en" => "Cover Glow" }, icon: "sparkles", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "低性能模式", "zh-Hant" => "低效能模式", "en" => "Low performance mode" }, icon: "speedometer", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "封面光效", "en" => "Cover Glow" })
+                            Text(content: tr! { "zh-Hans" => "低性能模式", "zh-Hant" => "低效能模式", "en" => "Low performance mode" })
                             Spacer
-                            Switch(id: cover_glow, label: tr! { "zh-Hans" => "封面光效", "en" => "Cover Glow" }, label_hidden: true, checked: app.cover_glow, style: switch) => app.set_cover_glow(app.cover_glow)
+                            Switch(id: low_power, label: tr! { "zh-Hans" => "低性能模式", "zh-Hant" => "低效能模式", "en" => "Low performance mode" }, label_hidden: true, checked: app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram), style: switch) => app.set_low_power(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram))
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "低性能模式", "en" => "Low performance mode" }, icon: "speedometer", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "语言", "zh-Hant" => "語言", "en" => "Language" }, icon: "globe", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "低性能模式", "en" => "Low performance mode" })
+                            Text(content: tr! { "zh-Hans" => "语言", "zh-Hant" => "語言", "en" => "Language" })
                             Spacer
-                            Switch(id: low_power, label: tr! { "zh-Hans" => "低性能模式", "en" => "Low performance mode" }, label_hidden: true, checked: app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram), style: switch) => app.set_low_power(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram))
-                        }
-                        Column(padding_x: 16) { Divider }
-                        Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                            Column(width: 22, align: center) {
-                                Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "语言", "en" => "Language" }, icon: "globe", display: icon, font_size: 15)
-                                }
-                            }
-                            Text(content: tr! { "zh-Hans" => "语言", "en" => "Language" })
-                            Spacer
-                            LanguagePicker(id: language, label: tr! { "zh-Hans" => "语言", "en" => "Language" }, label_hidden: true)
+                            LanguagePicker(id: language, label: tr! { "zh-Hans" => "语言", "zh-Hant" => "語言", "en" => "Language" }, label_hidden: true)
                         }
                     }
                 }
@@ -6207,7 +5613,7 @@ pub fn fonts_settings(app: enji::Client, #[session] draft: MainDraft) -> impl Vi
         ScrollView(restore_key: "settings:fonts") {
             Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
                 Watch(value: true) => app.ensure_fonts()
-                Text(content: tr! { "zh-Hans" => "字体", "en" => "Fonts" }, style: large_title)
+                Text(content: tr! { "zh-Hans" => "字体", "zh-Hant" => "字型", "en" => "Fonts" }, style: large_title)
                 Stack(variant: card) {
                     Column(gap: 0) {
                         if window.compact {
@@ -6215,74 +5621,74 @@ pub fn fonts_settings(app: enji::Client, #[session] draft: MainDraft) -> impl Vi
                                 Row(gap: 12, align: center) {
                                     Column(width: 22, align: center) {
                                         Stack(variant: quiet) {
-                                            Label(title: tr! { "zh-Hans" => "界面字体", "en" => "Interface Font" }, icon: "textformat", display: icon, font_size: 15)
+                                            Label(title: tr! { "zh-Hans" => "界面字体", "zh-Hant" => "介面字型", "en" => "Interface Font" }, icon: "textformat", display: icon, font_size: 15)
                                         }
                                     }
-                                    Text(content: tr! { "zh-Hans" => "界面字体", "en" => "Interface Font" })
+                                    Text(content: tr! { "zh-Hans" => "界面字体", "zh-Hant" => "介面字型", "en" => "Interface Font" })
                                 }
-                                Picker(id: ui_font_compact, label: tr! { "zh-Hans" => "界面字体", "en" => "Interface Font" }, label_hidden: true, selected: app.ui_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "en" => "Search Fonts" }) => app.set_ui_font(app.ui_font)
+                                Picker(id: ui_font_compact, label: tr! { "zh-Hans" => "界面字体", "zh-Hant" => "介面字型", "en" => "Interface Font" }, label_hidden: true, selected: app.ui_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "zh-Hant" => "搜尋字型", "en" => "Search Fonts" }) => app.set_ui_font(app.ui_font)
                             }
                             Column(padding_x: 16) { Divider }
                             Column(gap: 8, padding_x: 16, padding_y: 12) {
                                 Row(gap: 12, align: center) {
                                     Column(width: 22, align: center) {
                                         Stack(variant: quiet) {
-                                            Label(title: tr! { "zh-Hans" => "歌词字体", "en" => "Lyrics Font" }, icon: "quote.bubble", display: icon, font_size: 15)
+                                            Label(title: tr! { "zh-Hans" => "歌词字体", "zh-Hant" => "歌詞字型", "en" => "Lyrics Font" }, icon: "quote.bubble", display: icon, font_size: 15)
                                         }
                                     }
-                                    Text(content: tr! { "zh-Hans" => "歌词字体", "en" => "Lyrics Font" })
+                                    Text(content: tr! { "zh-Hans" => "歌词字体", "zh-Hant" => "歌詞字型", "en" => "Lyrics Font" })
                                 }
-                                Picker(id: lyric_font_compact, label: tr! { "zh-Hans" => "歌词字体", "en" => "Lyrics Font" }, label_hidden: true, selected: app.lyric_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "en" => "Search Fonts" }) => app.set_lyric_font(app.lyric_font)
+                                Picker(id: lyric_font_compact, label: tr! { "zh-Hans" => "歌词字体", "zh-Hant" => "歌詞字型", "en" => "Lyrics Font" }, label_hidden: true, selected: app.lyric_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "zh-Hant" => "搜尋字型", "en" => "Search Fonts" }) => app.set_lyric_font(app.lyric_font)
                             }
                             Column(padding_x: 16) { Divider }
                             Column(gap: 8, padding_x: 16, padding_y: 12) {
                                 Row(gap: 12, align: center) {
                                     Column(width: 22, align: center) {
                                         Stack(variant: quiet) {
-                                            Label(title: tr! { "zh-Hans" => "歌曲与作者字体", "en" => "Track & Artist Font" }, icon: "music.note", display: icon, font_size: 15)
+                                            Label(title: tr! { "zh-Hans" => "歌曲与作者字体", "zh-Hant" => "歌曲與歌手字型", "en" => "Track & Artist Font" }, icon: "music.note", display: icon, font_size: 15)
                                         }
                                     }
-                                    Text(content: tr! { "zh-Hans" => "歌曲与作者字体", "en" => "Track & Artist Font" })
+                                    Text(content: tr! { "zh-Hans" => "歌曲与作者字体", "zh-Hant" => "歌曲與歌手字型", "en" => "Track & Artist Font" })
                                 }
-                                Picker(id: track_font_compact, label: tr! { "zh-Hans" => "歌曲与作者字体", "en" => "Track & Artist Font" }, label_hidden: true, selected: app.track_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "en" => "Search Fonts" }) => app.set_track_font(app.track_font)
+                                Picker(id: track_font_compact, label: tr! { "zh-Hans" => "歌曲与作者字体", "zh-Hant" => "歌曲與歌手字型", "en" => "Track & Artist Font" }, label_hidden: true, selected: app.track_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "zh-Hant" => "搜尋字型", "en" => "Search Fonts" }) => app.set_track_font(app.track_font)
                             }
                         } else {
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "界面字体", "en" => "Interface Font" }, icon: "textformat", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "界面字体", "zh-Hant" => "介面字型", "en" => "Interface Font" }, icon: "textformat", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "界面字体", "en" => "Interface Font" })
+                                Text(content: tr! { "zh-Hans" => "界面字体", "zh-Hant" => "介面字型", "en" => "Interface Font" })
                                 Spacer
                                 Column(width: 240) {
-                                    Picker(id: ui_font, label: tr! { "zh-Hans" => "界面字体", "en" => "Interface Font" }, label_hidden: true, selected: app.ui_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "en" => "Search Fonts" }) => app.set_ui_font(app.ui_font)
+                                    Picker(id: ui_font, label: tr! { "zh-Hans" => "界面字体", "zh-Hant" => "介面字型", "en" => "Interface Font" }, label_hidden: true, selected: app.ui_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "zh-Hant" => "搜尋字型", "en" => "Search Fonts" }) => app.set_ui_font(app.ui_font)
                                 }
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "歌词字体", "en" => "Lyrics Font" }, icon: "quote.bubble", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "歌词字体", "zh-Hant" => "歌詞字型", "en" => "Lyrics Font" }, icon: "quote.bubble", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "歌词字体", "en" => "Lyrics Font" })
+                                Text(content: tr! { "zh-Hans" => "歌词字体", "zh-Hant" => "歌詞字型", "en" => "Lyrics Font" })
                                 Spacer
                                 Column(width: 240) {
-                                    Picker(id: lyric_font, label: tr! { "zh-Hans" => "歌词字体", "en" => "Lyrics Font" }, label_hidden: true, selected: app.lyric_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "en" => "Search Fonts" }) => app.set_lyric_font(app.lyric_font)
+                                    Picker(id: lyric_font, label: tr! { "zh-Hans" => "歌词字体", "zh-Hant" => "歌詞字型", "en" => "Lyrics Font" }, label_hidden: true, selected: app.lyric_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "zh-Hant" => "搜尋字型", "en" => "Search Fonts" }) => app.set_lyric_font(app.lyric_font)
                                 }
                             }
                             Column(padding_x: 16) { Divider }
                             Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                 Column(width: 22, align: center) {
                                     Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "歌曲与作者字体", "en" => "Track & Artist Font" }, icon: "music.note", display: icon, font_size: 15)
+                                        Label(title: tr! { "zh-Hans" => "歌曲与作者字体", "zh-Hant" => "歌曲與歌手字型", "en" => "Track & Artist Font" }, icon: "music.note", display: icon, font_size: 15)
                                     }
                                 }
-                                Text(content: tr! { "zh-Hans" => "歌曲与作者字体", "en" => "Track & Artist Font" })
+                                Text(content: tr! { "zh-Hans" => "歌曲与作者字体", "zh-Hant" => "歌曲與歌手字型", "en" => "Track & Artist Font" })
                                 Spacer
                                 Column(width: 240) {
-                                    Picker(id: track_font, label: tr! { "zh-Hans" => "歌曲与作者字体", "en" => "Track & Artist Font" }, label_hidden: true, selected: app.track_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "en" => "Search Fonts" }) => app.set_track_font(app.track_font)
+                                    Picker(id: track_font, label: tr! { "zh-Hans" => "歌曲与作者字体", "zh-Hant" => "歌曲與歌手字型", "en" => "Track & Artist Font" }, label_hidden: true, selected: app.track_font, items: app.font_options, key: family, item_label: label, style: combobox, prompt: tr! { "zh-Hans" => "搜索字体", "zh-Hant" => "搜尋字型", "en" => "Search Fonts" }) => app.set_track_font(app.track_font)
                                 }
                             }
                         }
@@ -6293,12 +5699,12 @@ pub fn fonts_settings(app: enji::Client, #[session] draft: MainDraft) -> impl Vi
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "自定义字体", "en" => "Custom Fonts" }, icon: "doc", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "自定义字体", "zh-Hant" => "自訂字型", "en" => "Custom Fonts" }, icon: "doc", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "自定义字体", "en" => "Custom Fonts" })
+                            Text(content: tr! { "zh-Hans" => "自定义字体", "zh-Hant" => "自訂字型", "en" => "Custom Fonts" })
                             Spacer
-                            Button(id: import_font, label: tr! { "zh-Hans" => "导入字体…", "en" => "Import Font…" }, icon: "plus", shape: capsule, pick: draft.font_file, files: ".ttf .otf .ttc") => app.import_font(draft.font_file)
+                            Button(id: import_font, label: tr! { "zh-Hans" => "导入字体…", "zh-Hant" => "匯入字型…", "en" => "Import Font…" }, icon: "plus", shape: capsule, pick: draft.font_file, files: ".ttf .otf .ttc") => app.import_font(draft.font_file)
                         }
                         if app.has_custom_fonts {
                             ForEach(items: app.custom_fonts, key: file) |font| {
@@ -6307,7 +5713,7 @@ pub fn fonts_settings(app: enji::Client, #[session] draft: MainDraft) -> impl Vi
                                     Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                         Text(content: font.family, font_family: font.family, lines: 1)
                                         Spacer
-                                        IconButton(id: remove_custom_font, icon: "trash", prominence: plain, label: tr! { "zh-Hans" => "删除", "en" => "Remove" }) => app.remove_custom_font(font.file)
+                                        IconButton(id: remove_custom_font, icon: "trash", prominence: plain, label: tr! { "zh-Hans" => "删除", "zh-Hant" => "刪除", "en" => "Remove" }) => app.remove_custom_font(font.file)
                                     }
                                 }
                             }
@@ -6315,92 +5721,6 @@ pub fn fonts_settings(app: enji::Client, #[session] draft: MainDraft) -> impl Vi
                     }
                 }
             }
-        }
-    }
-}
-
-#[component]
-pub fn web_ui_settings(app: enji::Client, #[session] draft: MainDraft) -> impl View {
-    ui! {
-        Stack {
-            ScrollView(restore_key: "settings:web_ui") {
-                Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                    Text(content: tr! { "zh-Hans" => "网页控制", "en" => "WebUI" }, style: large_title)
-                    Stack(variant: card) {
-                        Column(gap: 0) {
-                            Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                Column(width: 22, align: center) {
-                                    Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "网页控制", "en" => "WebUI" }, icon: "globe", display: icon, font_size: 15)
-                                    }
-                                }
-                                Text(content: tr! { "zh-Hans" => "网页控制", "en" => "WebUI" })
-                                Spacer
-                                Switch(id: web_ui_enabled, label: tr! { "zh-Hans" => "网页控制", "en" => "WebUI" }, label_hidden: true, checked: app.web_ui_enabled, style: switch) => app.set_web_ui_enabled(app.web_ui_enabled)
-                            }
-                            Column(padding_x: 16) { Divider }
-                            Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                Column(width: 22, align: center) {
-                                    Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "端口", "en" => "Port" }, icon: "server.rack", display: icon, font_size: 15)
-                                    }
-                                }
-                                Text(content: tr! { "zh-Hans" => "端口", "en" => "Port" })
-                                Spacer
-                                Column(width: 100) {
-                                    TextInput(id: web_ui_port, label: tr! { "zh-Hans" => "端口", "en" => "Port" }, label_hidden: true, value: draft.web_ui_port, prompt: tr! { "zh-Hans" => "8787", "en" => "8787" }) => app.set_web_ui_port(draft.web_ui_port)
-                                }
-                                Button(id: apply_web_ui_port, label: tr! { "zh-Hans" => "应用", "en" => "Apply" }, shape: capsule) => app.set_web_ui_port(draft.web_ui_port)
-                            }
-                        }
-                    }
-                    if app.web_ui_enabled && (app.web_ui_error != "" || app.web_ui_running) {
-                        Stack(variant: card) {
-                            Column(gap: 0) {
-                                if app.web_ui_error != "" {
-                                    Row(gap: 12, padding_x: 16, padding_y: 12, align: center) {
-                                        Text(content: app.web_ui_error, style: footnote, color: status.error, lines: 2)
-                                    }
-                                } else if app.web_ui_running {
-                                    Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                        Column(width: 22, align: center) {
-                                            Stack(variant: quiet) {
-                                                Label(title: tr! { "zh-Hans" => "本机", "en" => "Local" }, icon: "house", display: icon, font_size: 15)
-                                            }
-                                        }
-                                        Column(gap: 2, align: leading) {
-                                            Text(content: tr! { "zh-Hans" => "本机", "en" => "Local" })
-                                            Text(content: app.web_ui_local_url, style: caption, emphasis: secondary, lines: 1)
-                                        }
-                                        Spacer
-                                        if app.web_ui_can_open {
-                                            Button(id: open_web_ui, label: tr! { "zh-Hans" => "打开", "en" => "Open" }, icon: "arrow.up.right.square", shape: capsule, prominence: prominent) => app.open_web_ui()
-                                        }
-                                        Button(id: copy_web_ui_local, label: tr! { "zh-Hans" => "复制", "en" => "Copy" }, icon: "square.on.square", shape: capsule) => app.copy_web_ui_url(app.web_ui_local_url)
-                                    }
-                                    if app.web_ui_lan_url != "" {
-                                        Column(padding_x: 16) { Divider }
-                                        Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                            Column(width: 22, align: center) {
-                                                Stack(variant: quiet) {
-                                                    Label(title: tr! { "zh-Hans" => "局域网", "en" => "LAN" }, icon: "wifi", display: icon, font_size: 15)
-                                                }
-                                            }
-                                            Column(gap: 2, align: leading) {
-                                                Text(content: tr! { "zh-Hans" => "局域网", "en" => "LAN" })
-                                                Text(content: app.web_ui_lan_url, style: caption, emphasis: secondary, lines: 1)
-                                            }
-                                            Spacer
-                                            Button(id: copy_web_ui_lan, label: tr! { "zh-Hans" => "复制", "en" => "Copy" }, icon: "square.on.square", shape: capsule) => app.copy_web_ui_url(app.web_ui_lan_url)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            Watch(value: app.web_ui_port) => draft.web_ui_port.set(app.web_ui_port)
         }
     }
 }
@@ -6410,80 +5730,80 @@ pub fn keys_settings(app: enji::Client) -> impl View {
     ui! {
         ScrollView(restore_key: "settings:keys") {
             Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                Text(content: tr! { "zh-Hans" => "快捷键", "en" => "Keyboard Shortcuts" }, style: large_title)
+                Text(content: tr! { "zh-Hans" => "快捷键", "zh-Hant" => "鍵盤快速鍵", "en" => "Keyboard Shortcuts" }, style: large_title)
                 Stack(variant: card) {
                     Column(gap: 0) {
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" })
+                            Text(content: tr! { "zh-Hans" => "播放 / 暂停", "zh-Hant" => "播放／暫停", "en" => "Play / Pause" })
                             Spacer
                             if app.keys.play_pause != app.default_keys.play_pause {
-                                IconButton(id: key_play_pause_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::PlayPause)
+                                IconButton(id: key_play_pause_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::PlayPause)
                             }
-                            ShortcutInput(id: key_play_pause, label: tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" }, label_hidden: true, current: app.keys.play_pause) => app.set_shortcut(KeyAction::PlayPause, app.keys.play_pause)
+                            ShortcutInput(id: key_play_pause, label: tr! { "zh-Hans" => "播放 / 暂停", "zh-Hant" => "播放／暫停", "en" => "Play / Pause" }, label_hidden: true, current: app.keys.play_pause) => app.set_shortcut(KeyAction::PlayPause, app.keys.play_pause)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "上一首", "en" => "Previous" })
+                            Text(content: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" })
                             Spacer
                             if app.keys.previous_song != app.default_keys.previous_song {
-                                IconButton(id: key_previous_song_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::PreviousSong)
+                                IconButton(id: key_previous_song_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::PreviousSong)
                             }
-                            ShortcutInput(id: key_previous_song, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }, label_hidden: true, current: app.keys.previous_song) => app.set_shortcut(KeyAction::PreviousSong, app.keys.previous_song)
+                            ShortcutInput(id: key_previous_song, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }, label_hidden: true, current: app.keys.previous_song) => app.set_shortcut(KeyAction::PreviousSong, app.keys.previous_song)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "下一首", "en" => "Next" })
+                            Text(content: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" })
                             Spacer
                             if app.keys.next_song != app.default_keys.next_song {
-                                IconButton(id: key_next_song_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::NextSong)
+                                IconButton(id: key_next_song_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::NextSong)
                             }
-                            ShortcutInput(id: key_next_song, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }, label_hidden: true, current: app.keys.next_song) => app.set_shortcut(KeyAction::NextSong, app.keys.next_song)
+                            ShortcutInput(id: key_next_song, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }, label_hidden: true, current: app.keys.next_song) => app.set_shortcut(KeyAction::NextSong, app.keys.next_song)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "提高音量", "en" => "Volume Up" })
+                            Text(content: tr! { "zh-Hans" => "提高音量", "zh-Hant" => "提高音量", "en" => "Volume Up" })
                             Spacer
                             if app.keys.volume_up != app.default_keys.volume_up {
-                                IconButton(id: key_volume_up_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::VolumeUp)
+                                IconButton(id: key_volume_up_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::VolumeUp)
                             }
-                            ShortcutInput(id: key_volume_up, label: tr! { "zh-Hans" => "提高音量", "en" => "Volume Up" }, label_hidden: true, current: app.keys.volume_up) => app.set_shortcut(KeyAction::VolumeUp, app.keys.volume_up)
+                            ShortcutInput(id: key_volume_up, label: tr! { "zh-Hans" => "提高音量", "zh-Hant" => "提高音量", "en" => "Volume Up" }, label_hidden: true, current: app.keys.volume_up) => app.set_shortcut(KeyAction::VolumeUp, app.keys.volume_up)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "降低音量", "en" => "Volume Down" })
+                            Text(content: tr! { "zh-Hans" => "降低音量", "zh-Hant" => "降低音量", "en" => "Volume Down" })
                             Spacer
                             if app.keys.volume_down != app.default_keys.volume_down {
-                                IconButton(id: key_volume_down_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::VolumeDown)
+                                IconButton(id: key_volume_down_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::VolumeDown)
                             }
-                            ShortcutInput(id: key_volume_down, label: tr! { "zh-Hans" => "降低音量", "en" => "Volume Down" }, label_hidden: true, current: app.keys.volume_down) => app.set_shortcut(KeyAction::VolumeDown, app.keys.volume_down)
+                            ShortcutInput(id: key_volume_down, label: tr! { "zh-Hans" => "降低音量", "zh-Hant" => "降低音量", "en" => "Volume Down" }, label_hidden: true, current: app.keys.volume_down) => app.set_shortcut(KeyAction::VolumeDown, app.keys.volume_down)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "静音", "en" => "Mute" })
+                            Text(content: tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" })
                             Spacer
                             if app.keys.mute != app.default_keys.mute {
-                                IconButton(id: key_mute_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::Mute)
+                                IconButton(id: key_mute_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::Mute)
                             }
-                            ShortcutInput(id: key_mute, label: tr! { "zh-Hans" => "静音", "en" => "Mute" }, label_hidden: true, current: app.keys.mute) => app.set_shortcut(KeyAction::Mute, app.keys.mute)
+                            ShortcutInput(id: key_mute, label: tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" }, label_hidden: true, current: app.keys.mute) => app.set_shortcut(KeyAction::Mute, app.keys.mute)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "切换播放方式", "en" => "Next Play Mode" })
+                            Text(content: tr! { "zh-Hans" => "切换播放方式", "zh-Hant" => "切換播放方式", "en" => "Next Play Mode" })
                             Spacer
                             if app.keys.next_mode != app.default_keys.next_mode {
-                                IconButton(id: key_next_mode_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::NextMode)
+                                IconButton(id: key_next_mode_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::NextMode)
                             }
-                            ShortcutInput(id: key_next_mode, label: tr! { "zh-Hans" => "切换播放方式", "en" => "Next Play Mode" }, label_hidden: true, current: app.keys.next_mode) => app.set_shortcut(KeyAction::NextMode, app.keys.next_mode)
+                            ShortcutInput(id: key_next_mode, label: tr! { "zh-Hans" => "切换播放方式", "zh-Hant" => "切換播放方式", "en" => "Next Play Mode" }, label_hidden: true, current: app.keys.next_mode) => app.set_shortcut(KeyAction::NextMode, app.keys.next_mode)
                         }
                         if app.netease {
                             Column(padding_x: 16) { Divider }
                             Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                Text(content: tr! { "zh-Hans" => "喜欢 / 取消喜欢", "en" => "Like / Unlike" })
+                                Text(content: tr! { "zh-Hans" => "喜欢 / 取消喜欢", "zh-Hant" => "喜歡／取消喜歡", "en" => "Like / Unlike" })
                                 Spacer
                                 if app.keys.toggle_like != app.default_keys.toggle_like {
-                                    IconButton(id: key_toggle_like_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::ToggleLike)
+                                    IconButton(id: key_toggle_like_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::ToggleLike)
                                 }
-                                ShortcutInput(id: key_toggle_like, label: tr! { "zh-Hans" => "喜欢 / 取消喜欢", "en" => "Like / Unlike" }, label_hidden: true, current: app.keys.toggle_like) => app.set_shortcut(KeyAction::ToggleLike, app.keys.toggle_like)
+                                ShortcutInput(id: key_toggle_like, label: tr! { "zh-Hans" => "喜欢 / 取消喜欢", "zh-Hant" => "喜歡／取消喜歡", "en" => "Like / Unlike" }, label_hidden: true, current: app.keys.toggle_like) => app.set_shortcut(KeyAction::ToggleLike, app.keys.toggle_like)
                             }
                         }
                     }
@@ -6492,12 +5812,12 @@ pub fn keys_settings(app: enji::Client) -> impl View {
                     Column(gap: 0) {
                         if app.desktop_lyrics_supported {
                             Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                Text(content: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" })
+                                Text(content: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" })
                                 Spacer
                                 if app.keys.desktop_lyrics != app.default_keys.desktop_lyrics {
-                                    IconButton(id: key_desktop_lyrics_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::DesktopLyrics)
+                                    IconButton(id: key_desktop_lyrics_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::DesktopLyrics)
                                 }
-                                ShortcutInput(id: key_desktop_lyrics, label: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" }, label_hidden: true, current: app.keys.desktop_lyrics) => app.set_shortcut(KeyAction::DesktopLyrics, app.keys.desktop_lyrics)
+                                ShortcutInput(id: key_desktop_lyrics, label: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" }, label_hidden: true, current: app.keys.desktop_lyrics) => app.set_shortcut(KeyAction::DesktopLyrics, app.keys.desktop_lyrics)
                             }
                         }
                         if app.mini_window_supported {
@@ -6505,42 +5825,42 @@ pub fn keys_settings(app: enji::Client) -> impl View {
                                 Column(padding_x: 16) { Divider }
                             }
                             Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                Text(content: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" })
+                                Text(content: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" })
                                 Spacer
                                 if app.keys.mini_window != app.default_keys.mini_window {
-                                    IconButton(id: key_mini_window_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::MiniWindow)
+                                    IconButton(id: key_mini_window_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::MiniWindow)
                                 }
-                                ShortcutInput(id: key_mini_window, label: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" }, label_hidden: true, current: app.keys.mini_window) => app.set_shortcut(KeyAction::MiniWindow, app.keys.mini_window)
+                                ShortcutInput(id: key_mini_window, label: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" }, label_hidden: true, current: app.keys.mini_window) => app.set_shortcut(KeyAction::MiniWindow, app.keys.mini_window)
                             }
                         }
                         if app.desktop_lyrics_supported || app.mini_window_supported {
                             Column(padding_x: 16) { Divider }
                         }
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "增大歌词字号", "en" => "Larger Lyrics" })
+                            Text(content: tr! { "zh-Hans" => "增大歌词字号", "zh-Hant" => "放大歌詞", "en" => "Larger Lyrics" })
                             Spacer
                             if app.keys.lyric_larger != app.default_keys.lyric_larger {
-                                IconButton(id: key_lyric_larger_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::LyricLarger)
+                                IconButton(id: key_lyric_larger_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::LyricLarger)
                             }
-                            ShortcutInput(id: key_lyric_larger, label: tr! { "zh-Hans" => "增大歌词字号", "en" => "Larger Lyrics" }, label_hidden: true, current: app.keys.lyric_larger) => app.set_shortcut(KeyAction::LyricLarger, app.keys.lyric_larger)
+                            ShortcutInput(id: key_lyric_larger, label: tr! { "zh-Hans" => "增大歌词字号", "zh-Hant" => "放大歌詞", "en" => "Larger Lyrics" }, label_hidden: true, current: app.keys.lyric_larger) => app.set_shortcut(KeyAction::LyricLarger, app.keys.lyric_larger)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "减小歌词字号", "en" => "Smaller Lyrics" })
+                            Text(content: tr! { "zh-Hans" => "减小歌词字号", "zh-Hant" => "縮小歌詞", "en" => "Smaller Lyrics" })
                             Spacer
                             if app.keys.lyric_smaller != app.default_keys.lyric_smaller {
-                                IconButton(id: key_lyric_smaller_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::LyricSmaller)
+                                IconButton(id: key_lyric_smaller_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::LyricSmaller)
                             }
-                            ShortcutInput(id: key_lyric_smaller, label: tr! { "zh-Hans" => "减小歌词字号", "en" => "Smaller Lyrics" }, label_hidden: true, current: app.keys.lyric_smaller) => app.set_shortcut(KeyAction::LyricSmaller, app.keys.lyric_smaller)
+                            ShortcutInput(id: key_lyric_smaller, label: tr! { "zh-Hans" => "减小歌词字号", "zh-Hant" => "縮小歌詞", "en" => "Smaller Lyrics" }, label_hidden: true, current: app.keys.lyric_smaller) => app.set_shortcut(KeyAction::LyricSmaller, app.keys.lyric_smaller)
                         }
                         Column(padding_x: 16) { Divider }
                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                            Text(content: tr! { "zh-Hans" => "标准歌词字号", "en" => "Standard Lyric Size" })
+                            Text(content: tr! { "zh-Hans" => "标准歌词字号", "zh-Hant" => "標準歌詞大小", "en" => "Standard Lyric Size" })
                             Spacer
                             if app.keys.lyric_reset != app.default_keys.lyric_reset {
-                                IconButton(id: key_lyric_reset_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::LyricReset)
+                                IconButton(id: key_lyric_reset_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_shortcut(KeyAction::LyricReset)
                             }
-                            ShortcutInput(id: key_lyric_reset, label: tr! { "zh-Hans" => "标准歌词字号", "en" => "Standard Lyric Size" }, label_hidden: true, current: app.keys.lyric_reset) => app.set_shortcut(KeyAction::LyricReset, app.keys.lyric_reset)
+                            ShortcutInput(id: key_lyric_reset, label: tr! { "zh-Hans" => "标准歌词字号", "zh-Hant" => "標準歌詞大小", "en" => "Standard Lyric Size" }, label_hidden: true, current: app.keys.lyric_reset) => app.set_shortcut(KeyAction::LyricReset, app.keys.lyric_reset)
                         }
                     }
                 }
@@ -6548,6 +5868,7 @@ pub fn keys_settings(app: enji::Client) -> impl View {
                     Text(
                         content: tr! {
                             "zh-Hans" => "点按快捷键，再按下新的组合键；Esc 取消，⌫ 清除。",
+                            "zh-Hant" => "按一下快速鍵，再按新的按鍵組合；Esc 取消，⌫ 清除。",
                             "en" => "Click a shortcut, then press the new keys; Esc cancels, Delete clears."
                         },
                         style: caption,
@@ -6556,21 +5877,21 @@ pub fn keys_settings(app: enji::Client) -> impl View {
                     Spacer
                     Button(
                         id: keys_defaults,
-                        label: tr! { "zh-Hans" => "全部恢复默认", "en" => "Restore All Defaults" },
+                        label: tr! { "zh-Hans" => "全部恢复默认", "zh-Hant" => "全部恢復預設", "en" => "Restore All Defaults" },
                         enabled: app.keys_changed,
                     ) => app.reset_shortcuts()
                 }
                 if app.global_shortcuts_supported {
                     Column(gap: 12) {
-                        Text(content: tr! { "zh-Hans" => "全局快捷键", "en" => "Global Shortcuts" }, style: title2)
+                        Text(content: tr! { "zh-Hans" => "全局快捷键", "zh-Hant" => "全域快速鍵", "en" => "Global Shortcuts" }, style: title2)
                         Stack(variant: card) {
                             Column(gap: 0) {
                                 Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                    Text(content: tr! { "zh-Hans" => "启用全局快捷键", "en" => "Enable Global Shortcuts" })
+                                    Text(content: tr! { "zh-Hans" => "启用全局快捷键", "zh-Hant" => "啟用全域快速鍵", "en" => "Enable Global Shortcuts" })
                                     Spacer
                                     Switch(
                                         id: global_shortcuts_enabled,
-                                        label: tr! { "zh-Hans" => "启用全局快捷键", "en" => "Enable Global Shortcuts" },
+                                        label: tr! { "zh-Hans" => "启用全局快捷键", "zh-Hant" => "啟用全域快速鍵", "en" => "Enable Global Shortcuts" },
                                         label_hidden: true,
                                         checked: app.global_shortcuts_enabled,
                                         style: switch,
@@ -6582,98 +5903,98 @@ pub fn keys_settings(app: enji::Client) -> impl View {
                             Stack(variant: card) {
                                 Column(gap: 0) {
                                     Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" })
+                                        Text(content: tr! { "zh-Hans" => "播放 / 暂停", "zh-Hant" => "播放／暫停", "en" => "Play / Pause" })
                                         Spacer
                                         if app.global_keys.play_pause != app.default_global_keys.play_pause {
-                                            IconButton(id: global_key_play_pause_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::PlayPause)
+                                            IconButton(id: global_key_play_pause_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::PlayPause)
                                         }
-                                        ShortcutInput(id: global_key_play_pause, label: tr! { "zh-Hans" => "全局播放 / 暂停", "en" => "Global Play / Pause" }, label_hidden: true, current: app.global_keys.play_pause) => app.set_global_shortcut(GlobalKeyAction::PlayPause, app.global_keys.play_pause)
+                                        ShortcutInput(id: global_key_play_pause, label: tr! { "zh-Hans" => "全局播放 / 暂停", "zh-Hant" => "全域播放／暫停", "en" => "Global Play / Pause" }, label_hidden: true, current: app.global_keys.play_pause) => app.set_global_shortcut(GlobalKeyAction::PlayPause, app.global_keys.play_pause)
                                     }
                                     Column(padding_x: 16) { Divider }
                                     Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "上一首", "en" => "Previous" })
+                                        Text(content: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" })
                                         Spacer
                                         if app.global_keys.previous_song != app.default_global_keys.previous_song {
-                                            IconButton(id: global_key_previous_song_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::PreviousSong)
+                                            IconButton(id: global_key_previous_song_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::PreviousSong)
                                         }
-                                        ShortcutInput(id: global_key_previous_song, label: tr! { "zh-Hans" => "全局上一首", "en" => "Global Previous" }, label_hidden: true, current: app.global_keys.previous_song) => app.set_global_shortcut(GlobalKeyAction::PreviousSong, app.global_keys.previous_song)
+                                        ShortcutInput(id: global_key_previous_song, label: tr! { "zh-Hans" => "全局上一首", "zh-Hant" => "全域上一首", "en" => "Global Previous" }, label_hidden: true, current: app.global_keys.previous_song) => app.set_global_shortcut(GlobalKeyAction::PreviousSong, app.global_keys.previous_song)
                                     }
                                     Column(padding_x: 16) { Divider }
                                     Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "下一首", "en" => "Next" })
+                                        Text(content: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" })
                                         Spacer
                                         if app.global_keys.next_song != app.default_global_keys.next_song {
-                                            IconButton(id: global_key_next_song_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::NextSong)
+                                            IconButton(id: global_key_next_song_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::NextSong)
                                         }
-                                        ShortcutInput(id: global_key_next_song, label: tr! { "zh-Hans" => "全局下一首", "en" => "Global Next" }, label_hidden: true, current: app.global_keys.next_song) => app.set_global_shortcut(GlobalKeyAction::NextSong, app.global_keys.next_song)
+                                        ShortcutInput(id: global_key_next_song, label: tr! { "zh-Hans" => "全局下一首", "zh-Hant" => "全域下一首", "en" => "Global Next" }, label_hidden: true, current: app.global_keys.next_song) => app.set_global_shortcut(GlobalKeyAction::NextSong, app.global_keys.next_song)
                                     }
                                     Column(padding_x: 16) { Divider }
                                     Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "提高音量", "en" => "Volume Up" })
+                                        Text(content: tr! { "zh-Hans" => "提高音量", "zh-Hant" => "提高音量", "en" => "Volume Up" })
                                         Spacer
                                         if app.global_keys.volume_up != app.default_global_keys.volume_up {
-                                            IconButton(id: global_key_volume_up_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::VolumeUp)
+                                            IconButton(id: global_key_volume_up_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::VolumeUp)
                                         }
-                                        ShortcutInput(id: global_key_volume_up, label: tr! { "zh-Hans" => "全局提高音量", "en" => "Global Volume Up" }, label_hidden: true, current: app.global_keys.volume_up) => app.set_global_shortcut(GlobalKeyAction::VolumeUp, app.global_keys.volume_up)
+                                        ShortcutInput(id: global_key_volume_up, label: tr! { "zh-Hans" => "全局提高音量", "zh-Hant" => "全域提高音量", "en" => "Global Volume Up" }, label_hidden: true, current: app.global_keys.volume_up) => app.set_global_shortcut(GlobalKeyAction::VolumeUp, app.global_keys.volume_up)
                                     }
                                     Column(padding_x: 16) { Divider }
                                     Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "降低音量", "en" => "Volume Down" })
+                                        Text(content: tr! { "zh-Hans" => "降低音量", "zh-Hant" => "降低音量", "en" => "Volume Down" })
                                         Spacer
                                         if app.global_keys.volume_down != app.default_global_keys.volume_down {
-                                            IconButton(id: global_key_volume_down_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::VolumeDown)
+                                            IconButton(id: global_key_volume_down_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::VolumeDown)
                                         }
-                                        ShortcutInput(id: global_key_volume_down, label: tr! { "zh-Hans" => "全局降低音量", "en" => "Global Volume Down" }, label_hidden: true, current: app.global_keys.volume_down) => app.set_global_shortcut(GlobalKeyAction::VolumeDown, app.global_keys.volume_down)
+                                        ShortcutInput(id: global_key_volume_down, label: tr! { "zh-Hans" => "全局降低音量", "zh-Hant" => "全域降低音量", "en" => "Global Volume Down" }, label_hidden: true, current: app.global_keys.volume_down) => app.set_global_shortcut(GlobalKeyAction::VolumeDown, app.global_keys.volume_down)
                                     }
                                     Column(padding_x: 16) { Divider }
                                     Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "静音", "en" => "Mute" })
+                                        Text(content: tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" })
                                         Spacer
                                         if app.global_keys.mute != app.default_global_keys.mute {
-                                            IconButton(id: global_key_mute_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::Mute)
+                                            IconButton(id: global_key_mute_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::Mute)
                                         }
-                                        ShortcutInput(id: global_key_mute, label: tr! { "zh-Hans" => "全局静音", "en" => "Global Mute" }, label_hidden: true, current: app.global_keys.mute) => app.set_global_shortcut(GlobalKeyAction::Mute, app.global_keys.mute)
+                                        ShortcutInput(id: global_key_mute, label: tr! { "zh-Hans" => "全局静音", "zh-Hant" => "全域靜音", "en" => "Global Mute" }, label_hidden: true, current: app.global_keys.mute) => app.set_global_shortcut(GlobalKeyAction::Mute, app.global_keys.mute)
                                     }
                                     Column(padding_x: 16) { Divider }
                                     Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                        Text(content: tr! { "zh-Hans" => "切换播放方式", "en" => "Next Play Mode" })
+                                        Text(content: tr! { "zh-Hans" => "切换播放方式", "zh-Hant" => "切換播放方式", "en" => "Next Play Mode" })
                                         Spacer
                                         if app.global_keys.next_mode != app.default_global_keys.next_mode {
-                                            IconButton(id: global_key_next_mode_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::NextMode)
+                                            IconButton(id: global_key_next_mode_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::NextMode)
                                         }
-                                        ShortcutInput(id: global_key_next_mode, label: tr! { "zh-Hans" => "全局切换播放方式", "en" => "Global Next Play Mode" }, label_hidden: true, current: app.global_keys.next_mode) => app.set_global_shortcut(GlobalKeyAction::NextMode, app.global_keys.next_mode)
+                                        ShortcutInput(id: global_key_next_mode, label: tr! { "zh-Hans" => "全局切换播放方式", "zh-Hant" => "全域切換播放方式", "en" => "Global Next Play Mode" }, label_hidden: true, current: app.global_keys.next_mode) => app.set_global_shortcut(GlobalKeyAction::NextMode, app.global_keys.next_mode)
                                     }
                                     if app.netease {
                                         Column(padding_x: 16) { Divider }
                                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                            Text(content: tr! { "zh-Hans" => "喜欢 / 取消喜欢", "en" => "Like / Unlike" })
+                                            Text(content: tr! { "zh-Hans" => "喜欢 / 取消喜欢", "zh-Hant" => "喜歡／取消喜歡", "en" => "Like / Unlike" })
                                             Spacer
                                             if app.global_keys.toggle_like != app.default_global_keys.toggle_like {
-                                                IconButton(id: global_key_toggle_like_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::ToggleLike)
+                                                IconButton(id: global_key_toggle_like_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::ToggleLike)
                                             }
-                                            ShortcutInput(id: global_key_toggle_like, label: tr! { "zh-Hans" => "全局喜欢 / 取消喜欢", "en" => "Global Like / Unlike" }, label_hidden: true, current: app.global_keys.toggle_like) => app.set_global_shortcut(GlobalKeyAction::ToggleLike, app.global_keys.toggle_like)
+                                            ShortcutInput(id: global_key_toggle_like, label: tr! { "zh-Hans" => "全局喜欢 / 取消喜欢", "zh-Hant" => "全域喜歡／取消喜歡", "en" => "Global Like / Unlike" }, label_hidden: true, current: app.global_keys.toggle_like) => app.set_global_shortcut(GlobalKeyAction::ToggleLike, app.global_keys.toggle_like)
                                         }
                                     }
                                     if app.desktop_lyrics_supported {
                                         Column(padding_x: 16) { Divider }
                                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                            Text(content: tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" })
+                                            Text(content: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" })
                                             Spacer
                                             if app.global_keys.desktop_lyrics != app.default_global_keys.desktop_lyrics {
-                                                IconButton(id: global_key_desktop_lyrics_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::DesktopLyrics)
+                                                IconButton(id: global_key_desktop_lyrics_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::DesktopLyrics)
                                             }
-                                            ShortcutInput(id: global_key_desktop_lyrics, label: tr! { "zh-Hans" => "全局桌面歌词", "en" => "Global Desktop Lyrics" }, label_hidden: true, current: app.global_keys.desktop_lyrics) => app.set_global_shortcut(GlobalKeyAction::DesktopLyrics, app.global_keys.desktop_lyrics)
+                                            ShortcutInput(id: global_key_desktop_lyrics, label: tr! { "zh-Hans" => "全局桌面歌词", "zh-Hant" => "全域桌面歌詞", "en" => "Global Desktop Lyrics" }, label_hidden: true, current: app.global_keys.desktop_lyrics) => app.set_global_shortcut(GlobalKeyAction::DesktopLyrics, app.global_keys.desktop_lyrics)
                                         }
                                     }
                                     if app.mini_window_supported {
                                         Column(padding_x: 16) { Divider }
                                         Row(gap: 8, padding_x: 16, padding_y: 10, align: center) {
-                                            Text(content: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" })
+                                            Text(content: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" })
                                             Spacer
                                             if app.global_keys.mini_window != app.default_global_keys.mini_window {
-                                                IconButton(id: global_key_mini_window_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::MiniWindow)
+                                                IconButton(id: global_key_mini_window_default, icon: "arrow.triangle.2.circlepath", label: tr! { "zh-Hans" => "恢复默认", "zh-Hant" => "恢復預設", "en" => "Restore Default" }, prominence: plain) => app.reset_global_shortcut(GlobalKeyAction::MiniWindow)
                                             }
-                                            ShortcutInput(id: global_key_mini_window, label: tr! { "zh-Hans" => "全局 Mini 窗口", "en" => "Global Mini Window" }, label_hidden: true, current: app.global_keys.mini_window) => app.set_global_shortcut(GlobalKeyAction::MiniWindow, app.global_keys.mini_window)
+                                            ShortcutInput(id: global_key_mini_window, label: tr! { "zh-Hans" => "全局 Mini 窗口", "zh-Hant" => "全域迷你視窗", "en" => "Global Mini Window" }, label_hidden: true, current: app.global_keys.mini_window) => app.set_global_shortcut(GlobalKeyAction::MiniWindow, app.global_keys.mini_window)
                                         }
                                     }
                                 }
@@ -6682,6 +6003,7 @@ pub fn keys_settings(app: enji::Client) -> impl View {
                                 Text(
                                     content: tr! {
                                         "zh-Hans" => "非前台时也可触发，需包含修饰键；Esc 取消，⌫ 清除。",
+                                        "zh-Hant" => "程式在背景時也能使用，需要包含修飾鍵；Esc 取消，⌫ 清除。",
                                         "en" => "Works in the background; requires a modifier key. Esc cancels, Delete clears."
                                     },
                                     style: caption,
@@ -6690,7 +6012,7 @@ pub fn keys_settings(app: enji::Client) -> impl View {
                                 Spacer
                                 Button(
                                     id: global_keys_defaults,
-                                    label: tr! { "zh-Hans" => "全部恢复默认", "en" => "Restore All Defaults" },
+                                    label: tr! { "zh-Hans" => "全部恢复默认", "zh-Hant" => "全部恢復預設", "en" => "Restore All Defaults" },
                                     enabled: app.global_keys_changed,
                                 ) => app.reset_global_shortcuts()
                             }
@@ -6709,28 +6031,28 @@ pub fn runtime_logs_settings(app: enji::Client, #[session] draft: MainDraft) -> 
             Column(gap: 12, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 20 }) {
                 if window.compact {
                     Column(gap: 10, align: leading) {
-                        Text(content: tr! { "zh-Hans" => "运行日志", "en" => "Runtime Logs" }, style: large_title)
+                        Text(content: tr! { "zh-Hans" => "运行日志", "zh-Hant" => "執行記錄", "en" => "Runtime Logs" }, style: large_title)
                         Flow(gap: 8) {
                             if !window.tv && !window.watch {
                                 Button(
                                     id: copy_runtime_logs_compact,
-                                    label: tr! { "zh-Hans" => "复制", "en" => "Copy" },
+                                    label: tr! { "zh-Hans" => "复制", "zh-Hant" => "複製", "en" => "Copy" },
                                     icon: "square.on.square",
                                     shape: capsule
                                 ) => app.copy_runtime_logs(app.runtime_log_level, draft.log_keyword, 500)
                                 Button(
                                     id: export_runtime_logs_compact,
-                                    label: tr! { "zh-Hans" => "导出", "en" => "Export" },
+                                    label: tr! { "zh-Hans" => "导出", "zh-Hant" => "匯出", "en" => "Export" },
                                     icon: "square.and.arrow.up",
                                     shape: capsule,
                                     save: draft.log_export_path,
-                                    suggested_name: tr! { "zh-Hans" => "enji-runtime.log", "en" => "enji-runtime.log" },
+                                    suggested_name: tr! { "zh-Hans" => "enji-runtime.log", "zh-Hant" => "enji-runtime.log", "en" => "enji-runtime.log" },
                                     files: ".log .txt"
                                 ) => app.export_runtime_logs(draft.log_export_path, app.runtime_log_level, draft.log_keyword, 500)
                             }
                             Button(
                                 id: clear_runtime_logs_compact,
-                                label: tr! { "zh-Hans" => "清空", "en" => "Clear" },
+                                label: tr! { "zh-Hans" => "清空", "zh-Hant" => "清除", "en" => "Clear" },
                                 icon: "trash",
                                 shape: capsule,
                                 role: destructive
@@ -6739,15 +6061,15 @@ pub fn runtime_logs_settings(app: enji::Client, #[session] draft: MainDraft) -> 
                     }
                     TextInput(
                         id: runtime_log_keyword_compact,
-                        label: tr! { "zh-Hans" => "筛选日志", "en" => "Filter Logs" },
+                        label: tr! { "zh-Hans" => "筛选日志", "zh-Hant" => "篩選記錄", "en" => "Filter Logs" },
                         label_hidden: true,
                         value: draft.log_keyword,
-                        prompt: tr! { "zh-Hans" => "搜索模块或内容", "en" => "Filter target or message" }
+                        prompt: tr! { "zh-Hans" => "搜索模块或内容", "zh-Hant" => "搜尋模組或內容", "en" => "Filter target or message" }
                     )
                     Row(gap: 12, align: center) {
                         Picker(
                             id: runtime_log_level_compact,
-                            label: tr! { "zh-Hans" => "级别", "en" => "Level" },
+                            label: tr! { "zh-Hans" => "级别", "zh-Hant" => "層級", "en" => "Level" },
                             label_hidden: true,
                             selected: app.runtime_log_level,
                             style: menu
@@ -6755,35 +6077,35 @@ pub fn runtime_logs_settings(app: enji::Client, #[session] draft: MainDraft) -> 
                         Spacer
                         Switch(
                             id: runtime_log_auto_scroll_compact,
-                            label: tr! { "zh-Hans" => "自动滚动", "en" => "Auto-scroll" },
+                            label: tr! { "zh-Hans" => "自动滚动", "zh-Hant" => "自動捲動", "en" => "Auto-scroll" },
                             value: draft.log_auto_scroll,
                             style: switch
                         )
                     }
                 } else {
                     Row(gap: 12, align: center) {
-                        Text(content: tr! { "zh-Hans" => "运行日志", "en" => "Runtime Logs" }, style: large_title)
+                        Text(content: tr! { "zh-Hans" => "运行日志", "zh-Hant" => "執行記錄", "en" => "Runtime Logs" }, style: large_title)
                         Spacer
                         if !window.tv && !window.watch {
                             Button(
                                 id: copy_runtime_logs,
-                                label: tr! { "zh-Hans" => "复制", "en" => "Copy" },
+                                label: tr! { "zh-Hans" => "复制", "zh-Hant" => "複製", "en" => "Copy" },
                                 icon: "square.on.square",
                                 shape: capsule
                             ) => app.copy_runtime_logs(app.runtime_log_level, draft.log_keyword, 500)
                             Button(
                                 id: export_runtime_logs,
-                                label: tr! { "zh-Hans" => "导出", "en" => "Export" },
+                                label: tr! { "zh-Hans" => "导出", "zh-Hant" => "匯出", "en" => "Export" },
                                 icon: "square.and.arrow.up",
                                 shape: capsule,
                                 save: draft.log_export_path,
-                                suggested_name: tr! { "zh-Hans" => "enji-runtime.log", "en" => "enji-runtime.log" },
+                                suggested_name: tr! { "zh-Hans" => "enji-runtime.log", "zh-Hant" => "enji-runtime.log", "en" => "enji-runtime.log" },
                                 files: ".log .txt"
                             ) => app.export_runtime_logs(draft.log_export_path, app.runtime_log_level, draft.log_keyword, 500)
                         }
                         Button(
                             id: clear_runtime_logs,
-                            label: tr! { "zh-Hans" => "清空", "en" => "Clear" },
+                            label: tr! { "zh-Hans" => "清空", "zh-Hant" => "清除", "en" => "Clear" },
                             icon: "trash",
                             shape: capsule,
                             role: destructive
@@ -6792,21 +6114,21 @@ pub fn runtime_logs_settings(app: enji::Client, #[session] draft: MainDraft) -> 
                     Row(gap: 12, align: center) {
                         Picker(
                             id: runtime_log_level,
-                            label: tr! { "zh-Hans" => "级别", "en" => "Level" },
+                            label: tr! { "zh-Hans" => "级别", "zh-Hant" => "層級", "en" => "Level" },
                             label_hidden: true,
                             selected: app.runtime_log_level,
                             style: menu
                         ) => app.set_runtime_log_level(app.runtime_log_level)
                         TextInput(
                             id: runtime_log_keyword,
-                            label: tr! { "zh-Hans" => "筛选日志", "en" => "Filter Logs" },
+                            label: tr! { "zh-Hans" => "筛选日志", "zh-Hant" => "篩選記錄", "en" => "Filter Logs" },
                             label_hidden: true,
                             value: draft.log_keyword,
-                            prompt: tr! { "zh-Hans" => "搜索模块或内容", "en" => "Filter target or message" }
+                            prompt: tr! { "zh-Hans" => "搜索模块或内容", "zh-Hant" => "搜尋模組或內容", "en" => "Filter target or message" }
                         )
                         Switch(
                             id: runtime_log_auto_scroll,
-                            label: tr! { "zh-Hans" => "自动滚动", "en" => "Auto-scroll" },
+                            label: tr! { "zh-Hans" => "自动滚动", "zh-Hant" => "自動捲動", "en" => "Auto-scroll" },
                             value: draft.log_auto_scroll,
                             style: switch
                         )
@@ -6817,8 +6139,8 @@ pub fn runtime_logs_settings(app: enji::Client, #[session] draft: MainDraft) -> 
             Query(
                 id: runtime_log_results,
                 query: app.runtime_logs(app.runtime_log_level, draft.log_keyword, 500),
-                loading: tr! { "zh-Hans" => "正在读取日志…", "en" => "Loading logs…" },
-                failed: tr! { "zh-Hans" => "无法读取日志", "en" => "Failed to load logs" }
+                loading: tr! { "zh-Hans" => "正在读取日志…", "zh-Hant" => "正在讀取記錄…", "en" => "Loading logs…" },
+                failed: tr! { "zh-Hans" => "无法读取日志", "zh-Hant" => "無法讀取記錄", "en" => "Failed to load logs" }
             ) |snapshot| {
                 if snapshot.has_entries {
                     ScrollView(
@@ -6830,7 +6152,7 @@ pub fn runtime_logs_settings(app: enji::Client, #[session] draft: MainDraft) -> 
                         Column(gap: 4, padding_x: if window.compact { 16 } else { 32 }, padding_y: 12, align: leading) {
                             if snapshot.dropped > 0 {
                                 Text(
-                                    content: tr! { "zh-Hans" => "已省略更早的 {count} 条日志", "en" => "{count} earlier entries omitted"; count: snapshot.dropped },
+                                    content: tr! { "zh-Hans" => "已省略更早的 {count} 条日志", "zh-Hant" => "已省略較早的 {count} 筆記錄", "en" => "{count} earlier entries omitted"; count: snapshot.dropped },
                                     style: caption,
                                     emphasis: tertiary
                                 )
@@ -6842,7 +6164,7 @@ pub fn runtime_logs_settings(app: enji::Client, #[session] draft: MainDraft) -> 
                     }
                 } else {
                     Column(padding_x: if window.compact { 16 } else { 32 }, padding_y: 36, align: center) {
-                        Text(content: tr! { "zh-Hans" => "暂无日志", "en" => "No logs" }, emphasis: secondary)
+                        Text(content: tr! { "zh-Hans" => "暂无日志", "zh-Hant" => "沒有記錄", "en" => "No logs" }, emphasis: secondary)
                     }
                 }
             }
@@ -6873,7 +6195,7 @@ pub fn runtime_log_row(app: enji::Client, entry: RuntimeLogEntry) -> impl View {
                         font_size: 12,
                         height: 24,
                         prominence: plain,
-                        label: tr! { "zh-Hans" => "复制该条日志", "en" => "Copy Log Entry" }
+                        label: tr! { "zh-Hans" => "复制该条日志", "zh-Hant" => "複製這筆記錄", "en" => "Copy Log Entry" }
                     ) => app.copy_runtime_log_line(entry.raw_line)
                 }
             }
@@ -6908,34 +6230,34 @@ pub fn watch_runtime_logs(app: enji::Client, #[session] draft: MainDraft) -> imp
                     id: watch_logs_back,
                     icon: "chevron.left",
                     prominence: plain,
-                    label: tr! { "zh-Hans" => "返回设置", "en" => "Back to Settings" }
+                    label: tr! { "zh-Hans" => "返回设置", "zh-Hant" => "返回設定", "en" => "Back to Settings" }
                 ) => draft.watch_logs_open.set(false)
-                Text(content: tr! { "zh-Hans" => "运行日志", "en" => "Runtime Logs" }, style: headline, bold: true, lines: 1)
+                Text(content: tr! { "zh-Hans" => "运行日志", "zh-Hant" => "執行記錄", "en" => "Runtime Logs" }, style: headline, bold: true, lines: 1)
                 Spacer
                 IconButton(
                     id: watch_clear_runtime_logs,
                     icon: "trash",
                     prominence: plain,
-                    label: tr! { "zh-Hans" => "清空", "en" => "Clear" }
+                    label: tr! { "zh-Hans" => "清空", "zh-Hant" => "清除", "en" => "Clear" }
                 ) => app.clear_runtime_logs()
             }
             Picker(
                 id: watch_runtime_log_level,
-                label: tr! { "zh-Hans" => "级别", "en" => "Level" },
+                label: tr! { "zh-Hans" => "级别", "zh-Hant" => "層級", "en" => "Level" },
                 selected: app.runtime_log_level,
                 style: menu
             ) => app.set_runtime_log_level(app.runtime_log_level)
             Switch(
                 id: watch_runtime_log_auto_scroll,
-                label: tr! { "zh-Hans" => "自动滚动", "en" => "Auto-scroll" },
+                label: tr! { "zh-Hans" => "自动滚动", "zh-Hant" => "自動捲動", "en" => "Auto-scroll" },
                 value: draft.log_auto_scroll,
                 style: switch
             )
             Query(
                 id: watch_runtime_log_results,
                 query: app.runtime_logs(app.runtime_log_level, "", 120),
-                loading: tr! { "zh-Hans" => "正在读取日志…", "en" => "Loading logs…" },
-                failed: tr! { "zh-Hans" => "无法读取日志", "en" => "Failed to load logs" }
+                loading: tr! { "zh-Hans" => "正在读取日志…", "zh-Hant" => "正在讀取記錄…", "en" => "Loading logs…" },
+                failed: tr! { "zh-Hans" => "无法读取日志", "zh-Hant" => "無法讀取記錄", "en" => "Failed to load logs" }
             ) |snapshot| {
                 if snapshot.has_entries {
                     ScrollView(
@@ -6980,7 +6302,7 @@ pub fn watch_runtime_logs(app: enji::Client, #[session] draft: MainDraft) -> imp
                         }
                     }
                 } else {
-                    Text(content: tr! { "zh-Hans" => "暂无日志", "en" => "No logs" }, style: caption, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "暂无日志", "zh-Hant" => "沒有記錄", "en" => "No logs" }, style: caption, emphasis: secondary)
                 }
             }
         }
@@ -6994,49 +6316,48 @@ pub fn watch_settings_list(app: enji::Client, #[session] draft: MainDraft) -> im
             watch_runtime_logs(app: app)
         } else {
         Form(gap: 8) {
-            Text(content: tr! { "zh-Hans" => "设置", "en" => "Settings" }, style: headline, bold: true)
+            Text(content: tr! { "zh-Hans" => "设置", "zh-Hant" => "設定", "en" => "Settings" }, style: headline, bold: true)
             if app.netease {
                 if app.login == Login::In {
                     Button(id: open_account, label: app.nickname, icon: "person.crop.circle", width: fill) => app.open_account()
                 } else {
-                    Button(id: settings_sign_in, label: tr! { "zh-Hans" => "扫码登录", "en" => "Sign In" }, icon: "qrcode", prominence: prominent, width: fill) => app.sign_in()
+                    Button(id: settings_sign_in, label: tr! { "zh-Hans" => "扫码登录", "zh-Hant" => "掃描登入", "en" => "Sign In" }, icon: "qrcode", prominence: prominent, width: fill) => app.sign_in()
                 }
             }
-            Switch(id: netease, label: tr! { "zh-Hans" => "网易云音乐", "en" => "NetEase Cloud Music" }, checked: app.netease, style: switch) => app.set_netease(app.netease)
+            Switch(id: netease, label: tr! { "zh-Hans" => "网易云音乐", "zh-Hant" => "網易雲音樂", "en" => "NetEase Cloud Music" }, checked: app.netease, style: switch) => app.set_netease(app.netease)
             if app.netease {
-                Switch(id: online_info, label: tr! { "zh-Hans" => "在线歌词与封面", "en" => "Online Lyrics and Covers" }, checked: app.online_info, style: switch) => app.set_online_info(app.online_info)
-                Switch(id: word_lyrics, label: tr! { "zh-Hans" => "逐字歌词", "en" => "Word-by-Word Lyrics" }, checked: app.word_lyrics, style: switch) => app.set_word_lyrics(app.word_lyrics)
-                Switch(id: heart_mode, label: tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" }, checked: app.heart_mode, style: switch) => app.set_heart_mode(app.heart_mode)
-                Switch(id: together, label: tr! { "zh-Hans" => "一起听", "en" => "Listen Together" }, checked: app.together, style: switch) => app.set_together(app.together)
-                Switch(id: comments_enabled, label: tr! { "zh-Hans" => "评论区", "en" => "Comments" }, checked: app.comments_enabled, style: switch) => app.set_comments_enabled(app.comments_enabled)
-                Switch(id: details_enabled, label: tr! { "zh-Hans" => "歌曲介绍", "en" => "Song Information" }, checked: app.details_enabled, style: switch) => app.set_details_enabled(app.details_enabled)
-                Switch(id: fm_on_start, label: tr! { "zh-Hans" => "启动时打开私人漫游", "en" => "Start with Roaming" }, checked: app.fm_on_start, style: switch) => app.set_fm_on_start(app.fm_on_start)
+                Switch(id: online_info, label: tr! { "zh-Hans" => "在线歌词与封面", "zh-Hant" => "線上歌詞與封面", "en" => "Online Lyrics and Covers" }, checked: app.online_info, style: switch) => app.set_online_info(app.online_info)
+                Switch(id: word_lyrics, label: tr! { "zh-Hans" => "逐字歌词", "zh-Hant" => "逐字歌詞", "en" => "Word-by-Word Lyrics" }, checked: app.word_lyrics, style: switch) => app.set_word_lyrics(app.word_lyrics)
+                Switch(id: heart_mode, label: tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" }, checked: app.heart_mode, style: switch) => app.set_heart_mode(app.heart_mode)
+                Switch(id: together, label: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" }, checked: app.together, style: switch) => app.set_together(app.together)
+                Switch(id: comments_enabled, label: tr! { "zh-Hans" => "评论区", "zh-Hant" => "留言", "en" => "Comments" }, checked: app.comments_enabled, style: switch) => app.set_comments_enabled(app.comments_enabled)
+                Switch(id: details_enabled, label: tr! { "zh-Hans" => "歌曲介绍", "zh-Hant" => "歌曲介紹", "en" => "Song Information" }, checked: app.details_enabled, style: switch) => app.set_details_enabled(app.details_enabled)
+                Switch(id: fm_on_start, label: tr! { "zh-Hans" => "启动时打开私人漫游", "zh-Hant" => "啟動時開啟私人漫遊", "en" => "Start with Roaming" }, checked: app.fm_on_start, style: switch) => app.set_fm_on_start(app.fm_on_start)
             }
             Slot(id: feature_switches)
-            Switch(id: bern_credit, label: tr! { "zh-Hans" => "显示 Bern 框架署名", "en" => "Show Bern Credit" }, checked: app.bern_credit, style: switch) => app.set_bern_credit(app.bern_credit)
-            Picker(id: quality, label: tr! { "zh-Hans" => "音质", "en" => "Quality" }, selected: app.quality, style: menu) => app.set_quality(app.quality)
+            Switch(id: bern_credit, label: tr! { "zh-Hans" => "显示 Bern 框架署名", "zh-Hant" => "顯示 Bern 框架標示", "en" => "Show Bern Credit" }, checked: app.bern_credit, style: switch) => app.set_bern_credit(app.bern_credit)
+            Picker(id: quality, label: tr! { "zh-Hans" => "音质", "zh-Hant" => "音質", "en" => "Quality" }, selected: app.quality, style: menu) => app.set_quality(app.quality)
             loudness_settings(app: app)
-            Switch(id: translation, label: tr! { "zh-Hans" => "歌词翻译", "en" => "Lyric Translations" }, checked: app.show_translation, style: switch) => app.set_show_translation(app.show_translation)
-            Switch(id: furigana, label: tr! { "zh-Hans" => "假名注音", "en" => "Furigana" }, checked: app.show_furigana, style: switch) => app.set_show_furigana(app.show_furigana)
-            Switch(id: show_format, label: tr! { "zh-Hans" => "编码与比特率", "en" => "Codec and Bitrate" }, checked: app.show_format, style: switch) => app.set_show_format(app.show_format)
-            Switch(id: play_counts, label: tr! { "zh-Hans" => "播放次数", "en" => "Play Counts" }, checked: app.show_plays, style: switch) => app.set_show_plays(app.show_plays)
+            Switch(id: translation, label: tr! { "zh-Hans" => "歌词翻译", "zh-Hant" => "歌詞翻譯", "en" => "Lyric Translations" }, checked: app.show_translation, style: switch) => app.set_show_translation(app.show_translation)
+            Switch(id: furigana, label: tr! { "zh-Hans" => "假名注音", "zh-Hant" => "假名注音", "en" => "Furigana" }, checked: app.show_furigana, style: switch) => app.set_show_furigana(app.show_furigana)
+            Switch(id: show_format, label: tr! { "zh-Hans" => "编码与比特率", "zh-Hant" => "編碼與位元率", "en" => "Codec and Bitrate" }, checked: app.show_format, style: switch) => app.set_show_format(app.show_format)
+            Switch(id: play_counts, label: tr! { "zh-Hans" => "播放次数", "zh-Hant" => "播放次數", "en" => "Play Counts" }, checked: app.show_plays, style: switch) => app.set_show_plays(app.show_plays)
             if app.netease {
-                Switch(id: report_listening, label: tr! { "zh-Hans" => "同步听歌记录", "en" => "Sync Listening" }, checked: app.report_listening, style: switch) => app.set_report_listening(app.report_listening)
-                Switch(id: real_ip_enabled, label: tr! { "zh-Hans" => "海外 IP 播放", "en" => "Overseas IP Playback" }, checked: app.real_ip_enabled, style: switch) => app.set_real_ip_enabled(app.real_ip_enabled)
+                Switch(id: report_listening, label: tr! { "zh-Hans" => "同步听歌记录", "zh-Hant" => "同步聽歌記錄", "en" => "Sync Listening" }, checked: app.report_listening, style: switch) => app.set_report_listening(app.report_listening)
+                Switch(id: real_ip_enabled, label: tr! { "zh-Hans" => "海外 IP 播放", "zh-Hant" => "海外 IP 播放", "en" => "Overseas IP Playback" }, checked: app.real_ip_enabled, style: switch) => app.set_real_ip_enabled(app.real_ip_enabled)
             }
-            Button(id: open_plugins, label: tr! { "zh-Hans" => "插件", "en" => "Plugins" }, icon: "puzzlepiece.extension", width: fill) => app.open_plugins()
-            Button(id: watch_open_runtime_logs, label: tr! { "zh-Hans" => "运行日志", "en" => "Runtime Logs" }, icon: "list.bullet.rectangle", width: fill) => draft.watch_logs_open.set(true)
-            Picker(id: appearance, label: tr! { "zh-Hans" => "外观", "en" => "Appearance" }, selected: app.appearance, style: menu) => app.set_appearance(app.appearance)
-            Switch(id: low_power, label: tr! { "zh-Hans" => "低性能模式", "en" => "Low performance mode" }, checked: app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram), style: switch) => app.set_low_power(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram))
-            LanguagePicker(id: language, label: tr! { "zh-Hans" => "语言", "en" => "Language" })
-            Text(content: tr! { "zh-Hans" => "版本 {version}", "en" => "Version {version}"; version: window.app_version }, style: caption, emphasis: secondary)
+            Button(id: watch_open_runtime_logs, label: tr! { "zh-Hans" => "运行日志", "zh-Hant" => "執行記錄", "en" => "Runtime Logs" }, icon: "list.bullet.rectangle", width: fill) => draft.watch_logs_open.set(true)
+            Picker(id: theme, label: tr! { "zh-Hans" => "主题", "zh-Hant" => "主題", "en" => "Theme" }, selected: app.theme, style: menu) => app.set_theme(app.theme)
+            Switch(id: low_power, label: tr! { "zh-Hans" => "低性能模式", "zh-Hant" => "低效能模式", "en" => "Low performance mode" }, checked: app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram), style: switch) => app.set_low_power(app.low_power == LowPowerMode::On || (app.low_power == LowPowerMode::Auto && window.low_ram))
+            LanguagePicker(id: language, label: tr! { "zh-Hans" => "语言", "zh-Hant" => "語言", "en" => "Language" })
+            Text(content: tr! { "zh-Hans" => "版本 {version}", "zh-Hant" => "版本 {version}", "en" => "Version {version}"; version: window.app_version }, style: caption, emphasis: secondary)
             if app.bern_credit {
-                Text(content: tr! { "zh-Hans" => "使用Bern框架荣誉构建", "en" => "Proudly built with Bern" }, style: caption, emphasis: tertiary)
+                Text(content: tr! { "zh-Hans" => "使用Bern框架荣誉构建", "zh-Hant" => "以 Bern 框架打造", "en" => "Proudly built with Bern" }, style: caption, emphasis: tertiary)
             }
             if app.update_checking {
-                Progress(label: tr! { "zh-Hans" => "正在检查更新…", "en" => "Checking…" })
+                Progress(label: tr! { "zh-Hans" => "正在检查更新…", "zh-Hant" => "正在檢查更新…", "en" => "Checking…" })
             } else {
-                Button(id: watch_check_update, label: tr! { "zh-Hans" => "检查更新", "en" => "Check for Updates" }, icon: "arrow.clockwise", width: fill) => app.check_update()
+                Button(id: watch_check_update, label: tr! { "zh-Hans" => "检查更新", "zh-Hant" => "檢查更新", "en" => "Check for Updates" }, icon: "arrow.clockwise", width: fill) => app.check_update()
             }
         }
         }
@@ -7050,51 +6371,55 @@ pub fn mini_window_settings(app: enji::Client) -> impl View {
     ui! {
         ScrollView(restore_key: "settings:mini_window") {
             Column(gap: 20, padding_x: if window.compact { 16 } else { 32 }, padding_y: if window.compact { 12 } else { 24 }) {
-                Text(content: tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" }, style: large_title)
+                Text(content: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" }, style: large_title)
                 Stack(variant: card) {
                     Column(gap: 0) {
                         Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                             Column(width: 22, align: center) {
                                 Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "显示 Mini 窗口", "en" => "Show Mini Window" }, icon: "pip.enter", display: icon, font_size: 15)
+                                    Label(title: tr! { "zh-Hans" => "显示 Mini 窗口", "zh-Hant" => "顯示迷你視窗", "en" => "Show Mini Window" }, icon: "pip.enter", display: icon, font_size: 15)
                                 }
                             }
-                            Text(content: tr! { "zh-Hans" => "显示 Mini 窗口", "en" => "Show Mini Window" })
+                            Text(content: tr! { "zh-Hans" => "显示 Mini 窗口", "zh-Hant" => "顯示迷你視窗", "en" => "Show Mini Window" })
                             Spacer
-                            Switch(id: mini_window_shown, label: tr! { "zh-Hans" => "显示 Mini 窗口", "en" => "Show Mini Window" }, label_hidden: true, checked: app.mini_window, style: switch) => app.set_mini_window(app.mini_window)
+                            Switch(id: mini_window_shown, label: tr! { "zh-Hans" => "显示 Mini 窗口", "zh-Hant" => "顯示迷你視窗", "en" => "Show Mini Window" }, label_hidden: true, checked: app.mini_window, style: switch) => app.set_mini_window(app.mini_window)
                         }
-                        Column(padding_x: 16) { Divider }
-                        Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                            Column(width: 22, align: center) {
-                                Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "毛玻璃背景", "en" => "Translucent Background" }, icon: "sparkles", display: icon, font_size: 15)
+                        Slot(id: mini_window_size)
+                        // On a mist the card follows the app's own look.
+                        if !app.windows {
+                            Column(padding_x: 16) { Divider }
+                            Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                                Column(width: 22, align: center) {
+                                    Stack(variant: quiet) {
+                                        Label(title: tr! { "zh-Hans" => "毛玻璃背景", "zh-Hant" => "半透明背景", "en" => "Translucent Background" }, icon: "sparkles", display: icon, font_size: 15)
+                                    }
                                 }
+                                Text(content: tr! { "zh-Hans" => "毛玻璃背景", "zh-Hant" => "半透明背景", "en" => "Translucent Background" })
+                                Spacer
+                                Switch(id: mini_window_blur, label: tr! { "zh-Hans" => "毛玻璃背景", "zh-Hant" => "半透明背景", "en" => "Translucent Background" }, label_hidden: true, checked: app.mini_window_blur, style: switch) => app.set_mini_window_blur(app.mini_window_blur)
                             }
-                            Text(content: tr! { "zh-Hans" => "毛玻璃背景", "en" => "Translucent Background" })
-                            Spacer
-                            Switch(id: mini_window_blur, label: tr! { "zh-Hans" => "毛玻璃背景", "en" => "Translucent Background" }, label_hidden: true, checked: app.mini_window_blur, style: switch) => app.set_mini_window_blur(app.mini_window_blur)
-                        }
-                        Column(padding_x: 16) { Divider }
-                        Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                            Column(width: 22, align: center) {
-                                Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "外观", "en" => "Appearance" }, icon: "paintpalette", display: icon, font_size: 15)
+                            Column(padding_x: 16) { Divider }
+                            Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                                Column(width: 22, align: center) {
+                                    Stack(variant: quiet) {
+                                        Label(title: tr! { "zh-Hans" => "外观", "zh-Hant" => "外觀", "en" => "Appearance" }, icon: "paintpalette", display: icon, font_size: 15)
+                                    }
                                 }
+                                Text(content: tr! { "zh-Hans" => "外观", "zh-Hant" => "外觀", "en" => "Appearance" })
+                                Spacer
+                                Picker(id: mini_window_theme, label: tr! { "zh-Hans" => "外观", "zh-Hant" => "外觀", "en" => "Appearance" }, label_hidden: true, selected: app.mini_window_theme, style: segmented) => app.set_mini_window_theme(app.mini_window_theme)
                             }
-                            Text(content: tr! { "zh-Hans" => "外观", "en" => "Appearance" })
-                            Spacer
-                            Picker(id: mini_window_theme, label: tr! { "zh-Hans" => "外观", "en" => "Appearance" }, label_hidden: true, selected: app.mini_window_theme, style: segmented) => app.set_mini_window_theme(app.mini_window_theme)
-                        }
-                        Column(padding_x: 16) { Divider }
-                        Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                            Column(width: 22, align: center) {
-                                Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "文字效果", "en" => "Text Effect" }, icon: "captions.bubble", display: icon, font_size: 15)
+                            Column(padding_x: 16) { Divider }
+                            Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                                Column(width: 22, align: center) {
+                                    Stack(variant: quiet) {
+                                        Label(title: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" }, icon: "captions.bubble", display: icon, font_size: 15)
+                                    }
                                 }
+                                Text(content: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" })
+                                Spacer
+                                Picker(id: mini_window_lyric_effect, label: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" }, label_hidden: true, selected: app.mini_window_lyric_effect, style: menu) => app.set_mini_window_lyric_effect(app.mini_window_lyric_effect)
                             }
-                            Text(content: tr! { "zh-Hans" => "文字效果", "en" => "Text Effect" })
-                            Spacer
-                            Picker(id: mini_window_lyric_effect, label: tr! { "zh-Hans" => "文字效果", "en" => "Text Effect" }, label_hidden: true, selected: app.mini_window_lyric_effect, style: menu) => app.set_mini_window_lyric_effect(app.mini_window_lyric_effect)
                         }
                     }
                 }
@@ -7116,13 +6441,13 @@ pub fn mini_window(app: enji::Client, #[session] draft: MiniDraft) -> impl View 
                         if window.hovered {
                             Spacer
                             Row(gap: 10, align: center) {
-                                IconButton(id: mini_win_prev, icon: "backward.end.fill", font_size: 13, height: 26, prominence: plain, variant: mini_ctrl, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "上一首", "en" => "Previous" }) => app.previous_song()
+                                IconButton(id: mini_win_prev, icon: "backward.end.fill", font_size: 13, height: 26, prominence: plain, variant: mini_ctrl, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
                                 if app.playing {
-                                    IconButton(id: mini_win_pause, icon: "pause.fill", font_size: 13, height: 30, prominence: plain, variant: mini_play_ring, label: tr! { "zh-Hans" => "暂停", "en" => "Pause" }) => app.toggle()
+                                    IconButton(id: mini_win_pause, icon: "pause.fill", font_size: 13, height: 30, prominence: plain, variant: mini_play_ring, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }) => app.toggle()
                                 } else {
-                                    IconButton(id: mini_win_play, icon: "play.fill", font_size: 13, height: 30, prominence: plain, variant: mini_play_ring, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "播放", "en" => "Play" }) => app.toggle()
+                                    IconButton(id: mini_win_play, icon: "play.fill", font_size: 13, height: 30, prominence: plain, variant: mini_play_ring, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.toggle()
                                 }
-                                IconButton(id: mini_win_next, icon: "forward.end.fill", font_size: 13, height: 26, prominence: plain, variant: mini_ctrl, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "下一首", "en" => "Next" }) => app.next_song()
+                                IconButton(id: mini_win_next, icon: "forward.end.fill", font_size: 13, height: 26, prominence: plain, variant: mini_ctrl, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
                             }
                             Spacer
                         } else {
@@ -7134,24 +6459,24 @@ pub fn mini_window(app: enji::Client, #[session] draft: MiniDraft) -> impl View 
                     Row(gap: 4, align: center) {
                         Stack(width: 26, height: 26, align: center, opacity: if app.login == Login::In && app.current_id > 0 { 1.0 } else { 0.38 }) {
                             if app.current_liked {
-                                IconButton(id: mini_win_unlike, icon: "heart.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, enabled: app.login == Login::In && app.current_id > 0, label: tr! { "zh-Hans" => "取消喜欢", "en" => "Unlike" }, nudge: app.current_liked) => app.toggle_like()
+                                IconButton(id: mini_win_unlike, icon: "heart.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, enabled: app.login == Login::In && app.current_id > 0, label: tr! { "zh-Hans" => "取消喜欢", "zh-Hant" => "取消喜歡", "en" => "Unlike" }, nudge: app.current_liked) => app.toggle_like()
                             } else {
-                                IconButton(id: mini_win_like, icon: "heart", font_size: 13, height: 26, prominence: plain, variant: mini_btn, enabled: app.login == Login::In && app.current_id > 0, label: tr! { "zh-Hans" => "喜欢", "en" => "Like" }) => app.toggle_like()
+                                IconButton(id: mini_win_like, icon: "heart", font_size: 13, height: 26, prominence: plain, variant: mini_btn, enabled: app.login == Login::In && app.current_id > 0, label: tr! { "zh-Hans" => "喜欢", "zh-Hant" => "喜歡", "en" => "Like" }) => app.toggle_like()
                             }
                         }
                         mini_volume_button(app: app)
                         if app.mini_playlist_open {
                             Stack(variant: mini_btn_active, width: 26, height: 26, align: center) {
-                                IconButton(id: mini_win_playlist_on, icon: "list.bullet", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, label: tr! { "zh-Hans" => "播放列表", "en" => "Queue" }) => app.toggle_mini_playlist()
+                                IconButton(id: mini_win_playlist_on, icon: "list.bullet", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, label: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" }) => app.toggle_mini_playlist()
                             }
                         } else {
                             Stack(width: 26, height: 26, align: center) {
-                                IconButton(id: mini_win_playlist, icon: "list.bullet", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "播放列表", "en" => "Queue" }) => app.toggle_mini_playlist()
+                                IconButton(id: mini_win_playlist, icon: "list.bullet", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" }) => app.toggle_mini_playlist()
                             }
                         }
                         Column(gap: 2, padding_x: 2, align: center) {
-                            IconButton(id: mini_win_close, icon: "xmark", font_size: 10, height: 18, prominence: plain, variant: mini_close_btn, label: tr! { "zh-Hans" => "关闭 Mini 窗口", "en" => "Close Mini Window" }) => app.close_mini_window()
-                            IconButton(id: mini_win_restore, icon: "square", font_size: 10, height: 18, prominence: plain, variant: mini_win_btn, label: tr! { "zh-Hans" => "还原主窗口", "en" => "Restore Main Window" }) => app.restore_from_mini()
+                            IconButton(id: mini_win_close, icon: "xmark", font_size: 10, height: 18, prominence: plain, variant: mini_close_btn, label: tr! { "zh-Hans" => "关闭 Mini 窗口", "zh-Hant" => "關閉迷你視窗", "en" => "Close Mini Window" }) => app.close_mini_window()
+                            IconButton(id: mini_win_restore, icon: "square", font_size: 10, height: 18, prominence: plain, variant: mini_win_btn, label: tr! { "zh-Hans" => "还原主窗口", "zh-Hant" => "還原主視窗", "en" => "Restore Main Window" }) => app.restore_from_mini()
                         }
                     }
                 }
@@ -7181,7 +6506,7 @@ pub fn mini_cover(app: enji::Client) -> impl View {
                     Shape(kind: rounded, corner: 6, fill: accent, opacity: 0.14)
                     Shape(kind: rounded, corner: 6, stroke: accent, stroke_width: 1, opacity: 0.30)
                 }
-                Label(title: tr! { "zh-Hans" => "未在播放", "en" => "Not Playing" }, icon: "music.note", display: icon, font_size: 16, color: accent)
+                Label(title: tr! { "zh-Hans" => "未在播放", "zh-Hant" => "尚未播放", "en" => "Not Playing" }, icon: "music.note", display: icon, font_size: 16, color: accent)
             }
         }
     }
@@ -7194,19 +6519,19 @@ pub fn mini_volume_button(app: enji::Client) -> impl View {
             if app.mini_volume_open {
                 Stack(variant: mini_btn_active, width: 26, height: 26, align: center) {
                     if app.volume < 1.0 {
-                        IconButton(id: mini_win_vol_on_muted, icon: "speaker.slash.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, label: tr! { "zh-Hans" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
+                        IconButton(id: mini_win_vol_on_muted, icon: "speaker.slash.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, label: tr! { "zh-Hans" => "音量", "zh-Hant" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
                     } else if app.volume < 50.0 {
-                        IconButton(id: mini_win_vol_on_low, icon: "speaker.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, label: tr! { "zh-Hans" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
+                        IconButton(id: mini_win_vol_on_low, icon: "speaker.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, label: tr! { "zh-Hans" => "音量", "zh-Hant" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
                     } else {
-                        IconButton(id: mini_win_vol_on_high, icon: "speaker.wave.2", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, label: tr! { "zh-Hans" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
+                        IconButton(id: mini_win_vol_on_high, icon: "speaker.wave.2", font_size: 13, height: 26, prominence: plain, variant: mini_btn_on, label: tr! { "zh-Hans" => "音量", "zh-Hant" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
                     }
                 }
             } else if app.volume < 1.0 {
-                IconButton(id: mini_win_vol_muted, icon: "speaker.slash.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
+                IconButton(id: mini_win_vol_muted, icon: "speaker.slash.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "音量", "zh-Hant" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
             } else if app.volume < 50.0 {
-                IconButton(id: mini_win_vol_low, icon: "speaker.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
+                IconButton(id: mini_win_vol_low, icon: "speaker.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "音量", "zh-Hant" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
             } else {
-                IconButton(id: mini_win_vol_high, icon: "speaker.wave.2", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
+                IconButton(id: mini_win_vol_high, icon: "speaker.wave.2", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "音量", "zh-Hant" => "音量", "en" => "Volume" }) => app.toggle_mini_volume()
             }
             WheelUp => app.step_volume(true)
             WheelDown => app.step_volume(false)
@@ -7225,15 +6550,15 @@ pub fn mini_volume_strip(app: enji::Client) -> impl View {
                 }
                 Row(gap: 8, padding_x: 12, height: 33, align: center) {
                     if app.volume < 1.0 {
-                        IconButton(id: mini_win_unmute, icon: "speaker.slash.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "取消静音", "en" => "Unmute" }) => app.toggle_mute()
+                        IconButton(id: mini_win_unmute, icon: "speaker.slash.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "取消静音", "zh-Hant" => "取消靜音", "en" => "Unmute" }) => app.toggle_mute()
                     } else if app.volume < 50.0 {
-                        IconButton(id: mini_win_mute_low, icon: "speaker.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "静音", "en" => "Mute" }) => app.toggle_mute()
+                        IconButton(id: mini_win_mute_low, icon: "speaker.fill", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" }) => app.toggle_mute()
                     } else {
-                        IconButton(id: mini_win_mute_high, icon: "speaker.wave.2", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "静音", "en" => "Mute" }) => app.toggle_mute()
+                        IconButton(id: mini_win_mute_high, icon: "speaker.wave.2", font_size: 13, height: 26, prominence: plain, variant: mini_btn, label: tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" }) => app.toggle_mute()
                     }
-                    Slider(id: mini_win_volume_slider, label: tr! { "zh-Hans" => "音量", "en" => "Volume" }, label_hidden: true, current: app.volume, continuous: true, min: 0, max: 100, step: 1) => app.set_volume(app.volume)
+                    Slider(id: mini_win_volume_slider, label: tr! { "zh-Hans" => "音量", "zh-Hant" => "音量", "en" => "Volume" }, label_hidden: true, current: app.volume, continuous: true, min: 0, max: 100, step: 1) => app.set_volume(app.volume)
                     Column(width: 34, align: trailing) {
-                        Text(content: tr! { "zh-Hans" => "{value}%", "en" => "{value}%"; value: app.volume }, font_size: 11, emphasis: secondary, lines: 1)
+                        Text(content: tr! { "zh-Hans" => "{value}%", "zh-Hant" => "{value}%", "en" => "{value}%"; value: app.volume }, font_size: 11, emphasis: secondary, lines: 1)
                     }
                 }
                 WheelUp => app.step_volume(true)
@@ -7266,7 +6591,7 @@ pub fn mini_playlist_drawer(app: enji::Client, #[session] draft: MiniDraft) -> i
                                     Row(gap: 0, height: 30, align: center) {
                                         Column(width: 22, align: center) {
                                             if row.current {
-                                                Label(title: tr! { "zh-Hans" => "正在播放", "en" => "Playing" }, icon: "play.fill", display: icon, font_size: 8, color: accent)
+                                                Label(title: tr! { "zh-Hans" => "正在播放", "zh-Hant" => "正在播放", "en" => "Playing" }, icon: "play.fill", display: icon, font_size: 8, color: accent)
                                             }
                                         }
                                         Row(gap: 6, align: center) {
@@ -7287,7 +6612,7 @@ pub fn mini_playlist_drawer(app: enji::Client, #[session] draft: MiniDraft) -> i
                 }
             } else {
                 Stack(height: 299, align: center) {
-                    Text(content: tr! { "zh-Hans" => "播放列表为空", "en" => "Queue is Empty" }, font_size: 12, emphasis: secondary)
+                    Text(content: tr! { "zh-Hans" => "播放列表为空", "zh-Hant" => "播放佇列是空的", "en" => "Queue is Empty" }, font_size: 12, emphasis: secondary)
                 }
             }
         }
@@ -7340,10 +6665,10 @@ pub fn mini_info_strip(app: enji::Client) -> impl View {
                 if let Some(song) = app.current {
                     Text(content: song.name, font_size: 12, lines: 1, font_family: app.track_font)
                     if song.artists != "" {
-                        Text(content: tr! { "zh-Hans" => "- {artists}", "en" => "- {artists}"; artists: song.artists }, font_size: 12, emphasis: secondary, lines: 1, font_family: app.track_font)
+                        Text(content: tr! { "zh-Hans" => "- {artists}", "zh-Hant" => "- {artists}", "en" => "- {artists}"; artists: song.artists }, font_size: 12, emphasis: secondary, lines: 1, font_family: app.track_font)
                     }
                 } else {
-                    Text(content: tr! { "zh-Hans" => "未在播放", "en" => "Not Playing" }, font_size: 12, emphasis: tertiary, lines: 1)
+                    Text(content: tr! { "zh-Hans" => "未在播放", "zh-Hant" => "尚未播放", "en" => "Not Playing" }, font_size: 12, emphasis: tertiary, lines: 1)
                 }
                 Spacer
             }

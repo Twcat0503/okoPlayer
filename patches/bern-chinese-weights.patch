@@ -1,0 +1,28 @@
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_widgets.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_widgets.inl
+index 833a2d5..6e330e4 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_widgets.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_widgets.inl
+@@ -61,10 +61,14 @@ inline void ShapeControl(Ctx const& ctx, controls::Control const& control, std::
+     }
+ }
+ 
++/// The Chinese system fonts have no semibold: XAML thickens their regular
++/// weight for one, unevenly, so a Chinese interface takes their bold.
++inline uint16_t SemiboldWeight() { return bern::Text::PeekLanguage().starts_with("zh") ? 700 : 600; }
++
+ /// A weight of `text { … }`, as XAML's.
+ inline winrt::Windows::UI::Text::FontWeight WeightNamed(std::string_view name) {
+     uint16_t weight = name == "ultralight" ? 100 : name == "thin" ? 200 : name == "light" ? 300 : name == "medium" ? 500
+-        : name == "semibold" ? 600 : name == "bold" ? 700 : name == "heavy" ? 800 : name == "black" ? 900 : 400;
++        : name == "semibold" ? SemiboldWeight() : name == "bold" ? 700 : name == "heavy" ? 800 : name == "black" ? 900 : 400;
+     return winrt::Windows::UI::Text::FontWeight{weight};
+ }
+ 
+@@ -131,6 +135,7 @@ inline void ApplyTextStyle(controls::TextBlock const& block, char const* style)
+         block.FontWeight(WeightNamed(weight));
+         if (size) block.FontSize(*size);
+     }
++    if (block.FontWeight().Weight == 600) block.FontWeight(WeightNamed("semibold"));
+ }
+ 
+ inline TextFn Bound(Ctx const& ctx, Str const& text) {

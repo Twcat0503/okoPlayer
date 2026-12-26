@@ -123,7 +123,6 @@
 - **Desktop lyrics**: on a computer and on Android, the lyrics can float above every window and stay wherever you drag them. Hover over them (tap on Android) to skip, pause, lock, or open the gear panel beside the lyrics to adjust primary/secondary font size, colors, opacity, and shadow/outline effects (also available under Settings › Desktop Lyrics); locked, clicks go through them.
 - **Mini Window**: on macOS, Windows and Linux, open a compact always-on-top player bar from the bottom bar button, menu bar, system tray or shortcut (`⌘+Shift+M` / `Ctrl+Shift+M`). Hovering reveals live lyrics above and track info below; you can open an inline volume strip (or scroll on the volume icon) and the queue drawer, drag either side to resize with position and width remembered, and customize its appearance, translucent background and lyrics text effect under Settings › Mini Window.
 - **Speaker lyrics**: on Windows with a supported USB speaker with a screen plugged in, the line being sung shows on the speaker's own screen in the font and animation set on it, with a switch in Settings.
-- **Plugins**: install [Windows taskbar lyrics, a cover that pulses with the beat, and other plugins](https://github.com/MCDFsteve/enji-plugins) from the plugin market in Settings (automatically falls back to mirrors when GitHub is unreachable). To write your own in JavaScript, see the [Plugin API v2 reference (Chinese)](docs/plugins/README.md), with editor typings, a loudness policy and a song bookmark example.
 - **History**: what you played recently, and how many times you played each song. What you listen to goes to your NetEase account (you can turn this off in Settings), for its rankings and annual report.
 - **Heart Mode**: once on in Settings, it sits with Repeat and Shuffle: from the playing song, songs NetEase picks for you.
 - **Listen Together**: once on in Settings, listen with a friend in NetEase's rooms: skipping, pausing and seeking stay in step.
@@ -255,5 +254,4 @@ Feel free to join QQ group **961207150** (AimesSoft交流群) for discussion.
 - [ncm-api-rs](https://github.com/SPlayer-Dev/ncm-api-rs): the NetEase Cloud Music API
 - [Misuzu Music](https://github.com/AimesSoft/MisuzuMusic): how shuffle, local song matching and the cover glow work
 - [symphonia](https://github.com/pdeljanov/Symphonia), [rodio](https://github.com/RustAudio/rodio), [lofty](https://github.com/Serial-ATA/lofty-rs): decoding, playback and tags
-- [Boa](https://github.com/boa-dev/boa): the JavaScript engine plugins run in on Apple TV and Apple Watch, where the system has none to lend; the plugin format follows NipaPlay Next's
 - [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons): the equalizer in the icon

@@ -5,17 +5,20 @@
 
 mod accounts;
 mod desktop_style;
+#[cfg(windows)]
+mod floating;
 mod fonts;
 mod normalization;
 mod playlist;
-mod plugin_api;
 mod up_next;
 
 pub use desktop_style::Edit as DesktopEdit;
 const BERN_HOMEPAGE: &str = "https://bern.aimes-soft.com";
-const DEFAULT_WEB_UI_PORT: &str = "8787";
 const MAIN_WINDOW_ID: &str = "main";
-const MINI_WINDOW_ID: &str = "mini";
+/// The mini window is another one where it stands on a mist.
+const MINI_WINDOW_ID: &str = if enji_kit::floating::SUPPORTED { "mini_card" } else { "mini" };
+/// The queue by that one, a window of its own.
+const MINI_QUEUE_ID: &str = "mini_queue";
 const MINI_BAR_HEIGHT: f64 = 48.0;
 const MINI_VOLUME_HEIGHT: f64 = 34.0;
 const MINI_PLAYLIST_HEIGHT: f64 = 300.0;
@@ -28,7 +31,7 @@ use crate::{
     audio::{self, loudness, Audio, Stream},
     convert, downloads, keys,
     listens,
-    local, lyrics, plugins, resume,
+    local, lyrics, resume,
     shuffle::Shuffle,
     state_sync::{self, SharedState},
     store, together, update,
@@ -38,9 +41,9 @@ use enji_kit::{list, renumbered};
 use enji_protocol::enji::{
     Album, Appearance, CloseAction, CopyKind, CustomFont, DesktopLyricEffect, Detail, Download,
     Folder, GlobalKeyAction, KeyAction, ListenYear, Login, LowPowerMode, LyricAlign, LyricLine,
-    LyricMetrics, LyricSize, Medal, MiniQueueRow, MiniWindowTheme, Offer, Panel, PlayMode, Played,
-    Playlist, Plugin, Profile, Quality, RuntimeLogLevel, ShortcutNotice, Song, SongOrder, Source,
-    State, TogetherUser, TopRange, User,
+    LyricMetrics, LyricSize, Medal, MiniQueueRow, MiniWindowTheme, Panel, PlayMode, Played,
+    Playlist, Profile, Quality, RuntimeLogLevel, ShortcutNotice, Song, SongOrder, Source,
+    State, Theme, TogetherUser, TopRange, User,
 };
 use ncm_api_rs::{ApiClient, ApiResponse, CryptoType, NcmError, util::config::choose_user_agent};
 use rand::Rng;
@@ -143,7 +146,6 @@ pub enum Job {
     SetLyricSize(LyricSize),
     StepLyricSize(bool),
     SetLyricAlign(LyricAlign),
-    SetBackdrop(bool),
     SetCoverGlow(bool),
     SetLowPower(bool),
     SetShowFormat(bool),
@@ -151,6 +153,8 @@ pub enum Job {
     SetDesktopLyrics(bool),
     SetDesktopLyricsLocked(bool),
     EditDesktopStyle(DesktopEdit),
+    /// How the desktop lyrics float was chosen anew.
+    ShowDesktopLyrics,
     EnterMiniWindow,
     SetMiniWindow(bool),
     ToggleMiniWindow,
@@ -177,15 +181,6 @@ pub enum Job {
     /// The playing song's cover, read for the system's now playing.
     NowArtwork { token: u64, bytes: Arc<Vec<u8>> },
     SetLoudnessEnabled(bool),
-    SetLoudnessProvider(String),
-    SetPluginBool(String, String, bool),
-    SetPluginNumberPosition(String, String, f64),
-    SetPluginChoice(String, String, String),
-    OpenPluginActions(Song, bool),
-    ClosePluginActions(i64),
-    RunPluginAction(String, String, i64),
-    SetPluginEnabled(String, bool),
-    RemovePlugin(String),
     OpenAccount,
     SetAnnualReport(bool),
     SetOnClose(CloseAction),
@@ -194,22 +189,10 @@ pub enum Job {
     SetTopRange(TopRange),
     OpenReport(i64),
     CloseReport,
-    /// The address of the latest annual report.
-    SetPluginsOpen(bool),
-    LoadOffers,
-    Offers(Vec<plugins::Listing>, Option<String>),
-    InstallPlugin(String),
-    ImportPlugin(String),
-    /// A plugin package was unpacked, or why it was not.
-    PluginInstalled(Result<plugins::Pack, String>),
     DownloadFailed { id: i64, message: String },
-    SetAppearance(Appearance),
+    SetTheme(Theme),
     SetRealIpEnabled(bool),
     SetRealIp(String),
-    SetWebUiEnabled(bool),
-    SetWebUiPort(String),
-    OpenWebUi,
-    CopyWebUiUrl(String),
     CopyText(CopyKind, String),
     CopyRuntimeLogs { level: RuntimeLogLevel, keyword: String, limit: i64 },
     CopyRuntimeLogLine(String),
@@ -325,7 +308,7 @@ pub enum Job {
     PlaylistsRefreshed,
     /// The account's saved albums finished refreshing.
     AlbumsRefreshed { uid: i64, albums: Vec<Album> },
-    /// Identifies this particular encode before it opens; plugins must never hold up Ready.
+    /// Identifies this particular encode before it opens.
     SourcePrepared { token: u64, level: SourceLevel },
     /// Only clean, complete, non-preview transfers are eligible for whole-track analysis.
     SourceComplete { token: u64, stream: Stream },
@@ -429,6 +412,12 @@ pub fn initial_state() -> State {
 
 fn state_from_settings(saved: &Value) -> State {
     let pick = |name: &str| saved[name].as_str().unwrap_or("").to_string();
+    let theme = match pick("theme").as_str() {
+        "Light" => Theme::Light,
+        "Dark" => Theme::Dark,
+        "Oko" => Theme::Oko,
+        _ => Theme::System,
+    };
     let netease = saved["netease"].as_bool().unwrap_or(true);
     let heart_mode = saved["heart_mode"].as_bool().unwrap_or(false);
     let ui_font = pick("ui_font").trim().to_string();
@@ -600,20 +589,7 @@ fn state_from_settings(saved: &Value) -> State {
         cookie_domain: ".music.163.com".into(),
         report_close: ".btn-close".into(),
         report_agent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 NeteaseMusic/9.4.30".into(),
-        plugins_open: false,
         loudness_enabled: saved["loudness_enabled"].as_bool().unwrap_or(false),
-        loudness_provider: pick("loudness_provider"),
-        has_gain_plugins: false,
-        has_track_actions: false,
-        has_player_actions: false,
-        plugin_action_song: None,
-        plugin_action_player: false,
-        plugin_action_token: 0,
-        plugins: Vec::new(),
-        has_plugins: false,
-        offers: Vec::new(),
-        has_offers: false,
-        offers_loading: false,
         downloads: Vec::new(),
         has_downloads: false,
         current_downloading: false,
@@ -631,9 +607,6 @@ fn state_from_settings(saved: &Value) -> State {
         lyric_lit: -1.0,
         lyric_clock: 0.0,
         lyric_since: 0.0,
-        cover_pulse_soft: 0,
-        cover_pulse: 0,
-        cover_pulse_strong: 0,
         volume: (saved["volume"].as_f64().unwrap_or(0.8).clamp(0.0, 1.0) * 100.0).round() + 0.0,
         lyrics: Vec::new(),
         lyrics_near: Vec::new(),
@@ -686,7 +659,6 @@ fn state_from_settings(saved: &Value) -> State {
         lyric_size: parse_lyric_size(&pick("lyric_size")),
         lyric_align: parse_lyric_align(&pick("lyric_align")),
         lyric_metrics: lyric_metrics(&parse_lyric_size(&pick("lyric_size"))),
-        backdrop: saved["backdrop"].as_bool().unwrap_or(true),
         cover_glow: saved["cover_glow"].as_bool().unwrap_or(true),
         low_power: match saved["low_power"].as_bool() {
             Some(true) => LowPowerMode::On,
@@ -700,7 +672,7 @@ fn state_from_settings(saved: &Value) -> State {
         desktop_lyrics: saved["desktop_lyrics"].as_bool().unwrap_or(false),
         desktop_lyrics_locked: saved["desktop_lyrics_locked"].as_bool().unwrap_or(false),
         desktop_lyrics_supported: bern::overlay::supported(),
-        desktop_style_supported: bern::overlay::supported(),
+        desktop_style_supported: bern::overlay::supported() && !enji_kit::floating::SUPPORTED,
         desktop_style: desktop_style::load(&saved["desktop_style"]),
         bern_credit: saved["bern_credit"].as_bool().unwrap_or(true),
         bern_link_supported: false,
@@ -713,28 +685,13 @@ fn state_from_settings(saved: &Value) -> State {
         update_url: String::new(),
         speaker_lyrics: saved["speaker_lyrics"].as_bool().unwrap_or(true),
         phone: cfg!(any(target_os = "ios", target_os = "android")),
-        appearance: match pick("appearance").as_str() {
-            "Light" => Appearance::Light,
-            "Dark" => Appearance::Dark,
-            _ => Appearance::System,
-        },
-        web_ui_available: false,
+        appearance: appearance_of(&theme),
+        theme,
         real_ip_enabled: saved["real_ip_enabled"].as_bool().unwrap_or(false),
         real_ip: saved["real_ip"]
             .as_str()
             .and_then(|s| enji_kit::parse_real_ip(s).ok())
             .unwrap_or_default(),
-        web_ui_enabled: saved["web_ui_enabled"].as_bool().unwrap_or(false),
-        web_ui_port: saved["web_ui_port"]
-            .as_str()
-            .map(str::trim)
-            .map(str::to_string)
-            .unwrap_or_else(|| DEFAULT_WEB_UI_PORT.into()),
-        web_ui_running: false,
-        web_ui_local_url: String::new(),
-        web_ui_lan_url: String::new(),
-        web_ui_can_open: false,
-        web_ui_error: String::new(),
         notice: String::new(),
         notice_key: 0,
         has_notice: false,
@@ -843,6 +800,15 @@ fn sync_mini_lyric_text(s: &mut State) {
             "{}:{}:{}",
             s.current_id, line_tag, next_text
         );
+    }
+}
+
+/// okoPlayer's own look is dark only.
+fn appearance_of(theme: &Theme) -> Appearance {
+    match theme {
+        Theme::System => Appearance::System,
+        Theme::Light => Appearance::Light,
+        Theme::Dark | Theme::Oko => Appearance::Dark,
     }
 }
 
@@ -1015,14 +981,12 @@ fn settings_value(state: &State) -> Value {
     };
     set("volume", json!(state.volume / 100.0));
     set("loudness_enabled", json!(state.loudness_enabled));
-    set("loudness_provider", json!(state.loudness_provider));
     set("mode", json!(format!("{:?}", state.mode)));
     set("quality", json!(format!("{:?}", state.quality)));
     set("show_translation", json!(state.show_translation));
     set("show_furigana", json!(state.show_furigana));
     set("lyric_size", json!(format!("{:?}", state.lyric_size)));
     set("lyric_align", json!(format!("{:?}", state.lyric_align)));
-    set("backdrop", json!(state.backdrop));
     set("cover_glow", json!(state.cover_glow));
     set(
         "low_power",
@@ -1050,41 +1014,9 @@ fn settings_value(state: &State) -> Value {
     );
     set("bern_credit", json!(state.bern_credit));
     set("speaker_lyrics", json!(state.speaker_lyrics));
-    set(
-        "plugins",
-        json!(
-            state
-                .plugins
-                .iter()
-                .filter(|plugin| plugin.enabled)
-                .map(|plugin| plugin.id.clone())
-                .collect::<Vec<_>>()
-        ),
-    );
-    set(
-        "plugin_writes",
-        Value::Object(
-            state
-                .plugins
-                .iter()
-                .filter(|p| p.enabled)
-                .map(|p| {
-                    (
-                        p.id.clone(),
-                        json!({
-                            "playback_control": p.playback_control,
-                            "audio_gain": p.audio_gain,
-                        }),
-                    )
-                })
-                .collect(),
-        ),
-    );
-    set("appearance", json!(format!("{:?}", state.appearance)));
+    set("theme", json!(format!("{:?}", state.theme)));
     set("real_ip_enabled", json!(state.real_ip_enabled));
     set("real_ip", json!(state.real_ip));
-    set("web_ui_enabled", json!(state.web_ui_enabled));
-    set("web_ui_port", json!(state.web_ui_port));
     set("netease", json!(state.netease));
     set("online_info", json!(state.online_info));
     set("comments_enabled", json!(state.comments_enabled));
@@ -1416,9 +1348,6 @@ struct Worker {
     shared: Shared,
     audio: Audio,
     normalization: Normalization,
-    queue_revision: u64,
-    lyrics_revision: u64,
-    menu_playback: Option<u64>,
     uid: i64,
     accounts: accounts::AccountVault,
     adding_account: bool,
@@ -1476,30 +1405,8 @@ struct Worker {
     now_artwork: Option<(u64, Arc<Vec<u8>>)>,
     /// What was last sent to an external speaker screen, for which song token.
     speaker_shown: Option<(u64, String)>,
-    /// The enabled plugins, running.
-    plugins: plugins::Plugins,
-    /// The ids of the enabled plugins, kept in the settings.
-    enabled_plugins: Vec<String>,
     /// Debounce disk writes while dragging sliders in desktop lyrics style controls.
     desktop_save_after: Option<Instant>,
-    /// What the plugin market lists.
-    listings: Vec<plugins::Listing>,
-    /// The overlays plugins put up, to take down with them.
-    plugin_overlays: std::collections::HashSet<String>,
-    /// Transient in-memory desktop lyric color overrides from running plugins (last writer wins).
-    desktop_lyric_colors: Vec<(String, Option<i64>, Option<i64>)>,
-    /// How many beats the plugins heard of.
-    beats_told: u32,
-    /// When the plugins last heard the music.
-    plugins_heard: Instant,
-    /// When visual animation plugins last received a frame tick.
-    plugins_framed: Instant,
-    /// Monotonic origin for plugin animation frame timestamps.
-    plugins_started: Instant,
-    /// Cached system taskbar theme (`true` = light taskbar, `false` = dark).
-    taskbar_light: bool,
-    /// When the system taskbar theme was last polled for running plugins.
-    taskbar_theme_checked: Instant,
     /// What was played, the latest first.
     history: Vec<Entry>,
     /// What was listened to, for the account's record on NetEase.
@@ -1584,12 +1491,12 @@ struct Worker {
     last_playlist_locate: Option<(i64, i64, i64)>,
     /// Playlists whose cached tracks changed locally and must diff on next open.
     dirty_playlists: std::collections::HashSet<(i64, i64)>,
-    /// Last observed `(available, status)` from `bern::web_ui`.
-    web_ui_observed: (bool, bern::web_ui::Status),
-    /// Short grace window after requesting `bern::window::open("mini")` so
+    /// Short grace window after requesting `bern::window::open(MINI_WINDOW_ID)` so
     /// `tick()` does not flip `mini_window` back to false before the UI thread
     /// registers the newly opened window.
     mini_opening_until: Option<Instant>,
+    /// The same for the queue by it.
+    mini_queue_until: Option<Instant>,
     /// System-installed font family names enumerated lazily when font settings open.
     system_fonts: Vec<String>,
     system_fonts_loaded: bool,
@@ -1634,114 +1541,6 @@ pub struct PlaylistBatch {
     start_reversed: bool,
     canonical: Option<Vec<Song>>,
     changed: i64,
-}
-
-fn parse_web_ui_port(raw: &str) -> Result<(u16, String), String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok((0, String::new()));
-    }
-    if trimmed == "0" {
-        return Ok((0, "0".into()));
-    }
-    if !trimmed.bytes().all(|b| b.is_ascii_digit()) {
-        return Err("端口需为 1–65535 的数字，或留空自动分配".into());
-    }
-    match trimmed.parse::<u16>() {
-        Ok(0) => Ok((0, "0".into())),
-        Ok(port) => Ok((port, port.to_string())),
-        Err(_) => Err("端口需为 1–65535 的数字，或留空自动分配".into()),
-    }
-}
-
-fn lan_web_ui_url(port: u16) -> String {
-    let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0") else {
-        return String::new();
-    };
-    if socket.connect("8.8.8.8:80").is_err() {
-        return String::new();
-    }
-    let Ok(std::net::SocketAddr::V4(addr)) = socket.local_addr() else {
-        return String::new();
-    };
-    let ip = *addr.ip();
-    if ip.is_loopback() || ip.is_unspecified() {
-        return String::new();
-    }
-    format!("http://{ip}:{port}/")
-}
-
-fn sync_web_ui_state(shared: &Shared, available: bool, status: &bern::web_ui::Status) {
-    if !available {
-        shared.update(|s| {
-            s.web_ui_available = false;
-            s.web_ui_running = false;
-            s.web_ui_local_url.clear();
-            s.web_ui_lan_url.clear();
-            s.web_ui_can_open = false;
-            s.web_ui_error.clear();
-        });
-        return;
-    }
-    match status {
-        bern::web_ui::Status::Running { port } => {
-            let local_url = format!("http://127.0.0.1:{port}/");
-            let lan_url = lan_web_ui_url(*port);
-            let can_open = bern::platform::can_open_local_http(&local_url);
-            shared.update(|s| {
-                s.web_ui_available = true;
-                s.web_ui_running = true;
-                s.web_ui_local_url = local_url;
-                s.web_ui_lan_url = lan_url;
-                s.web_ui_can_open = can_open;
-                s.web_ui_error.clear();
-            });
-        }
-        bern::web_ui::Status::Failed(err) => {
-            let err = err.clone();
-            shared.update(|s| {
-                s.web_ui_available = true;
-                s.web_ui_running = false;
-                s.web_ui_local_url.clear();
-                s.web_ui_lan_url.clear();
-                s.web_ui_can_open = false;
-                s.web_ui_error = err;
-            });
-        }
-        bern::web_ui::Status::Stopped => {
-            shared.update(|s| {
-                s.web_ui_available = true;
-                s.web_ui_running = false;
-                s.web_ui_local_url.clear();
-                s.web_ui_lan_url.clear();
-                s.web_ui_can_open = false;
-                s.web_ui_error.clear();
-            });
-        }
-    }
-}
-
-fn apply_web_ui(shared: &Shared) -> bern::web_ui::Status {
-    let available = bern::web_ui::available();
-    let (enabled, port_raw) = shared.read(|s| (s.web_ui_enabled, s.web_ui_port.clone()));
-    if enabled {
-        match parse_web_ui_port(&port_raw) {
-            Ok((port, _)) => {
-                bern::web_ui::set(Some(bern::web_ui::Options { port, routes: None }));
-            }
-            Err(err) => {
-                bern::web_ui::set(None);
-                let status = bern::web_ui::Status::Failed(err);
-                sync_web_ui_state(shared, available, &status);
-                return status;
-            }
-        }
-    } else {
-        bern::web_ui::set(None);
-    }
-    let status = bern::web_ui::status();
-    sync_web_ui_state(shared, available, &status);
-    status
 }
 
 /// Detail stacks for the base pages and a full-screen overlay (such as phone
@@ -1873,7 +1672,6 @@ pub async fn run(
     let opens_links = bern::platform::can_open_https(BERN_HOMEPAGE);
     let github_links = bern::platform::can_open_https(update::GITHUB_REPO_URL);
     let external_ai_available = bern::external_ai::available();
-    let web_ui_available = bern::web_ui::available();
     let saved_custom_fonts = shared.read(|s| s.custom_fonts.clone());
     let init_fonts = fonts::initialize_custom(&saved_custom_fonts);
     let ui_lang_observed = bern::platform::ui_language();
@@ -1881,9 +1679,8 @@ pub async fn run(
         s.bern_link_supported = opens_links;
         s.github_link_supported = github_links;
         s.external_ai_available = external_ai_available;
-        s.desktop_style_supported = bern::overlay::supported();
+        s.desktop_style_supported = bern::overlay::supported() && !enji_kit::floating::SUPPORTED;
         s.desktop_lyrics_supported = bern::overlay::supported();
-        s.web_ui_available = web_ui_available;
         s.fonts_available = init_fonts.fonts_available;
         s.custom_fonts = init_fonts.custom_fonts;
         s.has_custom_fonts = !s.custom_fonts.is_empty();
@@ -1896,10 +1693,6 @@ pub async fn run(
             save_settings(s);
         }
     });
-    if shared.read(|s| s.web_ui_enabled) {
-        apply_web_ui(&shared);
-    }
-    let web_ui_observed = (bern::web_ui::available(), bern::web_ui::status());
     let (volume, exclusive) = shared.read(|s| (s.volume, s.usb_exclusive));
     let accounts_vault = PRELOADED_ACCOUNTS
         .lock()
@@ -1932,9 +1725,6 @@ pub async fn run(
         shared,
         audio: Audio::start((volume / 100.0) as f32, exclusive),
         normalization: Normalization::load(),
-        queue_revision: 0,
-        lyrics_revision: 0,
-        menu_playback: None,
         uid: initial_uid,
         accounts: accounts_vault,
         adding_account: false,
@@ -1969,21 +1759,7 @@ pub async fn run(
         downloaded: downloads::Index::default(),
         now_artwork: None,
         speaker_shown: None,
-        plugins: plugins::Plugins::default(),
-        enabled_plugins: store::settings()["plugins"]
-            .as_array()
-            .map(|ids| ids.iter().filter_map(|id| id.as_str().map(String::from)).collect())
-            .unwrap_or_default(),
         desktop_save_after: None,
-        listings: Vec::new(),
-        plugin_overlays: std::collections::HashSet::new(),
-        desktop_lyric_colors: Vec::new(),
-        beats_told: 0,
-        plugins_heard: Instant::now(),
-        plugins_framed: Instant::now(),
-        plugins_started: Instant::now(),
-        taskbar_light: bern::overlay::taskbar_light(),
-        taskbar_theme_checked: Instant::now(),
         history: Vec::new(),
         listens: listens::Listens::default(),
         top_all: Vec::new(),
@@ -2029,8 +1805,8 @@ pub async fn run(
         pending_playlist_locate: None,
         last_playlist_locate: None,
         dirty_playlists: Default::default(),
-        web_ui_observed,
         mini_opening_until: None,
+        mini_queue_until: None,
         system_fonts: Vec::new(),
         system_fonts_loaded: false,
         system_fonts_loading: false,
@@ -2070,7 +1846,6 @@ pub async fn run(
     if needs_local_now {
         worker.ensure_library(false);
     }
-    worker.start_plugins();
     if cookie.is_some() && netease_on {
         let defer_online = start_local
             && !worker.shared.read(|s| s.fm_on_start)
@@ -2087,10 +1862,13 @@ pub async fn run(
     } else if worker.in_heart_mode() {
         worker.set_mode(PlayMode::RepeatAll);
     }
+    let floats = worker.jobs.clone();
+    enji_kit::floating::listen(Box::new(move || {
+        let _ = floats.send(Job::ShowDesktopLyrics);
+    }));
+    #[cfg(windows)]
+    floating::keep_mini_size();
     let mut tick = tokio::time::interval(Duration::from_millis(200));
-    // Plugins hear the music's loudness and answer more often than that:
-    // often enough for a pulse to land on the beat.
-    let mut quick = tokio::time::interval(Duration::from_millis(25));
     let mut words = tokio::time::interval(Duration::from_millis(40));
     loop {
         tokio::select! {
@@ -2099,7 +1877,6 @@ pub async fn run(
                 None => break,
             },
             _ = tick.tick() => worker.tick(),
-            _ = quick.tick(), if !worker.plugins.is_empty() => worker.plugin_tick(),
             _ = words.tick(), if worker.lines.iter().any(|line| !line.words.is_empty()) => worker.word_tick(),
         }
     }
@@ -2115,11 +1892,6 @@ fn unix_seconds() -> f64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0.0, |since| since.as_secs_f64())
 }
-
-/// How often plugins hear the music's loudness between beats.
-const HEARD_EVERY: Duration = Duration::from_millis(100);
-/// Cadence for visual animation frames delivered to opted-in overlay plugins (~40 fps).
-const FRAME_EVERY: Duration = Duration::from_millis(24);
 
 /// How far through a song `position` is, in steps a slider shows: a finer
 /// change would only have the screen laid out again.
@@ -2137,15 +1909,6 @@ fn param(value: impl ToString) -> String {
 
 impl Worker {
     fn handle(&mut self, job: Job) {
-        // An app without plugins neither lists nor fetches nor runs any.
-        if !enji_kit::profile::current().plugins
-            && matches!(
-                job,
-                Job::SetPluginsOpen(_) | Job::LoadOffers | Job::InstallPlugin(_) | Job::ImportPlugin(_) | Job::SetPluginEnabled(..)
-            )
-        {
-            return;
-        }
         match job {
             Job::Refresh => {
                 self.playlists_requested = true;
@@ -2643,7 +2406,6 @@ impl Worker {
                 // The song's own lines as the setting has them now.
                 if let Some(song) = self.queue.get(self.at).filter(|song| song.file.is_empty()).cloned() {
                     self.lines.clear();
-                    self.tell_lyrics();
                     self.lyrics_of(song.id);
                 }
             }
@@ -2979,22 +2741,21 @@ impl Worker {
                 s.lyric_align = align;
                 save_settings(s);
             }),
-            Job::SetBackdrop(shown) => self.shared.update(|s| {
-                s.backdrop = shown;
-                save_settings(s);
-            }),
             Job::SetCoverGlow(shown) => self.shared.update(|s| {
                 s.cover_glow = shown;
                 save_settings(s);
             }),
-            Job::SetLowPower(enabled) => self.shared.update(|s| {
-                s.low_power = if enabled {
-                    LowPowerMode::On
-                } else {
-                    LowPowerMode::Off
-                };
-                save_settings(s);
-            }),
+            Job::SetLowPower(enabled) => {
+                self.shared.update(|s| {
+                    s.low_power = if enabled {
+                        LowPowerMode::On
+                    } else {
+                        LowPowerMode::Off
+                    };
+                    save_settings(s);
+                });
+                self.desktop_look_changed();
+            }
             Job::SetShowFormat(shown) => self.shared.update(|s| {
                 s.show_format = shown;
                 save_settings(s);
@@ -3042,6 +2803,9 @@ impl Worker {
                 s.mini_volume_open = !s.mini_volume_open;
             }),
             Job::ToggleMiniPlaylist => {
+                if enji_kit::floating::SUPPORTED {
+                    return self.toggle_mini_queue();
+                }
                 let mut opened = false;
                 self.shared.update(|s| {
                     s.mini_playlist_open = !s.mini_playlist_open;
@@ -3311,64 +3075,6 @@ impl Worker {
                 }
                 Err(message) => self.shared.fail(message),
             },
-            Job::SetWebUiEnabled(enabled) => {
-                self.shared.update(|s| {
-                    s.web_ui_enabled = enabled;
-                    save_settings(s);
-                });
-                let status = apply_web_ui(&self.shared);
-                self.web_ui_observed = (bern::web_ui::available(), status.clone());
-                if enabled && let bern::web_ui::Status::Failed(err) = status {
-                    self.shared.fail(format!("网页控制启动失败：{err}"));
-                }
-            }
-            Job::SetWebUiPort(raw) => match parse_web_ui_port(&raw) {
-                Ok((_, normalized)) => {
-                    let enabled = self.shared.read(|s| s.web_ui_enabled);
-                    self.shared.update(|s| {
-                        s.web_ui_port = normalized;
-                        save_settings(s);
-                    });
-                    if enabled {
-                        let status = apply_web_ui(&self.shared);
-                        self.web_ui_observed = (bern::web_ui::available(), status.clone());
-                        match status {
-                            bern::web_ui::Status::Running { port } => {
-                                self.shared.tell(format!("网页控制已在端口 {port} 启动"));
-                            }
-                            bern::web_ui::Status::Failed(err) => {
-                                self.shared.fail(format!("网页控制启动失败：{err}"));
-                            }
-                            bern::web_ui::Status::Stopped => {}
-                        }
-                    } else {
-                        self.shared.tell("端口已更新");
-                    }
-                }
-                Err(message) => self.shared.fail(message),
-            },
-            Job::OpenWebUi => {
-                let url = self.shared.read(|s| {
-                    (s.web_ui_running && !s.web_ui_local_url.is_empty())
-                        .then(|| s.web_ui_local_url.clone())
-                });
-                if let Some(url) = url
-                    && let Err(error) = bern::platform::open_local_http(&url)
-                {
-                    let can_open = bern::platform::can_open_local_http(&url);
-                    self.shared.update(|s| s.web_ui_can_open = can_open);
-                    self.shared.fail(error.message);
-                }
-            }
-            Job::CopyWebUiUrl(url) => {
-                let url = url.trim();
-                if !url.is_empty() {
-                    match bern::platform::copy_text(url) {
-                        Ok(()) => self.shared.tell("已复制地址"),
-                        Err(_) => self.shared.fail("无法复制地址"),
-                    }
-                }
-            }
             Job::CopyText(kind, text) => {
                 let text = text.trim();
                 if !text.is_empty() {
@@ -3525,10 +3231,15 @@ impl Worker {
                 });
                 self.shared.fail(message);
             }
-            Job::SetAppearance(appearance) => self.shared.update(|s| {
-                s.appearance = appearance;
-                save_settings(s);
-            }),
+            Job::SetTheme(theme) => {
+                self.shared.update(|s| {
+                    s.appearance = appearance_of(&theme);
+                    s.theme = theme;
+                    save_settings(s);
+                });
+                self.desktop_look_changed();
+            }
+            Job::ShowDesktopLyrics => self.desktop_look_changed(),
             Job::SetShortcut(action, value) => self.shared.update_scalars(|s| {
                 if keys::apply_change(s, action, value) {
                     save_settings(s);
@@ -3818,6 +3529,7 @@ impl Worker {
                     if let Ok(bytes) = std::fs::read(&path) {
                         self.now_artwork = Some((token, Arc::new(bytes)));
                         self.show_now_playing(None);
+                        self.desktop_look_changed();
                     }
                 }
             }
@@ -3825,47 +3537,12 @@ impl Worker {
                 if token == self.token {
                     self.now_artwork = Some((token, bytes));
                     self.show_now_playing(None);
+                    self.desktop_look_changed();
                 }
             }
             Job::SetLoudnessEnabled(on) => {
                 if !on { self.normalization.cancel_measurements(); }
                 self.shared.update(|s| { s.loudness_enabled = on; save_settings(s); });
-                self.tell_loudness();
-            }
-            Job::SetLoudnessProvider(id) => {
-                if id.is_empty() || self.plugins.has_permission(&id, "audio_gain") {
-                    self.shared.update(|s| { s.loudness_provider = id; save_settings(s); });
-                    self.tell_loudness();
-                }
-            }
-            Job::SetPluginBool(id, key, value) => self.change_plugin_setting(&id, &key, json!(value)),
-            Job::SetPluginChoice(id, key, value) => self.change_plugin_setting(&id, &key, json!(value)),
-            Job::SetPluginNumberPosition(id, key, position) => self.change_plugin_number(&id, &key, position),
-            Job::OpenPluginActions(song, player) => self.open_plugin_actions(song, player),
-            Job::ClosePluginActions(token) => self.close_plugin_actions(token),
-            Job::RunPluginAction(id, action, token) => self.run_plugin_action(&id, &action, token),
-            Job::SetPluginEnabled(id, on) => {
-                if let Err(message) = self.plugins.set_running(&id, on) {
-                    self.shared.fail(message);
-                    return self.publish_plugins();
-                }
-                self.enabled_plugins.retain(|enabled| *enabled != id);
-                if on {
-                    self.enabled_plugins.push(id.clone());
-                    self.greet_plugins();
-                } else {
-                    self.hide_plugin_overlays(&id);
-                }
-                self.publish_plugins();
-                self.shared.update(|s| save_settings(s));
-            }
-            Job::RemovePlugin(id) => {
-                let _ = self.plugins.set_running(&id, false);
-                self.hide_plugin_overlays(&id);
-                self.enabled_plugins.retain(|enabled| *enabled != id);
-                plugins::remove(&id);
-                self.publish_plugins();
-                self.shared.update(|s| save_settings(s));
             }
             Job::OpenAccount => {
                 self.ensure_online();
@@ -3935,108 +3612,6 @@ impl Worker {
                 });
             }
             Job::CloseReport => self.shared.update(|s| s.report_url.clear()),
-            Job::SetPluginsOpen(open) => {
-                self.shared.update(|s| s.plugins_open = open);
-                if open {
-                    self.handle(Job::LoadOffers);
-                }
-            }
-            Job::LoadOffers => {
-                if self.shared.read(|s| s.offers_loading) { return; }
-                self.shared.update(|s| s.offers_loading = true);
-                let jobs = self.jobs.clone();
-                tokio::spawn(async move {
-                    let mut found = Vec::new();
-                    let mut error = None;
-                    for index in plugins::indexes() {
-                        let text = if index.starts_with("http://") || index.starts_with("https://") {
-                            match plugins::download::read_index(&index).await {
-                                Ok(text) => text,
-                                Err(e) => {
-                                    error.get_or_insert(e);
-                                    String::new()
-                                }
-                            }
-                        } else {
-                            match std::fs::read_to_string(&index) {
-                                Ok(text) => text,
-                                Err(e) => {
-                                    error.get_or_insert_with(|| e.to_string());
-                                    String::new()
-                                }
-                            }
-                        };
-                        found.extend(plugins::listings(&index, &text));
-                    }
-                    let _ = jobs.send(Job::Offers(found, error));
-                });
-            }
-            Job::Offers(listings, error) => {
-                if listings.is_empty() {
-                    self.shared.fail(error.unwrap_or_else(|| "连不上插件商店，稍后再试".into()));
-                }
-                self.listings = listings;
-                self.shared.update(|s| s.offers_loading = false);
-                self.publish_plugins();
-            }
-            Job::InstallPlugin(id) => {
-                let Some(listing) = self.listings.iter().find(|listing| listing.pack.id == id).cloned() else { return };
-                if let Err(message) = listing.pack.check_compatibility() { return self.shared.fail(message); }
-                let jobs = self.jobs.clone();
-                tokio::spawn(async move {
-                    let package = if listing.package.starts_with("http://") || listing.package.starts_with("https://") {
-                        plugins::download::read_package(
-                            &listing.package,
-                            &listing.pack,
-                            listing.sha256.as_deref(),
-                        )
-                        .await
-                    } else {
-                        std::fs::read(&listing.package).map_err(|e| e.to_string())
-                    };
-                    let result = package
-                        .map_err(|e| format!("下载插件「{}」失败：{e}", listing.pack.name))
-                        .and_then(|bytes| plugins::unpack_for(&bytes, &listing.pack));
-                    let _ = jobs.send(Job::PluginInstalled(result));
-                });
-            }
-            Job::ImportPlugin(url) => {
-                let jobs = self.jobs.clone();
-                tokio::task::spawn_blocking(move || {
-                    let result = bern::files::open(&url)
-                        .map_err(|e| format!("打不开插件包：{}", e.message))
-                        .and_then(|mut file| {
-                            let mut bytes = Vec::new();
-                            file.read_to_end(&mut bytes).map_err(|e| e.to_string())?;
-                            Ok(bytes)
-                        })
-                        .and_then(|bytes| plugins::unpack(&bytes));
-                    let _ = jobs.send(Job::PluginInstalled(result));
-                });
-            }
-            Job::PluginInstalled(result) => match result {
-                Ok(pack) => {
-                    // A running plugin starts again in its new version.
-                    if self.enabled_plugins.contains(&pack.id) {
-                        let authorized = plugin_api::writes_granted(&pack, |permission| self.plugins.has_permission(&pack.id, permission));
-                        let _ = self.plugins.set_running(&pack.id, false);
-                        self.hide_plugin_overlays(&pack.id);
-                        if !authorized {
-                            self.enabled_plugins.retain(|id| id != &pack.id);
-                            self.publish_plugins();
-                            self.shared.update(|s| save_settings(s));
-                            return self.shared.tell(format!("插件「{}」申请了新的播放权限，请查看权限后重新启用", pack.name));
-                        }
-                        if let Err(message) = self.plugins.set_running(&pack.id, true) {
-                            self.shared.fail(message);
-                        }
-                        self.greet_plugins();
-                    }
-                    self.shared.tell(format!("已安装插件「{}」{}", pack.name, pack.version));
-                    self.publish_plugins();
-                }
-                Err(message) => self.shared.fail(message),
-            },
             Job::BeginMatching(source, index) => self.begin_matching(source, index),
             Job::CancelMatching => self.shared.update(|s| s.matching = None),
             Job::SearchMatching(text) => {
@@ -4453,7 +4028,6 @@ impl Worker {
                             }
                         });
                     }
-                    self.tell_lyrics();
                     self.desktop_lyrics();
                     self.speaker_lyrics();
                 }
@@ -4477,25 +4051,21 @@ impl Worker {
             Job::SourcePrepared { token, level } => {
                 if token == self.token {
                     self.normalization.prepare(level);
-                    self.tell_loudness();
                 }
             }
             Job::SourceComplete { token, stream } => {
                 if token == self.token && self.shared.read(|s| s.loudness_enabled) {
                     let seconds = self.shared.read(|s| s.current.as_ref().map_or(0.0, |song| song.seconds));
                     self.normalization.analyze(token, stream, seconds, &self.jobs);
-                    self.tell_loudness();
                 }
             }
             Job::SourceIncomplete { token } => {
                 if token == self.token {
                     self.normalization.incomplete();
-                    self.tell_loudness();
                 }
             }
             Job::SourceMeasured { token, key, fallback_key, info } => {
                 self.normalization.measured(token == self.token, key, fallback_key, info);
-                if token == self.token { self.tell_loudness(); }
             }
             Job::Ready { token, stream, preview, lines, format } => {
                 if token != self.token {
@@ -4505,7 +4075,7 @@ impl Worker {
                 self.failures = 0;
                 let start_paused = self.paused;
                 self.stream = Some(stream.clone());
-                let gain = self.shared.read(|s| self.normalization.gain_for_play(s.loudness_enabled, &s.loudness_provider));
+                let gain = self.shared.read(|s| self.normalization.gain_for_play(s.loudness_enabled));
                 self.audio.play(token, stream, gain);
                 let from = self.start_at.take().unwrap_or(0.0);
                 if from > 0.0 {
@@ -4526,7 +4096,6 @@ impl Worker {
                 // those lines with an empty Ready payload.
                 if !lines.is_empty() {
                     self.lines = lines;
-                    self.tell_lyrics();
                 }
                 let initial_line = if from > 0.0 { line_at(&self.lines, from) } else { 0 };
                 let shown = shown_lines(&self.lines);
@@ -4554,7 +4123,6 @@ impl Worker {
                         live.since = 0.0;
                     });
                 }
-                self.tell_playback();
                 self.show_now_playing(Some(from));
                 self.desktop_lyrics();
                 self.speaker_lyrics();
@@ -4573,8 +4141,6 @@ impl Worker {
                     s.playing = false;
                 });
                 self.normalization.incomplete();
-                self.tell_playback();
-                self.tell_loudness();
                 self.show_now_playing(None);
                 self.speaker_lyrics();
                 self.shared.fail(message);
@@ -4851,7 +4417,6 @@ impl Worker {
             s.queue_at = at;
             s.play_next_count = play_next_count;
         });
-        self.tell_queue();
         self.report_to_room(false);
     }
 
@@ -4960,11 +4525,9 @@ impl Worker {
             live.lit = -1.0;
         });
         self.publish_queue();
-        self.tell_lyrics();
         self.show_now_playing(None);
         self.desktop_lyrics();
         self.speaker_lyrics();
-        self.tell_playback();
     }
 
     /// Delete the Enji-downloaded local file awaiting confirmation, releasing
@@ -5021,7 +4584,6 @@ impl Worker {
                 self.show_now_playing(None);
                 self.show_desktop_lyrics();
                 self.speaker_lyrics();
-                self.tell_playback();
             }
             return self.shared.fail(message);
         }
@@ -5048,11 +4610,9 @@ impl Worker {
                 });
                 self.show_left(0.0, true);
                 self.publish_queue();
-                self.tell_lyrics();
                 self.show_now_playing(Some(0.0));
                 self.desktop_lyrics();
                 self.speaker_lyrics();
-                self.tell_playback();
             } else {
                 self.remove_unplayable_from_queue(playable);
                 if self.queue.is_empty() {
@@ -5083,11 +4643,9 @@ impl Worker {
                     self.sync_opened_current();
                     self.show_left(0.0, true);
                     self.publish_queue();
-                    self.tell_lyrics();
                     self.show_now_playing(Some(0.0));
                     self.desktop_lyrics();
                     self.speaker_lyrics();
-                    self.tell_playback();
                 }
             }
         } else {
@@ -5129,12 +4687,17 @@ impl Worker {
         let current = self.shared.read(|s| {
             s.current.clone().map(|song| {
                 let liked = (s.login == Login::In && song.id > 0).then_some(s.current_liked);
-                (song, s.playing, liked)
+                (song, s.playing, s.buffering, liked)
             })
         });
-        let Some((song, playing, liked)) = current else {
+        let Some((song, playing, buffering, liked)) = current else {
+            enji_kit::playing::tell(None);
             return bern::now_playing::update(None);
         };
+        let at = position.unwrap_or(self.position);
+        // A song still loading counts: between two songs nothing stops.
+        let on = playing || buffering && !self.paused;
+        enji_kit::playing::tell(on.then(|| enji_kit::playing::Playing::at(&song, at)));
         let artwork = self.now_artwork.as_ref().filter(|(token, _)| *token == self.token).map(|(_, bytes)| bytes.clone());
         bern::now_playing::update(Some(&bern::now_playing::NowPlaying {
             title: song.name,
@@ -5142,7 +4705,7 @@ impl Worker {
             album: song.album,
             artwork,
             duration: song.seconds,
-            position: position.unwrap_or(self.position),
+            position: at,
             playing,
             liked,
         }));
@@ -5152,10 +4715,6 @@ impl Worker {
     /// screen while desktop lyrics are on; the song's name before its lyrics
     /// come; nothing when they are off or no song is on.
     fn desktop_lyrics(&mut self) {
-        let line = self.shared.read(|s| {
-            json!({ "text": s.lyric_now, "translation": s.lyric_now_translation, "next": s.lyric_next, "index": s.line })
-        });
-        self.send_plugins("lyric", line);
         self.show_desktop_lyrics();
     }
 
@@ -5163,6 +4722,9 @@ impl Worker {
     /// lock and closing; locked, only the lock.
     fn show_desktop_lyrics(&self) {
         use bern::overlay::{Button, Line, Overlay};
+        if enji_kit::floating::SUPPORTED {
+            return self.float_desktop_lyrics();
+        }
         let shown = self.shared.read(|s| {
             let song = s.current.as_ref().filter(|_| s.desktop_lyrics)?;
             let (first, second) = if s.lyric_now.is_empty() {
@@ -5183,15 +4745,9 @@ impl Worker {
             let font_family = fonts::effective_lyric_font(&s.lyric_font, &s.ui_font);
             Some((first, second, first_ruby, second_ruby, route, s.desktop_lyrics_locked, s.playing, s.desktop_style.clone(), s.desktop_style_supported, font_family))
         });
-        let Some((first, second, first_ruby, second_ruby, route, locked, playing, mut style, adjustable, font_family)) = shown else {
+        let Some((first, second, first_ruby, second_ruby, route, locked, playing, style, adjustable, font_family)) = shown else {
             return bern::overlay::hide(desktop_style::OVERLAY_ID);
         };
-        if let Some(rgb) = self.plugin_desktop_color(true) {
-            style.primary_rgb = rgb;
-        }
-        if let Some(rgb) = self.plugin_desktop_color(false) {
-            style.secondary_rgb = rgb;
-        }
         let button = |id: &str, symbol: &str| Button { id: id.into(), symbol: symbol.into(), while_locked: false };
         let mut buttons = vec![
             button("previous", "backward.fill"),
@@ -5218,6 +4774,32 @@ impl Worker {
         );
     }
 
+    /// The desktop lyrics where they stand on a mist, and what the app's own
+    /// windows stand on.
+    #[cfg(windows)]
+    fn float_desktop_lyrics(&self) {
+        let lit = self.shared.read(|s| (s.desktop_lyrics || s.mini_window) && s.theme == Theme::Oko);
+        let cover = self.now_artwork.as_ref().filter(|(token, _)| lit && *token == self.token);
+        let glow = cover.map(|(token, bytes)| floating::glow(*token, bytes)).unwrap_or_default();
+        let mist = self.shared.read(|s| floating::mist(s, glow));
+        oko_float::dress(&mist);
+        oko_float::size_mini(floating::mini_size());
+        match self.shared.read(|s| floating::lyrics(s, &self.lines, mist)) {
+            Some(lyrics) => oko_float::show(lyrics),
+            None => oko_float::hide(),
+        }
+    }
+
+    #[cfg(not(windows))]
+    fn float_desktop_lyrics(&self) {}
+
+    /// The theme, the cover or a choice changed that the mist is made of.
+    fn desktop_look_changed(&self) {
+        if enji_kit::floating::SUPPORTED {
+            self.show_desktop_lyrics();
+        }
+    }
+
     fn flush_desktop_style(&mut self) {
         if self.desktop_save_after.take().is_some() {
             self.shared.read(save_settings);
@@ -5225,7 +4807,7 @@ impl Worker {
     }
 
     fn edit_desktop_style(&mut self, edit: DesktopEdit) {
-        if !self.shared.read(|s| s.desktop_style_supported) {
+        if !enji_kit::floating::SUPPORTED && !self.shared.read(|s| s.desktop_style_supported) {
             return;
         }
         self.shared.update(|s| edit.apply(&mut s.desktop_style));
@@ -5237,13 +4819,64 @@ impl Worker {
         if !self.shared.read(|s| s.mini_window_supported) {
             return;
         }
+        self.open_mini_window();
+        bern::window::close(MAIN_WINDOW_ID);
+    }
+
+    fn open_mini_window(&mut self) {
         self.ensure_left_lyrics();
         self.mini_opening_until = Some(Instant::now() + MINI_OPEN_GRACE);
         self.shared.update(|s| {
             s.mini_window = true;
         });
+        // Its mist and its size are there before it is.
+        self.desktop_look_changed();
         bern::window::open(MINI_WINDOW_ID);
-        bern::window::close(MAIN_WINDOW_ID);
+    }
+
+    /// The mini window is gone, and what belongs to it goes along.
+    fn mini_window_closed(&mut self) {
+        self.mini_opening_until = None;
+        self.mini_queue_until = None;
+        if enji_kit::floating::SUPPORTED {
+            bern::window::close(MINI_QUEUE_ID);
+        }
+        self.shared.update(|s| {
+            s.mini_window = false;
+            s.mini_volume_open = false;
+            s.mini_playlist_open = false;
+        });
+    }
+
+    /// Show the queue in the window by the mini one, or put it away.
+    fn toggle_mini_queue(&mut self) {
+        let open = !self.shared.read(|s| s.mini_playlist_open);
+        self.mini_queue_until = open.then(|| Instant::now() + MINI_OPEN_GRACE);
+        self.shared.update(|s| {
+            s.mini_playlist_open = open;
+            if open {
+                s.mini_playlist_scroll_tick += 1;
+            }
+        });
+        if open {
+            bern::window::open(MINI_QUEUE_ID);
+            self.prefetch_queue_covers();
+        } else {
+            bern::window::close(MINI_QUEUE_ID);
+        }
+    }
+
+    /// The queue may be closed by itself.
+    fn sync_mini_queue_open(&mut self) {
+        if !enji_kit::floating::SUPPORTED || !self.shared.read(|s| s.mini_playlist_open) {
+            return;
+        }
+        if bern::window::is_open(MINI_QUEUE_ID) {
+            self.mini_queue_until = None;
+        } else if self.mini_queue_until.is_none_or(|until| Instant::now() >= until) {
+            self.mini_queue_until = None;
+            self.shared.update(|s| s.mini_playlist_open = false);
+        }
     }
 
     fn set_mini_window(&mut self, shown: bool) {
@@ -5251,20 +4884,9 @@ impl Worker {
             return;
         }
         if shown {
-            self.ensure_left_lyrics();
-            self.mini_opening_until = Some(Instant::now() + MINI_OPEN_GRACE);
-            self.shared.update(|s| {
-                s.mini_window = true;
-            });
-            bern::window::open(MINI_WINDOW_ID);
+            self.open_mini_window();
         } else {
-            self.mini_opening_until = None;
-            bern::window::close(MINI_WINDOW_ID);
-            self.shared.update(|s| {
-                s.mini_window = false;
-                s.mini_volume_open = false;
-                s.mini_playlist_open = false;
-            });
+            self.close_mini_window();
         }
     }
 
@@ -5281,24 +4903,13 @@ impl Worker {
     }
 
     fn restore_from_mini(&mut self) {
-        self.mini_opening_until = None;
         bern::window::open(MAIN_WINDOW_ID);
-        bern::window::close(MINI_WINDOW_ID);
-        self.shared.update(|s| {
-            s.mini_window = false;
-            s.mini_volume_open = false;
-            s.mini_playlist_open = false;
-        });
+        self.close_mini_window();
     }
 
     fn close_mini_window(&mut self) {
-        self.mini_opening_until = None;
         bern::window::close(MINI_WINDOW_ID);
-        self.shared.update(|s| {
-            s.mini_window = false;
-            s.mini_volume_open = false;
-            s.mini_playlist_open = false;
-        });
+        self.mini_window_closed();
     }
 
     fn sync_mini_window_open(&mut self) {
@@ -5312,7 +4923,9 @@ impl Worker {
                 self.shared.update(|s| {
                     s.mini_window = true;
                 });
+                self.desktop_look_changed();
             }
+            self.sync_mini_queue_open();
             return;
         }
         if self.mini_opening_until.is_some_and(|until| Instant::now() < until) {
@@ -5320,11 +4933,7 @@ impl Worker {
         }
         self.mini_opening_until = None;
         if self.shared.read(|s| s.mini_window) {
-            self.shared.update(|s| {
-                s.mini_window = false;
-                s.mini_volume_open = false;
-                s.mini_playlist_open = false;
-            });
+            self.mini_window_closed();
         }
     }
 
@@ -5363,232 +4972,6 @@ impl Worker {
         }
         self.speaker_shown = next.clone();
         crate::k20::show(self.token, next.as_ref().map(|(_, line)| line.as_str()));
-    }
-
-    /// Start the enabled plugins, show them, and tell them what plays.
-    fn start_plugins(&mut self) {
-        // Old releases did not grant playback or gain control. Neither an app upgrade nor
-        // replacing an installed package while Enji was closed constitutes user consent.
-        let saved = store::settings();
-        let installed = plugins::installed();
-        self.enabled_plugins.retain(|id| installed.iter().find(|(p, _)| &p.id == id).is_some_and(|(p, _)| {
-            plugin_api::writes_granted(p, |permission| saved["plugin_writes"][id.as_str()][permission].as_bool() == Some(true))
-        }));
-        let (plugins, errors) = plugins::Plugins::start(&self.enabled_plugins);
-        self.plugins = plugins;
-        for message in errors {
-            self.shared.fail(message);
-        }
-        self.publish_plugins();
-        self.greet_plugins();
-    }
-
-    /// The installed plugins, and the market's with what is installed and
-    /// newer.
-    fn publish_plugins(&mut self) {
-        let installed = plugins::installed();
-        self.normalization.scopes.clear();
-        let shown: Vec<Plugin> = installed.iter().map(|(pack, _)| {
-            let enabled = self.plugins.is_running(&pack.id);
-            let values = plugins::setting_values(pack);
-            if enabled && pack.has("audio_gain") {
-                // A changed setting or upgraded policy must not reuse a stale suggestion.
-                let scope = normalization::digest(json!([pack.id, pack.version, values]).to_string().as_bytes());
-                self.normalization.scopes.insert(pack.id.clone(), scope);
-            }
-            plugin_api::installed_row(pack, enabled, &values)
-        }).collect();
-        // The last meter subscriber may just have been disabled: the quick tick then stops.
-        audio::follow_beat(self.plugins.wants_audio());
-        let offers: Vec<Offer> = self
-            .listings
-            .iter()
-            .map(|listing| {
-                let have = installed.iter().find(|(pack, _)| pack.id == listing.pack.id);
-                Offer {
-                    id: listing.pack.id.clone(),
-                    name: listing.pack.name.clone(),
-                    version: listing.pack.version.clone(),
-                    description: listing.pack.description.clone(),
-                    author: listing.pack.author.clone(),
-                    audio_gain: listing.pack.has("audio_gain"),
-                    playback_control: listing.pack.has("playback_control"),
-                    installed: have.is_some(),
-                    newer: have.is_some_and(|(pack, _)| plugins::is_newer(&listing.pack.version, &pack.version)),
-                    fits: listing.pack.fits_here(),
-                    platforms: listing.pack.platforms_label(),
-                }
-            })
-            .collect();
-        self.shared.update(|s| {
-            s.has_plugins = !shown.is_empty();
-            s.has_gain_plugins = shown.iter().any(|p| p.enabled && p.audio_gain);
-            s.has_player_actions = shown.iter().any(|p| p.enabled && !p.player_actions.is_empty());
-            s.has_track_actions = shown.iter().any(|p| p.enabled && !p.track_actions.is_empty());
-            if !shown.iter().any(|p| p.enabled && p.audio_gain && p.id == s.loudness_provider) {
-                s.loudness_provider.clear();
-            }
-            if !(if s.plugin_action_player { s.has_player_actions } else { s.has_track_actions }) {
-                s.plugin_action_song = None;
-            }
-            s.plugins = shown;
-            s.has_offers = !offers.is_empty();
-            s.offers = offers;
-        });
-    }
-
-    /// What the plugins may read with each event.
-    fn plugin_snapshot(&self) -> Value {
-        self.shared.read(|s| {
-            json!({
-                "playing": s.playing, "position": self.position,
-                "duration": s.current.as_ref().map_or(0.0, |song| song.seconds),
-                "mode": plugin_api::mode_name(&s.mode),
-                "desktopLyrics": s.desktop_lyrics && s.current.is_some(),
-                "taskbarTheme": if self.taskbar_light { "light" } else { "dark" },
-                "playbackToken": s.current.as_ref().map(|_| self.token.to_string()),
-                "song": s.current.as_ref().map(plugin_api::public_song),
-                "loudness": self.normalization.snapshot(self.token, s.loudness_enabled, &s.loudness_provider),
-            })
-        })
-    }
-
-    fn send_plugins(&mut self, event: &str, data: Value) {
-        if self.plugins.is_empty() {
-            return;
-        }
-        let snapshot = self.plugin_snapshot();
-        self.plugins.send(event, &data, &snapshot);
-    }
-
-    /// The song that plays and its sung line, for plugins that just
-    /// started or a song that just began.
-    fn greet_plugins(&mut self) {
-        if self.plugins.is_empty() {
-            return;
-        }
-        let song = self.plugin_snapshot()["song"].clone();
-        if !song.is_null() {
-            self.send_plugins("song", song);
-        }
-        let line = self.shared.read(|s| {
-            json!({ "text": s.lyric_now, "translation": s.lyric_now_translation, "next": s.lyric_next, "index": s.line })
-        });
-        self.send_plugins("lyric", line);
-        self.tell_playback();
-        self.tell_loudness();
-    }
-
-    fn plugin_desktop_color(&self, primary: bool) -> Option<i64> {
-        self.desktop_lyric_colors.iter().rev().find_map(|(_, p, s)| if primary { *p } else { *s })
-    }
-
-    fn set_plugin_desktop_color(&mut self, plugin: &str, primary: Option<i64>, secondary: Option<i64>) {
-        let before = (self.plugin_desktop_color(true), self.plugin_desktop_color(false));
-        self.desktop_lyric_colors.retain(|(id, _, _)| id != plugin);
-        if primary.is_some() || secondary.is_some() {
-            self.desktop_lyric_colors.push((plugin.to_owned(), primary, secondary));
-        }
-        let after = (self.plugin_desktop_color(true), self.plugin_desktop_color(false));
-        if before != after {
-            self.show_desktop_lyrics();
-        }
-    }
-
-    /// The music's loudness for the plugins that hear it, and what the
-    /// plugins asked for.
-    fn plugin_tick(&mut self) {
-        if !self.plugins.is_empty() && self.taskbar_theme_checked.elapsed() >= Duration::from_millis(500) {
-            self.taskbar_theme_checked = Instant::now();
-            let light = bern::overlay::taskbar_light();
-            if light != self.taskbar_light {
-                self.taskbar_light = light;
-                let theme = if light { "light" } else { "dark" };
-                self.send_plugins("taskbarTheme", json!({ "theme": theme, "light": light }));
-            }
-        }
-        let (playing, desktop_visible) = self.shared.read(|s| (s.playing, s.desktop_lyrics && s.current.is_some()));
-        let hearing = self.plugins.wants_audio();
-        audio::follow_beat(hearing);
-        if playing && hearing {
-            // Only a beat told since the last time; two would not be seen apart.
-            let (told, beat) = audio::beat();
-            let strength = if told != self.beats_told { beat.strength } else { 0.0 };
-            self.beats_told = told;
-            // A beat goes at once. Between beats the loudness goes less
-            // often: each event crosses over to the plugin on the UI thread.
-            if strength > 0.0 || self.plugins_heard.elapsed() >= HEARD_EVERY {
-                self.plugins_heard = Instant::now();
-                let (level, bass) = audio::levels();
-                let position = self.position;
-                self.send_plugins("audio", json!({ "level": level, "bass": bass, "beat": strength, "bpm": beat.bpm, "position": position }));
-            }
-        }
-        if self.plugins.wants_frames() && (desktop_visible || !self.plugin_overlays.is_empty()) {
-            let elapsed = self.plugins_framed.elapsed();
-            if elapsed >= FRAME_EVERY {
-                self.plugins_framed = Instant::now();
-                let dt = elapsed.as_secs_f64().min(0.1);
-                let time = self.plugins_started.elapsed().as_secs_f64();
-                self.plugins.send_frame(&json!({
-                    "time": time,
-                    "dt": dt,
-                    "playing": playing,
-                    "desktopLyrics": desktop_visible,
-                }));
-            }
-        }
-        for (plugin, call) in self.plugins.calls() {
-            match call {
-                plugins::Call::OverlayShow(id, spec) => {
-                    let id = plugins::overlay_id(&plugin, &id);
-                    bern::overlay::show_styled(&id, &plugins::overlay(&spec), plugins::overlay_style(&spec));
-                    self.plugin_overlays.insert(id);
-                }
-                plugins::Call::OverlayHide(id) => {
-                    let id = plugins::overlay_id(&plugin, &id);
-                    bern::overlay::hide(&id);
-                    self.plugin_overlays.remove(&id);
-                }
-                plugins::Call::DesktopLyricColor { primary, secondary } => {
-                    self.set_plugin_desktop_color(&plugin, primary, secondary);
-                }
-                plugins::Call::WantFrames(_) => {}
-                plugins::Call::CoverPulse(strength) => self.shared.live(|live| {
-                    if strength < 0.34 {
-                        live.pulse_soft += 1;
-                    } else if strength < 0.67 {
-                        live.pulse += 1;
-                    } else {
-                        live.pulse_strong += 1;
-                    }
-                }),
-                plugins::Call::Toast(message) => self.shared.tell(message),
-                plugins::Call::Log(message) => eprintln!("plugin {plugin}: {message}"),
-                plugins::Call::QueuePage { request_id, offset, limit } => self.plugin_queue_page(&plugin, &request_id, offset, limit),
-                plugins::Call::LyricsTimeline { request_id, playback_token, offset, limit } => {
-                    self.plugin_lyrics_page(&plugin, &request_id, &playback_token, offset, limit);
-                }
-                plugins::Call::PlaybackControl { operation, playback_token, seconds } => self.plugin_control(&operation, &playback_token, seconds),
-                plugins::Call::SuggestTrackGain { source_key, gain_db } => {
-                    if self.shared.read(|s| s.loudness_enabled && s.loudness_provider == plugin) {
-                        self.normalization.suggest(&plugin, &source_key, gain_db);
-                    }
-                }
-                plugins::Call::StorageSet(..) => {}
-            }
-        }
-    }
-
-    /// Take down the overlays and transient desktop lyric color overrides a plugin put up.
-    fn hide_plugin_overlays(&mut self, plugin: &str) {
-        let prefix = plugins::overlay_id(plugin, "");
-        let mine: Vec<String> = self.plugin_overlays.iter().filter(|id| id.starts_with(&prefix)).cloned().collect();
-        for id in mine {
-            bern::overlay::hide(&id);
-            self.plugin_overlays.remove(&id);
-        }
-        self.set_plugin_desktop_color(plugin, None, None);
     }
 
     /// Read or download `song`'s cover for the system's now playing.
@@ -5650,6 +5033,7 @@ impl Worker {
             downloads_changed(s);
         });
         self.shared.tell(format!("开始下载《{}》", song.name));
+        let level = enji_kit::downloads::choices().quality.map_or_else(|| level(quality), |chosen| chosen.level());
         let (client, http, jobs) = (enji_kit::client(), self.http().clone(), self.jobs.clone());
         tokio::spawn(async move {
             let id = song.id;
@@ -5661,7 +5045,7 @@ impl Worker {
                     let _ = jobs.send(Job::DownloadProgress { id, progress: part.clamp(0.0, 1.0) });
                 }
             };
-            let job = match downloads::fetch(&client, &http, &song, level(quality), progress).await {
+            let job = match downloads::fetch(&client, &http, &song, level, progress).await {
                 Ok(path) => Job::Downloaded { song, path },
                 Err(message) => Job::DownloadFailed { id, message },
             };
@@ -7559,8 +6943,7 @@ impl Worker {
         self.sync_opened_current();
         self.show_left(left.position, false);
         self.publish_queue();
-        let lyrics_visible = self.shared.read(|s| s.desktop_lyrics)
-            || !self.enabled_plugins.is_empty();
+        let lyrics_visible = self.shared.read(|s| s.desktop_lyrics);
         if lyrics_visible {
             self.left_lyrics_pending = false;
             self.left_lyrics(&song);
@@ -7687,11 +7070,9 @@ impl Worker {
         });
         // Publish both the new play token and its current queue position together.
         self.publish_queue();
-        self.tell_lyrics();
         self.show_now_playing(Some(0.0));
         self.desktop_lyrics();
         self.speaker_lyrics();
-        self.greet_plugins();
         self.fetch_now_artwork(&song);
         self.load_panel();
         let (client, http, jobs, token) = (enji_kit::client(), self.http().clone(), self.jobs.clone(), self.token);
@@ -8107,7 +7488,6 @@ impl Worker {
             self.shuffle.generate(self.queue.len(), self.at);
         }
         self.publish_queue();
-        self.tell_playback();
         if heart {
             self.enter_heart();
         }
@@ -8214,7 +7594,7 @@ impl Worker {
             if line_changed || sync_clock {
                 let since = if playing { now } else { 0.0 };
                 let was_lit = live.lit;
-                desktop_clock_changed = (lit >= 0.0 || was_lit >= 0.0)
+                desktop_clock_changed = (lit >= 0.0 || was_lit >= 0.0 || enji_kit::floating::SUPPORTED)
                     && (was_lit.to_bits() != lit.to_bits()
                         || live.clock.to_bits() != position.to_bits()
                         || live.since.to_bits() != since.to_bits());
@@ -8253,7 +7633,6 @@ impl Worker {
         // Hold the word-lyric clock at `position` until the audio thread
         // actually reaches it (or stays paused there).
         self.show_position(position, line, false, true);
-        self.tell_playback();
         self.speaker_lyrics();
     }
 
@@ -8770,7 +8149,6 @@ impl Worker {
         self.show_now_playing(None);
         self.show_desktop_lyrics();
         self.speaker_lyrics();
-        self.tell_playback();
         // Playing on ends browsing the lyrics.
         if playing && !self.scrolling {
             self.settle(None);
@@ -8851,7 +8229,6 @@ impl Worker {
                 self.show_now_playing(None);
                 self.show_desktop_lyrics();
                 self.speaker_lyrics();
-                self.tell_playback();
             }
             return;
         }
@@ -8869,7 +8246,6 @@ impl Worker {
         self.show_now_playing(None);
         self.show_desktop_lyrics();
         self.speaker_lyrics();
-        self.tell_playback();
     }
 
     /// Park an ended track at 0:00 in the paused state so a subsequent `toggle()`
@@ -8890,7 +8266,6 @@ impl Worker {
         self.show_now_playing(Some(0.0));
         self.show_desktop_lyrics();
         self.speaker_lyrics();
-        self.tell_playback();
     }
 
     /// Advance the countdown sleep timer. Returns `true` when the deadline fired.
@@ -8945,20 +8320,7 @@ impl Worker {
                     );
                 }
             });
-        }
-        let web_ui_now = (bern::web_ui::available(), bern::web_ui::status());
-        if web_ui_now != self.web_ui_observed {
-            let became_available = !self.web_ui_observed.0 && web_ui_now.0;
-            self.web_ui_observed = web_ui_now;
-            if became_available
-                && self.shared.read(|s| s.web_ui_enabled)
-                && matches!(self.web_ui_observed.1, bern::web_ui::Status::Stopped)
-            {
-                let status = apply_web_ui(&self.shared);
-                self.web_ui_observed = (bern::web_ui::available(), status);
-            } else {
-                sync_web_ui_state(&self.shared, self.web_ui_observed.0, &self.web_ui_observed.1);
-            }
+            self.desktop_look_changed();
         }
         if self.desktop_save_after.is_some_and(|at| Instant::now() >= at) {
             self.flush_desktop_style();
@@ -8982,7 +8344,7 @@ impl Worker {
                 Command::Like(liked) => self.set_like(Some(liked)),
             }
         }
-        // The desktop lyrics' bar; plugins' overlays have none.
+        // The desktop lyrics' bar.
         for (overlay, button) in bern::overlay::take_presses() {
             if overlay != "lyrics" {
                 continue;
@@ -8995,6 +8357,13 @@ impl Worker {
                     let locked = self.shared.read(|s| s.desktop_lyrics_locked);
                     self.handle(Job::SetDesktopLyricsLocked(!locked));
                 }
+                "translation" => enji_kit::floating::choose(|choices| {
+                    use enji_kit::floating::SecondLine;
+                    choices.second = match choices.second {
+                        SecondLine::Translation => SecondLine::Next,
+                        SecondLine::Next | SecondLine::None => SecondLine::Translation,
+                    };
+                }),
                 "style" if bern::window::is_open(desktop_style::SETTINGS_WINDOW_ID) => {
                     self.flush_desktop_style();
                     bern::window::close(desktop_style::SETTINGS_WINDOW_ID);
@@ -9010,11 +8379,7 @@ impl Worker {
         if browsing && !self.scrolling && !self.paused && self.scrolled_at.elapsed() >= Duration::from_secs(3) {
             self.settle(None);
         }
-        self.normalization.flush_hints();
         let status = self.audio.status();
-        if status.gain_token == Some(self.token)
-            && self.normalization.acknowledged(status.effective_gain_db, status.bit_perfect_bypass)
-        { self.tell_loudness(); }
         if let Some(message) = status.error {
             self.shared.fail(message);
         }
@@ -9066,9 +8431,7 @@ impl Worker {
         if (status.position - self.position).abs() < 0.05 {
             return;
         }
-        let next_second = self.position.floor() != status.position.floor();
         self.position = status.position;
-        if next_second { self.tell_playback(); }
         let position = status.position;
         if !self.paused && status.playing {
             self.listens.heard(position);
@@ -9884,45 +9247,6 @@ mod tests {
     }
 
     #[test]
-    fn web_ui_port_parses_valid_and_rejects_invalid_values() {
-        assert_eq!(super::parse_web_ui_port(""), Ok((0, String::new())));
-        assert_eq!(super::parse_web_ui_port("   "), Ok((0, String::new())));
-        assert_eq!(super::parse_web_ui_port("0"), Ok((0, "0".into())));
-        assert_eq!(super::parse_web_ui_port(" 000 "), Ok((0, "0".into())));
-        assert_eq!(super::parse_web_ui_port("8787"), Ok((8787, "8787".into())));
-        assert_eq!(super::parse_web_ui_port(" 08787 "), Ok((8787, "8787".into())));
-        assert_eq!(super::parse_web_ui_port("65535"), Ok((65535, "65535".into())));
-        assert!(super::parse_web_ui_port("65536").is_err());
-        assert!(super::parse_web_ui_port("-1").is_err());
-        assert!(super::parse_web_ui_port("+8787").is_err());
-        assert!(super::parse_web_ui_port("abc").is_err());
-    }
-
-    #[test]
-    fn web_ui_settings_default_and_roundtrip() {
-        let defaults = super::state_from_settings(&json!({}));
-        assert!(!defaults.web_ui_available);
-        assert!(!defaults.web_ui_enabled);
-        assert_eq!(defaults.web_ui_port, "8787");
-        assert!(!defaults.web_ui_running);
-        assert!(defaults.web_ui_local_url.is_empty());
-        assert!(defaults.web_ui_lan_url.is_empty());
-        assert!(!defaults.web_ui_can_open);
-        assert!(defaults.web_ui_error.is_empty());
-
-        let mut state = defaults;
-        state.web_ui_enabled = true;
-        state.web_ui_port = "9090".into();
-        let restored = super::state_from_settings(&super::settings_value(&state));
-        assert!(restored.web_ui_enabled);
-        assert_eq!(restored.web_ui_port, "9090");
-
-        state.web_ui_port = String::new();
-        let restored_auto = super::state_from_settings(&super::settings_value(&state));
-        assert_eq!(restored_auto.web_ui_port, "");
-    }
-
-    #[test]
     fn real_ip_settings_default_and_roundtrip() {
         let defaults = super::state_from_settings(&json!({}));
         assert!(!defaults.real_ip_enabled);
@@ -10116,7 +9440,7 @@ mod heart_mode_settings_tests {
 #[cfg(test)]
 mod mini_window_tests {
     use super::{settings_value, state_from_settings, sync_mini_derived};
-    use enji_protocol::enji::{Appearance, DesktopLyricEffect, MiniWindowTheme, Song};
+    use enji_protocol::enji::{Appearance, DesktopLyricEffect, MiniWindowTheme, Song, Theme};
     use serde_json::json;
 
     #[test]
@@ -10135,7 +9459,7 @@ mod mini_window_tests {
         assert_eq!(defaults.mini_lyric_key, "0:-1:Enji Music");
 
         let mut custom = state_from_settings(&json!({
-            "appearance": "Dark",
+            "theme": "Dark",
             "mini_window_blur": false,
             "mini_window_theme": "Light",
             "mini_window_lyric_effect": "Outline",
@@ -10152,6 +9476,25 @@ mod mini_window_tests {
         assert!(!restored.mini_window_blur);
         assert_eq!(restored.mini_window_theme, MiniWindowTheme::Light);
         assert_eq!(restored.mini_window_lyric_effect, DesktopLyricEffect::Outline);
+    }
+
+    #[test]
+    fn theme_defaults_to_the_system_and_roundtrips() {
+        let defaults = state_from_settings(&json!({}));
+        assert_eq!(defaults.theme, Theme::System);
+        assert_eq!(defaults.appearance, Appearance::System);
+
+        for (name, theme, appearance) in [
+            ("System", Theme::System, Appearance::System),
+            ("Light", Theme::Light, Appearance::Light),
+            ("Dark", Theme::Dark, Appearance::Dark),
+            ("Oko", Theme::Oko, Appearance::Dark),
+        ] {
+            let state = state_from_settings(&json!({ "theme": name }));
+            assert_eq!(state.theme, theme);
+            assert_eq!(state.appearance, appearance);
+            assert_eq!(state_from_settings(&settings_value(&state)).theme, theme);
+        }
     }
 
     #[test]
@@ -10533,9 +9876,6 @@ mod seek_sync_tests {
             shared,
             audio,
             normalization: Normalization::empty(),
-            queue_revision: 0,
-            lyrics_revision: 0,
-            menu_playback: None,
             uid: 0,
             accounts: accounts::AccountVault::default(),
             adding_account: false,
@@ -10570,18 +9910,7 @@ mod seek_sync_tests {
             downloaded: downloads::Index::default(),
             now_artwork: None,
             speaker_shown: None,
-            plugins: plugins::Plugins::default(),
-            enabled_plugins: Vec::new(),
             desktop_save_after: None,
-            listings: Vec::new(),
-            plugin_overlays: HashSet::new(),
-            desktop_lyric_colors: Vec::new(),
-            beats_told: 0,
-            plugins_heard: Instant::now(),
-            plugins_framed: Instant::now(),
-            plugins_started: Instant::now(),
-            taskbar_light: false,
-            taskbar_theme_checked: Instant::now(),
             history: Vec::new(),
             listens: listens::Listens::default(),
             top_all: Vec::new(),
@@ -10627,8 +9956,8 @@ mod seek_sync_tests {
             pending_playlist_locate: None,
             last_playlist_locate: None,
             dirty_playlists: HashSet::new(),
-            web_ui_observed: (bern::web_ui::available(), bern::web_ui::status()),
             mini_opening_until: None,
+            mini_queue_until: None,
             system_fonts: Vec::new(),
             system_fonts_loaded: true,
             system_fonts_loading: false,

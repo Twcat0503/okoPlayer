@@ -8,4 +8,3 @@
 # generated hosts take every other Bern crate from there too. The `bern`
 # command should come from it as well: `cargo install --path crates/bern-cli`.
 bern = { path = "../Bern/crates/bern" }
-bern-script = { path = "../Bern/crates/bern-script" }

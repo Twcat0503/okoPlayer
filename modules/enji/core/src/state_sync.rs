@@ -78,6 +78,15 @@ fn sync_eq<T: PartialEq + Clone>(
     }
 }
 
+/// A message the core wrote, in the interface's language.
+fn sync_shown(dst: &mut String, src: &String, field: usize, dirty: &mut Vec<usize>) {
+    if src.is_empty() || !enji_kit::texts::traditional() {
+        sync_eq(dst, src, field, dirty);
+    } else {
+        sync_eq(dst, &enji_kit::texts::shown(src), field, dirty);
+    }
+}
+
 #[inline]
 fn sync_copy<T: PartialEq + Copy>(
     dst: &mut T,
@@ -291,18 +300,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         cookie_domain,
         report_agent,
         report_close,
-        plugins_open,
-        plugins,
-        has_plugins,
-        has_gain_plugins,
-        has_track_actions,
-        has_player_actions,
-        plugin_action_song,
-        plugin_action_player,
-        plugin_action_token,
-        offers,
-        has_offers,
-        offers_loading,
         downloads,
         has_downloads,
         current_downloading,
@@ -320,9 +317,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         lyric_lit,
         lyric_clock,
         lyric_since,
-        cover_pulse_soft,
-        cover_pulse,
-        cover_pulse_strong,
         volume,
         lyrics,
         lyrics_near,
@@ -342,7 +336,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         details,
         details_loading,
         loudness_enabled,
-        loudness_provider,
         netease,
         online_info,
         report_listening,
@@ -371,7 +364,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         lyric_size,
         lyric_align,
         lyric_metrics,
-        backdrop,
         cover_glow,
         low_power,
         show_format,
@@ -394,17 +386,10 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         update_url,
         speaker_lyrics,
         phone,
+        theme,
         appearance,
-        web_ui_available,
         real_ip_enabled,
         real_ip,
-        web_ui_enabled,
-        web_ui_port,
-        web_ui_running,
-        web_ui_local_url,
-        web_ui_lan_url,
-        web_ui_can_open,
-        web_ui_error,
         notice,
         notice_key,
         has_notice,
@@ -464,9 +449,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         lyric_lit,
         lyric_clock,
         lyric_since,
-        cover_pulse_soft,
-        cover_pulse,
-        cover_pulse_strong,
         runtime_log_revision,
         runtime_log_level,
     );
@@ -480,15 +462,15 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(scanner_avatar, &src.scanner_avatar, F::SCANNER_AVATAR, dirty);
     sync_copy(saves_code, src.saves_code, F::SAVES_CODE, dirty);
     sync_copy(code_saved, src.code_saved, F::CODE_SAVED, dirty);
-    sync_eq(save_error, &src.save_error, F::SAVE_ERROR, dirty);
+    sync_shown(save_error, &src.save_error, F::SAVE_ERROR, dirty);
     sync_copy(accounts_count, src.accounts_count, F::ACCOUNTS_COUNT, dirty);
     sync_copy(profile_edit_open, src.profile_edit_open, F::PROFILE_EDIT_OPEN, dirty);
     sync_copy(profile_gender, src.profile_gender, F::PROFILE_GENDER, dirty);
     sync_copy(account_busy, src.account_busy, F::ACCOUNT_BUSY, dirty);
-    sync_eq(account_notice, &src.account_notice, F::ACCOUNT_NOTICE, dirty);
+    sync_shown(account_notice, &src.account_notice, F::ACCOUNT_NOTICE, dirty);
     sync_copy(playlist_edit_open, src.playlist_edit_open, F::PLAYLIST_EDIT_OPEN, dirty);
     sync_copy(playlist_edit_busy, src.playlist_edit_busy, F::PLAYLIST_EDIT_BUSY, dirty);
-    sync_eq(playlist_edit_notice, &src.playlist_edit_notice, F::PLAYLIST_EDIT_NOTICE, dirty);
+    sync_shown(playlist_edit_notice, &src.playlist_edit_notice, F::PLAYLIST_EDIT_NOTICE, dirty);
     sync_eq(liked_list, &src.liked_list, F::LIKED_LIST, dirty);
     sync_copy(has_created, src.has_created, F::HAS_CREATED, dirty);
     sync_copy(has_collected, src.has_collected, F::HAS_COLLECTED, dirty);
@@ -533,7 +515,7 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     );
     sync_copy(user_has_top_songs, src.user_has_top_songs, F::USER_HAS_TOP_SONGS, dirty);
     sync_copy(user_loading, src.user_loading, F::USER_LOADING, dirty);
-    sync_eq(user_error, &src.user_error, F::USER_ERROR, dirty);
+    sync_shown(user_error, &src.user_error, F::USER_ERROR, dirty);
     sync_eq(opened, &src.opened, F::OPENED, dirty);
     sync_eq(opened_scroll_key, &src.opened_scroll_key, F::OPENED_SCROLL_KEY, dirty);
     sync_eq(opened_description, &src.opened_description, F::OPENED_DESCRIPTION, dirty);
@@ -610,16 +592,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(cookie_domain, &src.cookie_domain, F::COOKIE_DOMAIN, dirty);
     sync_eq(report_agent, &src.report_agent, F::REPORT_AGENT, dirty);
     sync_eq(report_close, &src.report_close, F::REPORT_CLOSE, dirty);
-    sync_copy(plugins_open, src.plugins_open, F::PLUGINS_OPEN, dirty);
-    sync_copy(has_plugins, src.has_plugins, F::HAS_PLUGINS, dirty);
-    sync_copy(has_gain_plugins, src.has_gain_plugins, F::HAS_GAIN_PLUGINS, dirty);
-    sync_copy(has_track_actions, src.has_track_actions, F::HAS_TRACK_ACTIONS, dirty);
-    sync_copy(has_player_actions, src.has_player_actions, F::HAS_PLAYER_ACTIONS, dirty);
-    sync_eq(plugin_action_song, &src.plugin_action_song, F::PLUGIN_ACTION_SONG, dirty);
-    sync_copy(plugin_action_player, src.plugin_action_player, F::PLUGIN_ACTION_PLAYER, dirty);
-    sync_copy(plugin_action_token, src.plugin_action_token, F::PLUGIN_ACTION_TOKEN, dirty);
-    sync_copy(has_offers, src.has_offers, F::HAS_OFFERS, dirty);
-    sync_copy(offers_loading, src.offers_loading, F::OFFERS_LOADING, dirty);
     sync_copy(has_downloads, src.has_downloads, F::HAS_DOWNLOADS, dirty);
     sync_copy(current_downloading, src.current_downloading, F::CURRENT_DOWNLOADING, dirty);
     sync_f64(current_download, src.current_download, F::CURRENT_DOWNLOAD, dirty);
@@ -647,7 +619,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(details, &src.details, F::DETAILS, dirty);
     sync_copy(details_loading, src.details_loading, F::DETAILS_LOADING, dirty);
     sync_copy(loudness_enabled, src.loudness_enabled, F::LOUDNESS_ENABLED, dirty);
-    sync_eq(loudness_provider, &src.loudness_provider, F::LOUDNESS_PROVIDER, dirty);
     sync_copy(netease, src.netease, F::NETEASE, dirty);
     sync_copy(online_info, src.online_info, F::ONLINE_INFO, dirty);
     sync_copy(report_listening, src.report_listening, F::REPORT_LISTENING, dirty);
@@ -675,7 +646,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(lyric_size, &src.lyric_size, F::LYRIC_SIZE, dirty);
     sync_eq(lyric_align, &src.lyric_align, F::LYRIC_ALIGN, dirty);
     sync_eq(lyric_metrics, &src.lyric_metrics, F::LYRIC_METRICS, dirty);
-    sync_copy(backdrop, src.backdrop, F::BACKDROP, dirty);
     sync_copy(cover_glow, src.cover_glow, F::COVER_GLOW, dirty);
     sync_eq(low_power, &src.low_power, F::LOW_POWER, dirty);
     sync_copy(show_format, src.show_format, F::SHOW_FORMAT, dirty);
@@ -713,21 +683,14 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(update_url, &src.update_url, F::UPDATE_URL, dirty);
     sync_copy(speaker_lyrics, src.speaker_lyrics, F::SPEAKER_LYRICS, dirty);
     sync_copy(phone, src.phone, F::PHONE, dirty);
+    sync_eq(theme, &src.theme, F::THEME, dirty);
     sync_eq(appearance, &src.appearance, F::APPEARANCE, dirty);
-    sync_copy(web_ui_available, src.web_ui_available, F::WEB_UI_AVAILABLE, dirty);
     sync_copy(real_ip_enabled, src.real_ip_enabled, F::REAL_IP_ENABLED, dirty);
     sync_eq(real_ip, &src.real_ip, F::REAL_IP, dirty);
-    sync_copy(web_ui_enabled, src.web_ui_enabled, F::WEB_UI_ENABLED, dirty);
-    sync_eq(web_ui_port, &src.web_ui_port, F::WEB_UI_PORT, dirty);
-    sync_copy(web_ui_running, src.web_ui_running, F::WEB_UI_RUNNING, dirty);
-    sync_eq(web_ui_local_url, &src.web_ui_local_url, F::WEB_UI_LOCAL_URL, dirty);
-    sync_eq(web_ui_lan_url, &src.web_ui_lan_url, F::WEB_UI_LAN_URL, dirty);
-    sync_copy(web_ui_can_open, src.web_ui_can_open, F::WEB_UI_CAN_OPEN, dirty);
-    sync_eq(web_ui_error, &src.web_ui_error, F::WEB_UI_ERROR, dirty);
-    sync_eq(notice, &src.notice, F::NOTICE, dirty);
+    sync_shown(notice, &src.notice, F::NOTICE, dirty);
     sync_copy(notice_key, src.notice_key, F::NOTICE_KEY, dirty);
     sync_copy(has_notice, src.has_notice, F::HAS_NOTICE, dirty);
-    sync_eq(error, &src.error, F::ERROR, dirty);
+    sync_shown(error, &src.error, F::ERROR, dirty);
     sync_copy(error_key, src.error_key, F::ERROR_KEY, dirty);
     sync_copy(has_error, src.has_error, F::HAS_ERROR, dirty);
     sync_copy(folder_refused, src.folder_refused, F::FOLDER_REFUSED, dirty);
@@ -852,8 +815,6 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(listen_years, &src.listen_years, F::LISTEN_YEARS, dirty);
     sync_eq(top_songs, &src.top_songs, F::TOP_SONGS, dirty);
     sync_eq(medals, &src.medals, F::MEDALS, dirty);
-    sync_eq(plugins, &src.plugins, F::PLUGINS, dirty);
-    sync_eq(offers, &src.offers, F::OFFERS, dirty);
     sync_eq(downloads, &src.downloads, F::DOWNLOADS, dirty);
     sync_eq(lyrics, &src.lyrics, F::LYRICS, dirty);
     sync_eq(lyrics_near, &src.lyrics_near, F::LYRICS_NEAR, dirty);

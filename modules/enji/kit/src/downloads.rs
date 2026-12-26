@@ -1,4 +1,5 @@
-//! How downloads are named and sorted into folders, as the person chose:
+//! The quality of downloads and how they are named and sorted into folders, as
+//! the person chose:
 //! read once from `oko.json`, a file of its own, since the core writes
 //! `settings.json` as a whole.
 
@@ -26,10 +27,37 @@ pub enum Folders {
     ArtistAlbum,
 }
 
+/// The quality downloads are fetched in, when it is not that of playing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Quality {
+    Standard,
+    Higher,
+    Exhigh,
+    Lossless,
+    Hires,
+}
+
+impl Quality {
+    pub const ALL: [Self; 5] = [Self::Standard, Self::Higher, Self::Exhigh, Self::Lossless, Self::Hires];
+
+    /// What NetEase calls it.
+    pub fn level(self) -> &'static str {
+        match self {
+            Self::Standard => "standard",
+            Self::Higher => "higher",
+            Self::Exhigh => "exhigh",
+            Self::Lossless => "lossless",
+            Self::Hires => "hires",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Choices {
     pub naming: Naming,
     pub folders: Folders,
+    /// `None` is the quality songs are played in.
+    pub quality: Option<Quality>,
 }
 
 impl Choices {
@@ -46,6 +74,7 @@ impl Choices {
                 Some("artist_album") => Folders::ArtistAlbum,
                 _ => Folders::Flat,
             },
+            quality: Quality::ALL.into_iter().find(|quality| value["quality"] == quality.level()),
         }
     }
 
@@ -60,7 +89,7 @@ impl Choices {
             Folders::Artist => "artist",
             Folders::ArtistAlbum => "artist_album",
         };
-        json!({ "naming": naming, "folders": folders })
+        json!({ "naming": naming, "folders": folders, "quality": self.quality.map(Quality::level) })
     }
 }
 
@@ -90,11 +119,13 @@ mod tests {
     fn every_choice_is_read_back_as_kept() {
         for naming in [Naming::ArtistTitle, Naming::TitleArtist, Naming::Title] {
             for folders in [Folders::Flat, Folders::Artist, Folders::ArtistAlbum] {
-                let choices = Choices { naming, folders };
-                assert_eq!(Choices::from_json(&choices.to_json()), choices);
+                for quality in Quality::ALL.map(Some).into_iter().chain([None]) {
+                    let choices = Choices { naming, folders, quality };
+                    assert_eq!(Choices::from_json(&choices.to_json()), choices);
+                }
             }
         }
         assert_eq!(Choices::from_json(&Value::Null), Choices::default());
-        assert_eq!(Choices::from_json(&json!({ "naming": 3, "folders": "x" })), Choices::default());
+        assert_eq!(Choices::from_json(&json!({ "naming": 3, "folders": "x", "quality": "jymaster" })), Choices::default());
     }
 }

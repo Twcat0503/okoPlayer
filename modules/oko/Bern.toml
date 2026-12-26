@@ -1,9 +1,11 @@
 # What okoPlayer adds to the engine: songs similar to the ones just heard,
-# and how downloads are named and sorted into folders.
+# the quality of downloads and how they are named and sorted into folders,
+# the sound output to play on, and how the desktop lyrics and
+# the mini window float on a mist.
 
 [module]
 id = "oko"
-name = { "zh-Hans" = "okoPlayer", "en" = "okoPlayer" }
+name = { "zh-Hans" = "okoPlayer", "zh-Hant" = "okoPlayer", "en" = "okoPlayer" }
 depends = ["enji"]
 
 [module.protocol]
@@ -15,6 +17,18 @@ package = "oko-core"
 type = "oko_core::OkoEngine"
 path = "core"
 
+[module.ui]
+package = "oko-ui"
+sources = "ui/src"
+
 [languages]
-supported = ["zh-Hans", "en"]
+supported = ["zh-Hans", "zh-Hant", "en"]
 default = "zh-Hans"
+
+[contributes]
+playback_quality = ["sound_settings"]
+desktop_lyrics_style = ["floating_settings"]
+lyrics_style_card = ["lyrics_style"]
+mini_card = ["mini_card"]
+mini_queue = ["mini_queue"]
+mini_window_size = ["mini_settings"]

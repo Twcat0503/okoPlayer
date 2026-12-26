@@ -2,7 +2,7 @@
 
 [module]
 id = "charts"
-name = { "zh-Hans" = "排行榜", "en" = "Charts" }
+name = { "zh-Hans" = "排行榜", "zh-Hant" = "排行榜", "en" = "Charts" }
 depends = ["enji"]
 optional = true
 
@@ -20,14 +20,14 @@ package = "charts-ui"
 sources = "ui/src"
 
 [languages]
-supported = ["zh-Hans", "en"]
+supported = ["zh-Hans", "zh-Hant", "en"]
 default = "zh-Hans"
 
 # Listed while NetEase is on.
 [[pages]]
 slot = "main"
 id = "charts"
-label = { "zh-Hans" = "排行榜", "en" = "Charts" }
+label = { "zh-Hans" = "排行榜", "zh-Hant" = "排行榜", "en" = "Charts" }
 icon = "chart.bar"
 component = "charts_page"
 when = "available"

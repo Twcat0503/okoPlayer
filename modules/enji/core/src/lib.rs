@@ -6,7 +6,6 @@
 #[cfg_attr(test, allow(dead_code))]
 mod android_audio;
 mod audio;
-mod beats;
 mod covers;
 mod downloads;
 #[cfg(target_os = "ios")]
@@ -18,7 +17,6 @@ mod listens;
 mod local;
 mod lyrics;
 mod net;
-mod plugins;
 mod resume;
 mod shuffle;
 mod state_sync;
@@ -36,9 +34,9 @@ mod watch_audio;
 use bern::{CommandError, media::MediaSource, prelude::Answer};
 use enji_kit::{convert, plays};
 use enji_protocol::enji::{
-    self, Appearance, CloseAction, CopyKind, DesktopLyricEffect, GlobalKeyAction, KeyAction, Login,
+    self, CloseAction, CopyKind, DesktopLyricEffect, GlobalKeyAction, KeyAction, Login,
     LyricAlign, LyricSize, MiniWindowTheme, Panel, Playlist, Quality, RuntimeLogEntry,
-    RuntimeLogLevel, RuntimeLogSnapshot, Song, SongOrder, Source, State, TopRange,
+    RuntimeLogLevel, RuntimeLogSnapshot, Song, SongOrder, Source, State, Theme, TopRange,
 };
 use net::Job;
 use std::sync::{
@@ -150,18 +148,6 @@ impl EnjiEngine {
             if self.state.lyric_since.to_bits() != live.since.to_bits() {
                 self.state.lyric_since = live.since;
                 self.pending_dirty.push(F::LYRIC_SINCE);
-            }
-            if self.state.cover_pulse_soft != live.pulse_soft {
-                self.state.cover_pulse_soft = live.pulse_soft;
-                self.pending_dirty.push(F::COVER_PULSE_SOFT);
-            }
-            if self.state.cover_pulse != live.pulse {
-                self.state.cover_pulse = live.pulse;
-                self.pending_dirty.push(F::COVER_PULSE);
-            }
-            if self.state.cover_pulse_strong != live.pulse_strong {
-                self.state.cover_pulse_strong = live.pulse_strong;
-                self.pending_dirty.push(F::COVER_PULSE_STRONG);
             }
         });
     }
@@ -540,9 +526,6 @@ impl enji::Commands for EnjiEngine {
     fn set_loudness_enabled(&mut self, on: bool) -> Result<(), CommandError> {
         self.submit(Job::SetLoudnessEnabled(on))
     }
-    fn set_loudness_provider(&mut self, id: String) -> Result<(), CommandError> {
-        self.submit(Job::SetLoudnessProvider(id))
-    }
     fn toggle_mute(&mut self) -> Result<(), CommandError> {
         self.submit(Job::ToggleMute)
     }
@@ -645,9 +628,6 @@ impl enji::Commands for EnjiEngine {
     fn set_lyric_align(&mut self, align: LyricAlign) -> Result<(), CommandError> {
         self.submit(Job::SetLyricAlign(align))
     }
-    fn set_backdrop(&mut self, shown: bool) -> Result<(), CommandError> {
-        self.submit(Job::SetBackdrop(shown))
-    }
     fn set_cover_glow(&mut self, shown: bool) -> Result<(), CommandError> {
         self.submit(Job::SetCoverGlow(shown))
     }
@@ -662,56 +642,6 @@ impl enji::Commands for EnjiEngine {
     }
     fn download_current(&mut self) -> Result<(), CommandError> {
         self.submit(Job::DownloadCurrent)
-    }
-    fn set_plugin_enabled(&mut self, id: String, on: bool) -> Result<(), CommandError> {
-        self.submit(Job::SetPluginEnabled(id, on))
-    }
-    fn set_plugin_bool(
-        &mut self,
-        plugin: String,
-        id: String,
-        value: bool,
-    ) -> Result<(), CommandError> {
-        self.submit(Job::SetPluginBool(plugin, id, value))
-    }
-    fn set_plugin_number_position(
-        &mut self,
-        plugin: String,
-        id: String,
-        position: f64,
-    ) -> Result<(), CommandError> {
-        if !position.is_finite() || !(0.0..=1.0).contains(&position) {
-            return Err(CommandError::new(
-                "invalid_position",
-                "the slider position must be between 0 and 1",
-            ));
-        }
-        self.submit(Job::SetPluginNumberPosition(plugin, id, position))
-    }
-    fn set_plugin_choice(
-        &mut self,
-        plugin: String,
-        id: String,
-        value: String,
-    ) -> Result<(), CommandError> {
-        self.submit(Job::SetPluginChoice(plugin, id, value))
-    }
-    fn open_plugin_actions(&mut self, song: Song, player: bool) -> Result<(), CommandError> {
-        self.submit(Job::OpenPluginActions(song, player))
-    }
-    fn close_plugin_actions(&mut self, token: i64) -> Result<(), CommandError> {
-        self.submit(Job::ClosePluginActions(token))
-    }
-    fn run_plugin_action(
-        &mut self,
-        plugin: String,
-        id: String,
-        token: i64,
-    ) -> Result<(), CommandError> {
-        self.submit(Job::RunPluginAction(plugin, id, token))
-    }
-    fn remove_plugin(&mut self, id: String) -> Result<(), CommandError> {
-        self.submit(Job::RemovePlugin(id))
     }
     fn open_account(&mut self) -> Result<(), CommandError> {
         self.submit(Job::OpenAccount)
@@ -730,21 +660,6 @@ impl enji::Commands for EnjiEngine {
     }
     fn close_report(&mut self) -> Result<(), CommandError> {
         self.submit(Job::CloseReport)
-    }
-    fn open_plugins(&mut self) -> Result<(), CommandError> {
-        self.submit(Job::SetPluginsOpen(true))
-    }
-    fn close_plugins(&mut self) -> Result<(), CommandError> {
-        self.submit(Job::SetPluginsOpen(false))
-    }
-    fn load_offers(&mut self) -> Result<(), CommandError> {
-        self.submit(Job::LoadOffers)
-    }
-    fn install_plugin(&mut self, id: String) -> Result<(), CommandError> {
-        self.submit(Job::InstallPlugin(id))
-    }
-    fn import_plugin(&mut self, file: MediaSource) -> Result<(), CommandError> {
-        self.submit(Job::ImportPlugin(file.url))
     }
     fn set_word_lyrics(&mut self, on: bool) -> Result<(), CommandError> {
         self.submit(Job::SetWordLyrics(on))
@@ -813,26 +728,14 @@ impl enji::Commands for EnjiEngine {
     fn set_speaker_lyrics(&mut self, shown: bool) -> Result<(), CommandError> {
         self.submit(Job::SetSpeakerLyrics(shown))
     }
-    fn set_appearance(&mut self, appearance: Appearance) -> Result<(), CommandError> {
-        self.submit(Job::SetAppearance(appearance))
+    fn set_theme(&mut self, theme: Theme) -> Result<(), CommandError> {
+        self.submit(Job::SetTheme(theme))
     }
     fn set_real_ip_enabled(&mut self, enabled: bool) -> Result<(), CommandError> {
         self.submit(Job::SetRealIpEnabled(enabled))
     }
     fn set_real_ip(&mut self, ip: String) -> Result<(), CommandError> {
         self.submit(Job::SetRealIp(ip))
-    }
-    fn set_web_ui_enabled(&mut self, enabled: bool) -> Result<(), CommandError> {
-        self.submit(Job::SetWebUiEnabled(enabled))
-    }
-    fn set_web_ui_port(&mut self, port: String) -> Result<(), CommandError> {
-        self.submit(Job::SetWebUiPort(port))
-    }
-    fn open_web_ui(&mut self) -> Result<(), CommandError> {
-        self.submit(Job::OpenWebUi)
-    }
-    fn copy_web_ui_url(&mut self, url: String) -> Result<(), CommandError> {
-        self.submit(Job::CopyWebUiUrl(url))
     }
     fn copy_text(&mut self, kind: CopyKind, text: String) -> Result<(), CommandError> {
         self.submit(Job::CopyText(kind, text))
@@ -1091,19 +994,19 @@ pub(crate) fn live_test_lock() -> std::sync::MutexGuard<'static, ()> {
         .unwrap_or_else(|e| e.into_inner())
 }
 
-/// The guards of an app profile without the update check and plugins. A
+/// The guard of an app profile without the update check. A
 /// profile holds for the whole process, so the test runs itself in another.
 #[cfg(test)]
 mod profile_tests {
-    use super::{plugins, update};
+    use super::update;
     use enji_kit::profile::{self, AppProfile};
 
     #[test]
-    fn a_profile_can_turn_off_updates_and_plugins() {
+    fn a_profile_can_turn_off_updates() {
         const CHILD: &str = "ENJI_PROFILE_TEST";
         if std::env::var_os(CHILD).is_none() {
             let output = std::process::Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "profile_tests::a_profile_can_turn_off_updates_and_plugins", "--nocapture"])
+                .args(["--exact", "profile_tests::a_profile_can_turn_off_updates", "--nocapture"])
                 .env(CHILD, "1")
                 .output()
                 .unwrap();
@@ -1114,18 +1017,14 @@ mod profile_tests {
         let off = AppProfile {
             data_folder: "enji-profile-test",
             update_check: false,
-            plugins: false,
             ..AppProfile::default()
         };
         profile::install(off).unwrap();
         assert_eq!(profile::install(AppProfile::default()), Err(AppProfile::default()));
-        assert!(plugins::installed().is_empty());
-        assert_eq!(plugins::unpack(b"").unwrap_err(), "此版本不支持插件");
-        // Each of these answers before any request is made.
+        // It answers before any request is made.
         let http = reqwest::Client::new();
         enji_kit::runtime().block_on(async {
             assert_eq!(update::fetch_latest(&http, "0.0.0").await.unwrap_err(), "此版本不检查更新");
-            assert_eq!(plugins::download::read_index(plugins::INDEX).await.unwrap_err(), "此版本不支持插件");
         });
     }
 }

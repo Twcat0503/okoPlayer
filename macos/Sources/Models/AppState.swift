@@ -212,25 +212,6 @@ final class BernEngine {
     private(set) var module_enji_reportAgent: String = ""
     /// The report's own close button, as a CSS selector.
     private(set) var module_enji_reportClose: String = ""
-    /// The plugins' window is open.
-    private(set) var module_enji_pluginsOpen: Bool = false
-    /// The installed plugins, by name.
-    private(set) var module_enji_plugins: [App_Plugin] = []
-    private(set) var module_enji_hasPlugins: Bool = false
-    /// Whether an enabled plugin offers a gain strategy or actions here.
-    private(set) var module_enji_hasGainPlugins: Bool = false
-    private(set) var module_enji_hasTrackActions: Bool = false
-    private(set) var module_enji_hasPlayerActions: Bool = false
-    /// The exact song for an open action chooser, not a place in a list.
-    private(set) var module_enji_pluginActionSong: Optional<App_Song> = nil
-    /// True for actions declared for the player, false for track menus.
-    private(set) var module_enji_pluginActionPlayer: Bool = false
-    /// Each opening gets a new token so obsolete controls cannot act on a subsequently opened song.
-    private(set) var module_enji_pluginActionToken: Int64 = Int64(0)
-    /// What the plugin market lists, once asked.
-    private(set) var module_enji_offers: [App_Offer] = []
-    private(set) var module_enji_hasOffers: Bool = false
-    private(set) var module_enji_offersLoading: Bool = false
     /// The songs being downloaded, the first started first.
     private(set) var module_enji_downloads: [App_Download] = []
     private(set) var module_enji_hasDownloads: Bool = false
@@ -257,10 +238,6 @@ final class BernEngine {
     private(set) var module_enji_lyricClock: Double = Double(0.0)
     /// When that was, in seconds since the Unix epoch; zero while the song stands still.
     private(set) var module_enji_lyricSince: Double = Double(0.0)
-    /// Beat pulses for the playing cover, by strength.
-    private(set) var module_enji_coverPulseSoft: Int64 = Int64(0)
-    private(set) var module_enji_coverPulse: Int64 = Int64(0)
-    private(set) var module_enji_coverPulseStrong: Int64 = Int64(0)
     /// Player volume as a percentage (0–100).
     private(set) var module_enji_volume: Double = Double(0.0)
     private(set) var module_enji_lyrics: [App_LyricLine] = []
@@ -290,8 +267,6 @@ final class BernEngine {
     private(set) var module_enji_detailsLoading: Bool = false
     /// Match the loudness of songs for ordinary playback, off by default.
     private(set) var module_enji_loudnessEnabled: Bool = false
-    /// The selected audio_gain plugin id, or empty for built-in normalization.
-    private(set) var module_enji_loudnessProvider: String = ""
     /// The NetEase Cloud Music module; off, Enji plays local music only.
     private(set) var module_enji_netease: Bool = false
     /// Lyrics and covers looked up on NetEase for local songs without them.
@@ -345,8 +320,6 @@ final class BernEngine {
     private(set) var module_enji_lyricAlign: App_LyricAlign = App_LyricAlign.leading
     /// Derived font sizes and row padding for `lyric_size`.
     private(set) var module_enji_lyricMetrics: App_LyricMetrics = App_LyricMetrics(desktopCurrent: Int64(0), desktopOther: Int64(0), desktopTrCurrent: Int64(0), desktopTrOther: Int64(0), compactCurrent: Int64(0), compactOther: Int64(0), compactTr: Int64(0), paddingY: Int64(0))
-    /// The playing song's cover, blurred, behind the whole window.
-    private(set) var module_enji_backdrop: Bool = false
     /// Pointer-following highlight glow over album, playlist and playing covers.
     private(set) var module_enji_coverGlow: Bool = false
     /// Low performance mode: `Auto` follows `window.low_ram`, `Off`/`On` override it.
@@ -385,24 +358,13 @@ final class BernEngine {
     private(set) var module_enji_speakerLyrics: Bool = false
     /// A phone: its playing page can show the sung line under the cover, and its desktop lyrics, with no pointer over them, unlock in Settings.
     private(set) var module_enji_phone: Bool = false
+    private(set) var module_enji_theme: App_Theme = App_Theme.system
+    /// Follows `theme`.
     private(set) var module_enji_appearance: App_Appearance = App_Appearance.system
-    /// This build carries an embedded WebUI page.
-    private(set) var module_enji_webUiAvailable: Bool = false
     /// Send a Chinese `realIP` header with NetEase requests for overseas playback.
     private(set) var module_enji_realIpEnabled: Bool = false
     /// Optional custom IPv4/IPv6 address for `realIP`; empty uses a random Chinese IP.
     private(set) var module_enji_realIp: String = ""
-    /// The embedded WebUI server is enabled by the user.
-    private(set) var module_enji_webUiEnabled: Bool = false
-    /// Port configured by the user; empty or `0` lets the system pick a free port.
-    private(set) var module_enji_webUiPort: String = ""
-    /// The embedded WebUI server is currently listening.
-    private(set) var module_enji_webUiRunning: Bool = false
-    private(set) var module_enji_webUiLocalUrl: String = ""
-    private(set) var module_enji_webUiLanUrl: String = ""
-    /// The host can hand `web_ui_local_url` to a local browser.
-    private(set) var module_enji_webUiCanOpen: Bool = false
-    private(set) var module_enji_webUiError: String = ""
     /// A short word that something went well, such as a welcome.
     private(set) var module_enji_notice: String = ""
     private(set) var module_enji_noticeKey: Int64 = Int64(0)
@@ -525,6 +487,33 @@ final class BernEngine {
     private(set) var module_oko_similarFailed: Bool = false
     private(set) var module_oko_downloadNaming: App_DownloadNaming = App_DownloadNaming.artistTitle
     private(set) var module_oko_downloadFolders: App_DownloadFolders = App_DownloadFolders.flat
+    private(set) var module_oko_downloadQuality: App_DownloadQuality = App_DownloadQuality.playback
+    /// This system lets an app choose its sound output.
+    private(set) var module_oko_outputSupported: Bool = false
+    /// The outputs to choose from, once `load_outputs` asked for them.
+    private(set) var module_oko_outputs: [App_SoundOutput] = []
+    /// The `id` of the output chosen.
+    private(set) var module_oko_output: String = ""
+    /// The output chosen is not plugged in; the system's default plays.
+    private(set) var module_oko_outputMissing: Bool = false
+    /// The desktop lyrics stand on a mist here; what follows is theirs.
+    private(set) var module_oko_mistSupported: Bool = false
+    private(set) var module_oko_lyricSecondLine: App_LyricSecondLine = App_LyricSecondLine.translation
+    /// Words light up as they are sung.
+    private(set) var module_oko_lyricByWord: Bool = false
+    /// The lyrics dissolve where nothing is sung.
+    private(set) var module_oko_lyricBreaks: Bool = false
+    /// How thick the mist is, from 0 to 100.
+    private(set) var module_oko_lyricDensity: Double = Double(0.0)
+    /// In the colours and the effect of the core's style, not the theme's.
+    private(set) var module_oko_lyricOwnLook: Bool = false
+    private(set) var module_oko_miniSize: App_MiniSize = App_MiniSize.small
+    private(set) var module_discord_enabled: Bool = false
+    /// The user's own application on Discord; its name shows in the status.
+    private(set) var module_discord_appId: String = ""
+    /// What was entered last is no Application ID; the one before is kept.
+    private(set) var module_discord_idInvalid: Bool = false
+    private(set) var module_discord_link: App_LinkStatus = App_LinkStatus.off
     /// Whether the `recommend` module runs.
     private(set) var module_modules_recommend: Bool = false
     /// Whether the `charts` module runs.
@@ -672,204 +661,196 @@ final class BernEngine {
             case 135: module_enji_cookieDomain = try String(bern: &reader)
             case 136: module_enji_reportAgent = try String(bern: &reader)
             case 137: module_enji_reportClose = try String(bern: &reader)
-            case 138: module_enji_pluginsOpen = try Bool(bern: &reader)
-            case 139: module_enji_plugins = try reader.keyedList(module_enji_plugins) { try App_Plugin(bern: &$0) }
-            case 140: module_enji_hasPlugins = try Bool(bern: &reader)
-            case 141: module_enji_hasGainPlugins = try Bool(bern: &reader)
-            case 142: module_enji_hasTrackActions = try Bool(bern: &reader)
-            case 143: module_enji_hasPlayerActions = try Bool(bern: &reader)
-            case 144: module_enji_pluginActionSong = try Optional<App_Song>(bern: &reader)
-            case 145: module_enji_pluginActionPlayer = try Bool(bern: &reader)
-            case 146: module_enji_pluginActionToken = try Int64(bern: &reader)
-            case 147: module_enji_offers = try reader.keyedList(module_enji_offers) { try App_Offer(bern: &$0) }
-            case 148: module_enji_hasOffers = try Bool(bern: &reader)
-            case 149: module_enji_offersLoading = try Bool(bern: &reader)
-            case 150: module_enji_downloads = try reader.keyedList(module_enji_downloads) { try App_Download(bern: &$0) }
-            case 151: module_enji_hasDownloads = try Bool(bern: &reader)
-            case 152: module_enji_currentDownloading = try Bool(bern: &reader)
-            case 153: module_enji_currentDownload = try Double(bern: &reader)
-            case 154: module_enji_format = try String(bern: &reader)
-            case 155: module_enji_lyricNow = try String(bern: &reader)
-            case 156: module_enji_lyricNowPath = try String(bern: &reader)
-            case 157: module_enji_lyricNowRuby = try String(bern: &reader)
-            case 158: module_enji_lyricNowTranslation = try String(bern: &reader)
-            case 159: module_enji_lyricNext = try String(bern: &reader)
-            case 160: module_enji_lyricNextRuby = try String(bern: &reader)
-            case 161: module_enji_total = try String(bern: &reader)
-            case 162: module_enji_progress = try Double(bern: &reader)
-            case 163: module_enji_elapsed = try String(bern: &reader)
-            case 164: module_enji_lyricLit = try Double(bern: &reader)
-            case 165: module_enji_lyricClock = try Double(bern: &reader)
-            case 166: module_enji_lyricSince = try Double(bern: &reader)
-            case 167: module_enji_coverPulseSoft = try Int64(bern: &reader)
-            case 168: module_enji_coverPulse = try Int64(bern: &reader)
-            case 169: module_enji_coverPulseStrong = try Int64(bern: &reader)
-            case 170: module_enji_volume = try Double(bern: &reader)
-            case 171: module_enji_lyrics = try reader.keyedList(module_enji_lyrics) { try App_LyricLine(bern: &$0) }
-            case 172: module_enji_lyricsNear = try reader.keyedList(module_enji_lyricsNear) { try App_LyricLine(bern: &$0) }
-            case 173: module_enji_hasLyrics = try Bool(bern: &reader)
-            case 174: module_enji_line = try Int64(bern: &reader)
-            case 175: module_enji_scrollTo = try Int64(bern: &reader)
-            case 176: module_enji_scrollTick = try Int64(bern: &reader)
-            case 177: module_enji_browsing = try Bool(bern: &reader)
-            case 178: module_enji_panel = try App_Panel(bern: &reader)
-            case 179: module_enji_panelOpen = try Bool(bern: &reader)
-            case 180: module_enji_commentsEnabled = try Bool(bern: &reader)
-            case 181: module_enji_detailsEnabled = try Bool(bern: &reader)
-            case 182: module_enji_comments = try reader.keyedList(module_enji_comments) { try App_Comment(bern: &$0) }
-            case 183: module_enji_commentsTotal = try Int64(bern: &reader)
-            case 184: module_enji_commentsLoading = try Bool(bern: &reader)
-            case 185: module_enji_commentsMore = try Bool(bern: &reader)
-            case 186: module_enji_details = try Optional<App_Details>(bern: &reader)
-            case 187: module_enji_detailsLoading = try Bool(bern: &reader)
-            case 188: module_enji_loudnessEnabled = try Bool(bern: &reader)
-            case 189: module_enji_loudnessProvider = try String(bern: &reader)
-            case 190: module_enji_netease = try Bool(bern: &reader)
-            case 191: module_enji_onlineInfo = try Bool(bern: &reader)
-            case 192: module_enji_reportListening = try Bool(bern: &reader)
-            case 193: module_enji_heartMode = try Bool(bern: &reader)
-            case 194: module_enji_fm = try Bool(bern: &reader)
-            case 195: module_enji_fmOnStart = try Bool(bern: &reader)
-            case 196: module_enji_fmOpened = try Int64(bern: &reader)
-            case 197: module_enji_android = try Bool(bern: &reader)
-            case 198: module_enji_windows = try Bool(bern: &reader)
-            case 199: module_enji_usbExclusive = try Bool(bern: &reader)
-            case 200: module_enji_usbAvailable = try Bool(bern: &reader)
-            case 201: module_enji_usbPlugged = try Bool(bern: &reader)
-            case 202: module_enji_usbRefused = try Bool(bern: &reader)
-            case 203: module_enji_usbFormat = try String(bern: &reader)
-            case 204: module_enji_together = try Bool(bern: &reader)
-            case 205: module_enji_togetherOpen = try Bool(bern: &reader)
-            case 206: module_enji_togetherRoom = try String(bern: &reader)
-            case 207: module_enji_togetherBusy = try Bool(bern: &reader)
-            case 208: module_enji_togetherStruggling = try Bool(bern: &reader)
-            case 209: module_enji_togetherUsers = try reader.keyedList(module_enji_togetherUsers) { try App_TogetherUser(bern: &$0) }
-            case 210: module_enji_togetherAlone = try Bool(bern: &reader)
-            case 211: module_enji_togetherLink = try String(bern: &reader)
-            case 212: module_enji_quality = try App_Quality(bern: &reader)
-            case 213: module_enji_showTranslation = try Bool(bern: &reader)
-            case 214: module_enji_showFurigana = try Bool(bern: &reader)
-            case 215: module_enji_lyricSize = try App_LyricSize(bern: &reader)
-            case 216: module_enji_lyricAlign = try App_LyricAlign(bern: &reader)
-            case 217: module_enji_lyricMetrics = try App_LyricMetrics(bern: &reader)
-            case 218: module_enji_backdrop = try Bool(bern: &reader)
-            case 219: module_enji_coverGlow = try Bool(bern: &reader)
-            case 220: module_enji_lowPower = try App_LowPowerMode(bern: &reader)
-            case 221: module_enji_showFormat = try Bool(bern: &reader)
-            case 222: module_enji_coverLyrics = try Bool(bern: &reader)
-            case 223: module_enji_wordLyrics = try Bool(bern: &reader)
-            case 224: module_enji_hotSearch = try Bool(bern: &reader)
-            case 225: module_enji_desktopLyrics = try Bool(bern: &reader)
-            case 226: module_enji_desktopLyricsLocked = try Bool(bern: &reader)
-            case 227: module_enji_desktopLyricsSupported = try Bool(bern: &reader)
-            case 228: module_enji_desktopStyleSupported = try Bool(bern: &reader)
-            case 229: module_enji_desktopStyle = try App_DesktopLyricStyle(bern: &reader)
-            case 230: module_enji_bernCredit = try Bool(bern: &reader)
-            case 231: module_enji_bernLinkSupported = try Bool(bern: &reader)
-            case 232: module_enji_githubLinkSupported = try Bool(bern: &reader)
-            case 233: module_enji_externalAiAvailable = try Bool(bern: &reader)
-            case 234: module_enji_updateChecking = try Bool(bern: &reader)
-            case 235: module_enji_updateModalOpen = try Bool(bern: &reader)
-            case 236: module_enji_updateVersion = try String(bern: &reader)
-            case 237: module_enji_updateNotes = try String(bern: &reader)
-            case 238: module_enji_updateUrl = try String(bern: &reader)
-            case 239: module_enji_speakerLyrics = try Bool(bern: &reader)
-            case 240: module_enji_phone = try Bool(bern: &reader)
-            case 241: module_enji_appearance = try App_Appearance(bern: &reader)
-            case 242: module_enji_webUiAvailable = try Bool(bern: &reader)
-            case 243: module_enji_realIpEnabled = try Bool(bern: &reader)
-            case 244: module_enji_realIp = try String(bern: &reader)
-            case 245: module_enji_webUiEnabled = try Bool(bern: &reader)
-            case 246: module_enji_webUiPort = try String(bern: &reader)
-            case 247: module_enji_webUiRunning = try Bool(bern: &reader)
-            case 248: module_enji_webUiLocalUrl = try String(bern: &reader)
-            case 249: module_enji_webUiLanUrl = try String(bern: &reader)
-            case 250: module_enji_webUiCanOpen = try Bool(bern: &reader)
-            case 251: module_enji_webUiError = try String(bern: &reader)
-            case 252: module_enji_notice = try String(bern: &reader)
-            case 253: module_enji_noticeKey = try Int64(bern: &reader)
-            case 254: module_enji_hasNotice = try Bool(bern: &reader)
-            case 255: module_enji_error = try String(bern: &reader)
-            case 256: module_enji_errorKey = try Int64(bern: &reader)
-            case 257: module_enji_hasError = try Bool(bern: &reader)
-            case 258: module_enji_folderRefused = try Bool(bern: &reader)
-            case 259: module_enji_folderRefusedKey = try Int64(bern: &reader)
-            case 260: module_enji_playNextCount = try Int64(bern: &reader)
-            case 261: module_enji_miniWindowSupported = try Bool(bern: &reader)
-            case 262: module_enji_miniWindow = try Bool(bern: &reader)
-            case 263: module_enji_miniWindowBlur = try Bool(bern: &reader)
-            case 264: module_enji_miniWindowTheme = try App_MiniWindowTheme(bern: &reader)
-            case 265: module_enji_miniWindowLyricEffect = try App_DesktopLyricEffect(bern: &reader)
-            case 266: module_enji_miniVolumeOpen = try Bool(bern: &reader)
-            case 267: module_enji_miniPlaylistOpen = try Bool(bern: &reader)
-            case 268: module_enji_miniPlaylistScrollTick = try Int64(bern: &reader)
-            case 269: module_enji_miniHeight = try Double(bern: &reader)
-            case 270: module_enji_miniBackdrop = try String(bern: &reader)
-            case 271: module_enji_miniAppearance = try String(bern: &reader)
-            case 272: module_enji_miniLyricEffectName = try String(bern: &reader)
-            case 273: module_enji_miniLyricSize = try Double(bern: &reader)
-            case 274: module_enji_miniLyricOpacity = try Double(bern: &reader)
-            case 275: module_enji_miniLyricText = try String(bern: &reader)
-            case 276: module_enji_miniLyricDuration = try Double(bern: &reader)
-            case 277: module_enji_miniLyricKey = try String(bern: &reader)
-            case 278: module_enji_miniQueue = try reader.keyedList(module_enji_miniQueue) { try App_MiniQueueRow(bern: &$0) }
-            case 279: module_enji_miniHasQueue = try Bool(bern: &reader)
-            case 280: module_enji_uiFont = try String(bern: &reader)
-            case 281: module_enji_lyricFont = try String(bern: &reader)
-            case 282: module_enji_trackFont = try String(bern: &reader)
-            case 283: module_enji_fontsAvailable = try Bool(bern: &reader)
-            case 284: module_enji_fontOptions = try reader.keyedList(module_enji_fontOptions) { try App_FontOption(bern: &$0) }
-            case 285: module_enji_customFonts = try reader.keyedList(module_enji_customFonts) { try App_CustomFont(bern: &$0) }
-            case 286: module_enji_hasCustomFonts = try Bool(bern: &reader)
-            case 287: module_enji_runtimeLogRevision = try Int64(bern: &reader)
-            case 288: module_enji_runtimeLogLevel = try App_RuntimeLogLevel(bern: &reader)
-            case 289: module_enji_keys = try App_KeyBindings(bern: &reader)
-            case 290: module_enji_defaultKeys = try App_KeyBindings(bern: &reader)
-            case 291: module_enji_keysChanged = try Bool(bern: &reader)
-            case 292: module_enji_globalShortcutsSupported = try Bool(bern: &reader)
-            case 293: module_enji_globalShortcutsEnabled = try Bool(bern: &reader)
-            case 294: module_enji_globalKeys = try App_GlobalKeyBindings(bern: &reader)
-            case 295: module_enji_defaultGlobalKeys = try App_GlobalKeyBindings(bern: &reader)
-            case 296: module_enji_globalKeysChanged = try Bool(bern: &reader)
-            case 297: module_enji_shortcutNotice = try Optional<App_ShortcutNotice>(bern: &reader)
-            case 298: module_enji_shortcutNoticeKey = try Int64(bern: &reader)
-            case 299: module_recommend_available = try Bool(bern: &reader)
-            case 300: module_recommend_dayPart = try App_DayPart(bern: &reader)
-            case 301: module_recommend_daily = try reader.keyedList(module_recommend_daily) { try App_Song(bern: &$0) }
-            case 302: module_recommend_hasDaily = try Bool(bern: &reader)
-            case 303: module_recommend_picks = try reader.keyedList(module_recommend_picks) { try App_Playlist(bern: &$0) }
-            case 304: module_recommend_loading = try Bool(bern: &reader)
-            case 305: module_charts_available = try Bool(bern: &reader)
-            case 306: module_charts_charts = try reader.keyedList(module_charts_charts) { try App_Playlist(bern: &$0) }
-            case 307: module_charts_loading = try Bool(bern: &reader)
-            case 308: module_search_netease = try Bool(bern: &reader)
-            case 309: module_search_kind = try App_SearchKind(bern: &reader)
-            case 310: module_search_searched = try String(bern: &reader)
-            case 311: module_search_searchTick = try Int64(bern: &reader)
-            case 312: module_search_resultsScrollKey = try String(bern: &reader)
-            case 313: module_search_searching = try Bool(bern: &reader)
-            case 314: module_search_results = try reader.keyedList(module_search_results) { try App_Song(bern: &$0) }
-            case 315: module_search_albumResults = try reader.keyedList(module_search_albumResults) { try App_Album(bern: &$0) }
-            case 316: module_search_artistResults = try reader.keyedList(module_search_artistResults) { try App_Artist(bern: &$0) }
-            case 317: module_search_playlistResults = try reader.keyedList(module_search_playlistResults) { try App_Playlist(bern: &$0) }
-            case 318: module_search_userResults = try reader.keyedList(module_search_userResults) { try App_User(bern: &$0) }
-            case 319: module_search_localResults = try reader.keyedList(module_search_localResults) { try App_Song(bern: &$0) }
-            case 320: module_search_hasLocalResults = try Bool(bern: &reader)
-            case 321: module_search_noResults = try Bool(bern: &reader)
-            case 322: module_search_recent = try reader.keyedList(module_search_recent) { try App_SearchWord(bern: &$0) }
-            case 323: module_search_hasRecent = try Bool(bern: &reader)
-            case 324: module_search_hot = try reader.keyedList(module_search_hot) { try App_SearchWord(bern: &$0) }
-            case 325: module_search_hasHot = try Bool(bern: &reader)
-            case 326: module_search_loading = try Bool(bern: &reader)
-            case 327: module_search_searchFailed = try Bool(bern: &reader)
-            case 328: module_oko_similar = try reader.keyedList(module_oko_similar) { try App_Song(bern: &$0) }
-            case 329: module_oko_similarLoading = try Bool(bern: &reader)
-            case 330: module_oko_similarFailed = try Bool(bern: &reader)
-            case 331: module_oko_downloadNaming = try App_DownloadNaming(bern: &reader)
-            case 332: module_oko_downloadFolders = try App_DownloadFolders(bern: &reader)
-            case 333: module_modules_recommend = try Bool(bern: &reader)
-            case 334: module_modules_charts = try Bool(bern: &reader)
-            case 335: module_modules_search = try Bool(bern: &reader)
+            case 138: module_enji_downloads = try reader.keyedList(module_enji_downloads) { try App_Download(bern: &$0) }
+            case 139: module_enji_hasDownloads = try Bool(bern: &reader)
+            case 140: module_enji_currentDownloading = try Bool(bern: &reader)
+            case 141: module_enji_currentDownload = try Double(bern: &reader)
+            case 142: module_enji_format = try String(bern: &reader)
+            case 143: module_enji_lyricNow = try String(bern: &reader)
+            case 144: module_enji_lyricNowPath = try String(bern: &reader)
+            case 145: module_enji_lyricNowRuby = try String(bern: &reader)
+            case 146: module_enji_lyricNowTranslation = try String(bern: &reader)
+            case 147: module_enji_lyricNext = try String(bern: &reader)
+            case 148: module_enji_lyricNextRuby = try String(bern: &reader)
+            case 149: module_enji_total = try String(bern: &reader)
+            case 150: module_enji_progress = try Double(bern: &reader)
+            case 151: module_enji_elapsed = try String(bern: &reader)
+            case 152: module_enji_lyricLit = try Double(bern: &reader)
+            case 153: module_enji_lyricClock = try Double(bern: &reader)
+            case 154: module_enji_lyricSince = try Double(bern: &reader)
+            case 155: module_enji_volume = try Double(bern: &reader)
+            case 156: module_enji_lyrics = try reader.keyedList(module_enji_lyrics) { try App_LyricLine(bern: &$0) }
+            case 157: module_enji_lyricsNear = try reader.keyedList(module_enji_lyricsNear) { try App_LyricLine(bern: &$0) }
+            case 158: module_enji_hasLyrics = try Bool(bern: &reader)
+            case 159: module_enji_line = try Int64(bern: &reader)
+            case 160: module_enji_scrollTo = try Int64(bern: &reader)
+            case 161: module_enji_scrollTick = try Int64(bern: &reader)
+            case 162: module_enji_browsing = try Bool(bern: &reader)
+            case 163: module_enji_panel = try App_Panel(bern: &reader)
+            case 164: module_enji_panelOpen = try Bool(bern: &reader)
+            case 165: module_enji_commentsEnabled = try Bool(bern: &reader)
+            case 166: module_enji_detailsEnabled = try Bool(bern: &reader)
+            case 167: module_enji_comments = try reader.keyedList(module_enji_comments) { try App_Comment(bern: &$0) }
+            case 168: module_enji_commentsTotal = try Int64(bern: &reader)
+            case 169: module_enji_commentsLoading = try Bool(bern: &reader)
+            case 170: module_enji_commentsMore = try Bool(bern: &reader)
+            case 171: module_enji_details = try Optional<App_Details>(bern: &reader)
+            case 172: module_enji_detailsLoading = try Bool(bern: &reader)
+            case 173: module_enji_loudnessEnabled = try Bool(bern: &reader)
+            case 174: module_enji_netease = try Bool(bern: &reader)
+            case 175: module_enji_onlineInfo = try Bool(bern: &reader)
+            case 176: module_enji_reportListening = try Bool(bern: &reader)
+            case 177: module_enji_heartMode = try Bool(bern: &reader)
+            case 178: module_enji_fm = try Bool(bern: &reader)
+            case 179: module_enji_fmOnStart = try Bool(bern: &reader)
+            case 180: module_enji_fmOpened = try Int64(bern: &reader)
+            case 181: module_enji_android = try Bool(bern: &reader)
+            case 182: module_enji_windows = try Bool(bern: &reader)
+            case 183: module_enji_usbExclusive = try Bool(bern: &reader)
+            case 184: module_enji_usbAvailable = try Bool(bern: &reader)
+            case 185: module_enji_usbPlugged = try Bool(bern: &reader)
+            case 186: module_enji_usbRefused = try Bool(bern: &reader)
+            case 187: module_enji_usbFormat = try String(bern: &reader)
+            case 188: module_enji_together = try Bool(bern: &reader)
+            case 189: module_enji_togetherOpen = try Bool(bern: &reader)
+            case 190: module_enji_togetherRoom = try String(bern: &reader)
+            case 191: module_enji_togetherBusy = try Bool(bern: &reader)
+            case 192: module_enji_togetherStruggling = try Bool(bern: &reader)
+            case 193: module_enji_togetherUsers = try reader.keyedList(module_enji_togetherUsers) { try App_TogetherUser(bern: &$0) }
+            case 194: module_enji_togetherAlone = try Bool(bern: &reader)
+            case 195: module_enji_togetherLink = try String(bern: &reader)
+            case 196: module_enji_quality = try App_Quality(bern: &reader)
+            case 197: module_enji_showTranslation = try Bool(bern: &reader)
+            case 198: module_enji_showFurigana = try Bool(bern: &reader)
+            case 199: module_enji_lyricSize = try App_LyricSize(bern: &reader)
+            case 200: module_enji_lyricAlign = try App_LyricAlign(bern: &reader)
+            case 201: module_enji_lyricMetrics = try App_LyricMetrics(bern: &reader)
+            case 202: module_enji_coverGlow = try Bool(bern: &reader)
+            case 203: module_enji_lowPower = try App_LowPowerMode(bern: &reader)
+            case 204: module_enji_showFormat = try Bool(bern: &reader)
+            case 205: module_enji_coverLyrics = try Bool(bern: &reader)
+            case 206: module_enji_wordLyrics = try Bool(bern: &reader)
+            case 207: module_enji_hotSearch = try Bool(bern: &reader)
+            case 208: module_enji_desktopLyrics = try Bool(bern: &reader)
+            case 209: module_enji_desktopLyricsLocked = try Bool(bern: &reader)
+            case 210: module_enji_desktopLyricsSupported = try Bool(bern: &reader)
+            case 211: module_enji_desktopStyleSupported = try Bool(bern: &reader)
+            case 212: module_enji_desktopStyle = try App_DesktopLyricStyle(bern: &reader)
+            case 213: module_enji_bernCredit = try Bool(bern: &reader)
+            case 214: module_enji_bernLinkSupported = try Bool(bern: &reader)
+            case 215: module_enji_githubLinkSupported = try Bool(bern: &reader)
+            case 216: module_enji_externalAiAvailable = try Bool(bern: &reader)
+            case 217: module_enji_updateChecking = try Bool(bern: &reader)
+            case 218: module_enji_updateModalOpen = try Bool(bern: &reader)
+            case 219: module_enji_updateVersion = try String(bern: &reader)
+            case 220: module_enji_updateNotes = try String(bern: &reader)
+            case 221: module_enji_updateUrl = try String(bern: &reader)
+            case 222: module_enji_speakerLyrics = try Bool(bern: &reader)
+            case 223: module_enji_phone = try Bool(bern: &reader)
+            case 224: module_enji_theme = try App_Theme(bern: &reader)
+            case 225: module_enji_appearance = try App_Appearance(bern: &reader)
+            case 226: module_enji_realIpEnabled = try Bool(bern: &reader)
+            case 227: module_enji_realIp = try String(bern: &reader)
+            case 228: module_enji_notice = try String(bern: &reader)
+            case 229: module_enji_noticeKey = try Int64(bern: &reader)
+            case 230: module_enji_hasNotice = try Bool(bern: &reader)
+            case 231: module_enji_error = try String(bern: &reader)
+            case 232: module_enji_errorKey = try Int64(bern: &reader)
+            case 233: module_enji_hasError = try Bool(bern: &reader)
+            case 234: module_enji_folderRefused = try Bool(bern: &reader)
+            case 235: module_enji_folderRefusedKey = try Int64(bern: &reader)
+            case 236: module_enji_playNextCount = try Int64(bern: &reader)
+            case 237: module_enji_miniWindowSupported = try Bool(bern: &reader)
+            case 238: module_enji_miniWindow = try Bool(bern: &reader)
+            case 239: module_enji_miniWindowBlur = try Bool(bern: &reader)
+            case 240: module_enji_miniWindowTheme = try App_MiniWindowTheme(bern: &reader)
+            case 241: module_enji_miniWindowLyricEffect = try App_DesktopLyricEffect(bern: &reader)
+            case 242: module_enji_miniVolumeOpen = try Bool(bern: &reader)
+            case 243: module_enji_miniPlaylistOpen = try Bool(bern: &reader)
+            case 244: module_enji_miniPlaylistScrollTick = try Int64(bern: &reader)
+            case 245: module_enji_miniHeight = try Double(bern: &reader)
+            case 246: module_enji_miniBackdrop = try String(bern: &reader)
+            case 247: module_enji_miniAppearance = try String(bern: &reader)
+            case 248: module_enji_miniLyricEffectName = try String(bern: &reader)
+            case 249: module_enji_miniLyricSize = try Double(bern: &reader)
+            case 250: module_enji_miniLyricOpacity = try Double(bern: &reader)
+            case 251: module_enji_miniLyricText = try String(bern: &reader)
+            case 252: module_enji_miniLyricDuration = try Double(bern: &reader)
+            case 253: module_enji_miniLyricKey = try String(bern: &reader)
+            case 254: module_enji_miniQueue = try reader.keyedList(module_enji_miniQueue) { try App_MiniQueueRow(bern: &$0) }
+            case 255: module_enji_miniHasQueue = try Bool(bern: &reader)
+            case 256: module_enji_uiFont = try String(bern: &reader)
+            case 257: module_enji_lyricFont = try String(bern: &reader)
+            case 258: module_enji_trackFont = try String(bern: &reader)
+            case 259: module_enji_fontsAvailable = try Bool(bern: &reader)
+            case 260: module_enji_fontOptions = try reader.keyedList(module_enji_fontOptions) { try App_FontOption(bern: &$0) }
+            case 261: module_enji_customFonts = try reader.keyedList(module_enji_customFonts) { try App_CustomFont(bern: &$0) }
+            case 262: module_enji_hasCustomFonts = try Bool(bern: &reader)
+            case 263: module_enji_runtimeLogRevision = try Int64(bern: &reader)
+            case 264: module_enji_runtimeLogLevel = try App_RuntimeLogLevel(bern: &reader)
+            case 265: module_enji_keys = try App_KeyBindings(bern: &reader)
+            case 266: module_enji_defaultKeys = try App_KeyBindings(bern: &reader)
+            case 267: module_enji_keysChanged = try Bool(bern: &reader)
+            case 268: module_enji_globalShortcutsSupported = try Bool(bern: &reader)
+            case 269: module_enji_globalShortcutsEnabled = try Bool(bern: &reader)
+            case 270: module_enji_globalKeys = try App_GlobalKeyBindings(bern: &reader)
+            case 271: module_enji_defaultGlobalKeys = try App_GlobalKeyBindings(bern: &reader)
+            case 272: module_enji_globalKeysChanged = try Bool(bern: &reader)
+            case 273: module_enji_shortcutNotice = try Optional<App_ShortcutNotice>(bern: &reader)
+            case 274: module_enji_shortcutNoticeKey = try Int64(bern: &reader)
+            case 275: module_recommend_available = try Bool(bern: &reader)
+            case 276: module_recommend_dayPart = try App_DayPart(bern: &reader)
+            case 277: module_recommend_daily = try reader.keyedList(module_recommend_daily) { try App_Song(bern: &$0) }
+            case 278: module_recommend_hasDaily = try Bool(bern: &reader)
+            case 279: module_recommend_picks = try reader.keyedList(module_recommend_picks) { try App_Playlist(bern: &$0) }
+            case 280: module_recommend_loading = try Bool(bern: &reader)
+            case 281: module_charts_available = try Bool(bern: &reader)
+            case 282: module_charts_charts = try reader.keyedList(module_charts_charts) { try App_Playlist(bern: &$0) }
+            case 283: module_charts_loading = try Bool(bern: &reader)
+            case 284: module_search_netease = try Bool(bern: &reader)
+            case 285: module_search_kind = try App_SearchKind(bern: &reader)
+            case 286: module_search_searched = try String(bern: &reader)
+            case 287: module_search_searchTick = try Int64(bern: &reader)
+            case 288: module_search_resultsScrollKey = try String(bern: &reader)
+            case 289: module_search_searching = try Bool(bern: &reader)
+            case 290: module_search_results = try reader.keyedList(module_search_results) { try App_Song(bern: &$0) }
+            case 291: module_search_albumResults = try reader.keyedList(module_search_albumResults) { try App_Album(bern: &$0) }
+            case 292: module_search_artistResults = try reader.keyedList(module_search_artistResults) { try App_Artist(bern: &$0) }
+            case 293: module_search_playlistResults = try reader.keyedList(module_search_playlistResults) { try App_Playlist(bern: &$0) }
+            case 294: module_search_userResults = try reader.keyedList(module_search_userResults) { try App_User(bern: &$0) }
+            case 295: module_search_localResults = try reader.keyedList(module_search_localResults) { try App_Song(bern: &$0) }
+            case 296: module_search_hasLocalResults = try Bool(bern: &reader)
+            case 297: module_search_noResults = try Bool(bern: &reader)
+            case 298: module_search_recent = try reader.keyedList(module_search_recent) { try App_SearchWord(bern: &$0) }
+            case 299: module_search_hasRecent = try Bool(bern: &reader)
+            case 300: module_search_hot = try reader.keyedList(module_search_hot) { try App_SearchWord(bern: &$0) }
+            case 301: module_search_hasHot = try Bool(bern: &reader)
+            case 302: module_search_loading = try Bool(bern: &reader)
+            case 303: module_search_searchFailed = try Bool(bern: &reader)
+            case 304: module_oko_similar = try reader.keyedList(module_oko_similar) { try App_Song(bern: &$0) }
+            case 305: module_oko_similarLoading = try Bool(bern: &reader)
+            case 306: module_oko_similarFailed = try Bool(bern: &reader)
+            case 307: module_oko_downloadNaming = try App_DownloadNaming(bern: &reader)
+            case 308: module_oko_downloadFolders = try App_DownloadFolders(bern: &reader)
+            case 309: module_oko_downloadQuality = try App_DownloadQuality(bern: &reader)
+            case 310: module_oko_outputSupported = try Bool(bern: &reader)
+            case 311: module_oko_outputs = try reader.keyedList(module_oko_outputs) { try App_SoundOutput(bern: &$0) }
+            case 312: module_oko_output = try String(bern: &reader)
+            case 313: module_oko_outputMissing = try Bool(bern: &reader)
+            case 314: module_oko_mistSupported = try Bool(bern: &reader)
+            case 315: module_oko_lyricSecondLine = try App_LyricSecondLine(bern: &reader)
+            case 316: module_oko_lyricByWord = try Bool(bern: &reader)
+            case 317: module_oko_lyricBreaks = try Bool(bern: &reader)
+            case 318: module_oko_lyricDensity = try Double(bern: &reader)
+            case 319: module_oko_lyricOwnLook = try Bool(bern: &reader)
+            case 320: module_oko_miniSize = try App_MiniSize(bern: &reader)
+            case 321: module_discord_enabled = try Bool(bern: &reader)
+            case 322: module_discord_appId = try String(bern: &reader)
+            case 323: module_discord_idInvalid = try Bool(bern: &reader)
+            case 324: module_discord_link = try App_LinkStatus(bern: &reader)
+            case 325: module_modules_recommend = try Bool(bern: &reader)
+            case 326: module_modules_charts = try Bool(bern: &reader)
+            case 327: module_modules_search = try Bool(bern: &reader)
             default: throw BernDecodeError(message: "unknown state field \(field)")
         }
     }
@@ -1254,245 +1235,232 @@ final class BernEngine {
         }, completion: completion)
     }
 
-    /// Select an enabled audio_gain plugin; the empty id selects built-in normalization.
-    func enjiSetLoudnessProvider(_ id: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(64, window: window?.id, encode: { writer in
-            id.encode(bern: &writer)
-        }, completion: completion)
-    }
-
     /// No sound, or the volume from before again.
     func enjiToggleMute(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(65, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(64, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Like the playing song, or no longer; it needs an account.
     func enjiToggleLike(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(66, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(65, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Play a list from a random song, shuffling.
     func enjiShuffle(_ source: App_Source, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(67, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(66, window: window?.id, encode: { writer in
             source.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// The lyrics are being scrolled by hand, or no longer.
     func enjiBrowseLyrics(_ active: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(68, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(67, window: window?.id, encode: { writer in
             active.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Play the song at `index` of the queue.
     func enjiPlayQueued(_ index: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(69, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(68, window: window?.id, encode: { writer in
             index.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Repeat all, repeat one, shuffle, and round again.
     func enjiNextMode(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(70, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(69, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Show `panel` beside the cover; shown already, the lyrics again.
     func enjiShowPanel(_ panel: App_Panel, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(71, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(70, window: window?.id, encode: { writer in
             panel.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// On a phone: show `panel` in place of the cover; shown already, the cover again.
     func enjiTogglePanel(_ panel: App_Panel, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(72, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(71, window: window?.id, encode: { writer in
             panel.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetCommentsEnabled(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(73, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(72, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetDetailsEnabled(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(74, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(73, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// The next page of comments.
     func enjiMoreComments(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(75, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(74, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiSetQuality(_ quality: App_Quality, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(76, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(75, window: window?.id, encode: { writer in
             quality.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Order the songs of the open playlist and of the local folders.
     func enjiSetOrder(_ order: App_SongOrder, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(77, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(76, window: window?.id, encode: { writer in
             order.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetOrderReversed(_ reversed: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(78, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(77, window: window?.id, encode: { writer in
             reversed.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetShowPlays(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(79, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(78, window: window?.id, encode: { writer in
             shown.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Send what is listened to to the account's listening record on NetEase, or stop.
     func enjiSetReportListening(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(80, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(79, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Show listening together beside the player, or leave it and hide it.
     func enjiSetUsbExclusive(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(81, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(80, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiPlayFm(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(82, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(81, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiFmDislike(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(83, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(82, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiSetFmOnStart(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(84, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(83, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetTogether(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(85, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(84, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiOpenTogether(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(86, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(85, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiCloseTogether(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(87, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(86, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Start a room with what plays now, or go back to the account's room.
     func enjiCreateTogether(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(88, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(87, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Join the room of an invitation link from NetEase.
     func enjiJoinTogether(_ link: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(89, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(88, window: window?.id, encode: { writer in
             link.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiLeaveTogether(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(90, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(89, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiCopyTogetherLink(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(91, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(90, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Let the play modes include NetEase's heart mode, or not.
     func enjiSetHeartMode(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(92, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(91, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// The playlist the account's page opens straight into; 0 for none.
     func enjiSetDefaultPlaylist(_ id: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(93, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(92, window: window?.id, encode: { writer in
             id.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Another page was chosen: close what was open over the page; on the account's page (`library`), open its playlist, if it has one.
     func enjiPageChanged(_ library: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(94, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(93, window: window?.id, encode: { writer in
             library.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetShowTranslation(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(95, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(94, window: window?.id, encode: { writer in
             shown.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetShowFurigana(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(96, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(95, window: window?.id, encode: { writer in
             shown.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetLyricSize(_ size: App_LyricSize, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(97, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(96, window: window?.id, encode: { writer in
             size.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiStepLyricSize(_ larger: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(98, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(97, window: window?.id, encode: { writer in
             larger.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetLyricAlign(_ align: App_LyricAlign, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(99, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(98, window: window?.id, encode: { writer in
             align.encode(bern: &writer)
         }, completion: completion)
     }
 
-    func enjiSetBackdrop(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(100, window: window?.id, encode: { writer in
-            shown.encode(bern: &writer)
-        }, completion: completion)
-    }
-
     func enjiSetCoverGlow(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(101, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(99, window: window?.id, encode: { writer in
             shown.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetLowPower(_ enabled: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(102, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(100, window: window?.id, encode: { writer in
             enabled.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetShowFormat(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(103, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(101, window: window?.id, encode: { writer in
             shown.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Download the song at `index` of a list from NetEase: the full song, tagged, with its lyrics beside it.
     func enjiDownload(_ source: App_Source, _ index: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(104, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(102, window: window?.id, encode: { writer in
             source.encode(bern: &writer)
             index.encode(bern: &writer)
         }, completion: completion)
@@ -1500,280 +1468,167 @@ final class BernEngine {
 
     /// Download the playing song.
     func enjiDownloadCurrent(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(105, window: window?.id, encode: { _ in }, completion: completion)
-    }
-
-    /// Turn an installed plugin on or off.
-    func enjiSetPluginEnabled(_ id: String, _ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(106, window: window?.id, encode: { writer in
-            id.encode(bern: &writer)
-            on.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    /// Set a declared preference, addressed by both plugin and setting id.
-    func enjiSetPluginBool(_ plugin: String, _ id: String, _ value: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(107, window: window?.id, encode: { writer in
-            plugin.encode(bern: &writer)
-            id.encode(bern: &writer)
-            value.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    /// Map a slider position in 0..=1 into the plugin's declared numeric range.
-    func enjiSetPluginNumberPosition(_ plugin: String, _ id: String, _ position: Double, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(108, window: window?.id, encode: { writer in
-            plugin.encode(bern: &writer)
-            id.encode(bern: &writer)
-            position.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    func enjiSetPluginChoice(_ plugin: String, _ id: String, _ value: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(109, window: window?.id, encode: { writer in
-            plugin.encode(bern: &writer)
-            id.encode(bern: &writer)
-            value.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    /// Open actions for the supplied song snapshot, even if playback or its list changes.
-    func enjiOpenPluginActions(_ song: App_Song, _ player: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(110, window: window?.id, encode: { writer in
-            song.encode(bern: &writer)
-            player.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    func enjiClosePluginActions(_ token: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(111, window: window?.id, encode: { writer in
-            token.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    /// Run only an action for this chooser's token and context, on its captured song.
-    func enjiRunPluginAction(_ plugin: String, _ id: String, _ token: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(112, window: window?.id, encode: { writer in
-            plugin.encode(bern: &writer)
-            id.encode(bern: &writer)
-            token.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    func enjiRemovePlugin(_ id: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(113, window: window?.id, encode: { writer in
-            id.encode(bern: &writer)
-        }, completion: completion)
+        BernHost.shared.dispatch(103, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Show what NetEase says of the account.
     func enjiOpenAccount(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(114, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(104, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Rank what the account listened to over `range`.
     func enjiSetTopRange(_ range: App_TopRange, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(115, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(105, window: window?.id, encode: { writer in
             range.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Quit when the window closes, or stay in the status area.
     func enjiSetOnClose(_ action: App_CloseAction, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(116, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(106, window: window?.id, encode: { writer in
             action.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Offer the annual listening reports, or not.
     func enjiSetAnnualReport(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(117, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(107, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Show NetEase's annual listening report of the account for `year`.
     func enjiOpenReport(_ year: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(118, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(108, window: window?.id, encode: { writer in
             year.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiCloseReport(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(119, window: window?.id, encode: { _ in }, completion: completion)
-    }
-
-    /// Show the installed plugins and what the market lists.
-    func enjiOpenPlugins(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(120, window: window?.id, encode: { _ in }, completion: completion)
-    }
-
-    func enjiClosePlugins(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(121, window: window?.id, encode: { _ in }, completion: completion)
-    }
-
-    /// Ask the plugin market what it lists.
-    func enjiLoadOffers(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(122, window: window?.id, encode: { _ in }, completion: completion)
-    }
-
-    /// Install, or update, a plugin the market lists.
-    func enjiInstallPlugin(_ id: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(123, window: window?.id, encode: { writer in
-            id.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    /// Install a plugin from a `.enj` package.
-    func enjiImportPlugin(_ file: App_MediaSource, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(124, window: window?.id, encode: { writer in
-            file.encode(bern: &writer)
-        }, completion: completion)
+        BernHost.shared.dispatch(109, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiSetCoverLyrics(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(125, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(110, window: window?.id, encode: { writer in
             shown.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetWordLyrics(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(126, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(111, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetHotSearch(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(127, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(112, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetDesktopLyrics(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(128, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(113, window: window?.id, encode: { writer in
             shown.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetDesktopLyricsLocked(_ locked: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(129, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(114, window: window?.id, encode: { writer in
             locked.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetDesktopLyricValue(_ field: App_DesktopLyricValue, _ value: Double, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(130, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(115, window: window?.id, encode: { writer in
             field.encode(bern: &writer)
             value.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetDesktopLyricColor(_ primary: Bool, _ rgb: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(131, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(116, window: window?.id, encode: { writer in
             primary.encode(bern: &writer)
             rgb.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetDesktopLyricEffect(_ effect: App_DesktopLyricEffect, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(132, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(117, window: window?.id, encode: { writer in
             effect.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetBernCredit(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(133, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(118, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiOpenBernHomepage(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(134, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(119, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Check GitHub releases for a newer version of Enji.
     func enjiCheckUpdate(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(135, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(120, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiDismissUpdateModal(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(136, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(121, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiOpenUpdateRelease(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(137, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(122, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiOpenGithubRepo(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(138, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(123, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Copy a localized prompt pointing external AI assistants to this build's `SKILL.md`.
     func enjiCopyExternalAiPrompt(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(139, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(124, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func enjiSetSpeakerLyrics(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(140, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(125, window: window?.id, encode: { writer in
             shown.encode(bern: &writer)
         }, completion: completion)
     }
 
-    func enjiSetAppearance(_ appearance: App_Appearance, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(141, window: window?.id, encode: { writer in
-            appearance.encode(bern: &writer)
+    func enjiSetTheme(_ theme: App_Theme, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(126, window: window?.id, encode: { writer in
+            theme.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetRealIpEnabled(_ enabled: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(142, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(127, window: window?.id, encode: { writer in
             enabled.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiSetRealIp(_ ip: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(143, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(128, window: window?.id, encode: { writer in
             ip.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    func enjiSetWebUiEnabled(_ enabled: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(144, window: window?.id, encode: { writer in
-            enabled.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    func enjiSetWebUiPort(_ port: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(145, window: window?.id, encode: { writer in
-            port.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    func enjiOpenWebUi(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(146, window: window?.id, encode: { _ in }, completion: completion)
-    }
-
-    func enjiCopyWebUiUrl(_ url: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(147, window: window?.id, encode: { writer in
-            url.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Copy a song name, artist name, lyric line, or lyric translation to the clipboard.
     func enjiCopyText(_ kind: App_CopyKind, _ text: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(148, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(129, window: window?.id, encode: { writer in
             kind.encode(bern: &writer)
             text.encode(bern: &writer)
         }, completion: completion)
     }
 
     func enjiDismissError(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(149, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(130, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// The songs a module lists under `source`, so the commands that take a song by its place in a list find it: today's songs, what a search found.
     func enjiSetSongs(_ source: App_Source, _ songs: [App_Song], from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(150, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(131, window: window?.id, encode: { writer in
             source.encode(bern: &writer)
             songs.encode(bern: &writer)
         }, completion: completion)
@@ -1781,192 +1636,192 @@ final class BernEngine {
 
     /// Show `message` as a failure, as the core shows its own; for the modules.
     func enjiShowError(_ message: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(151, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(132, window: window?.id, encode: { writer in
             message.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Remove only pending Play Next requests, keeping the current track.
     func enjiClearPlayNext(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(152, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(133, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Raise or lower the player volume by five percentage points.
     func enjiStepVolume(_ up: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(153, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(134, window: window?.id, encode: { writer in
             up.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Enter Mini window mode: open `"mini"` first, then close `"main"`.
     func enjiEnterMiniWindow(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(154, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(135, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Settings switch: open `"mini"` without closing `"main"`, or close `"mini"`.
     func enjiSetMiniWindow(_ shown: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(155, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(136, window: window?.id, encode: { writer in
             shown.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Toggle Mini window: restore main if open, otherwise enter Mini mode.
     func enjiToggleMiniWindow(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(156, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(137, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Restore main window from Mini window: open `"main"`, then close `"mini"`.
     func enjiRestoreFromMini(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(157, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(138, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Close only `"mini"` (platform close policy applies if `"main"` is closed).
     func enjiCloseMiniWindow(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(158, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(139, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Expand or collapse the Mini window's inline volume strip.
     func enjiToggleMiniVolume(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(159, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(140, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Expand or collapse the Mini window's 10-row queue drawer.
     func enjiToggleMiniPlaylist(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(160, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(141, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Toggle translucent backdrop on the Mini window.
     func enjiSetMiniWindowBlur(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(161, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(142, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Change the Mini window appearance override.
     func enjiSetMiniWindowTheme(_ theme: App_MiniWindowTheme, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(162, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(143, window: window?.id, encode: { writer in
             theme.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Change the Mini window lyric text effect.
     func enjiSetMiniWindowLyricEffect(_ effect: App_DesktopLyricEffect, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(163, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(144, window: window?.id, encode: { writer in
             effect.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Set the global interface font family (empty string follows system default).
     func enjiSetUiFont(_ family: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(164, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(145, window: window?.id, encode: { writer in
             family.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Set the lyrics font family (empty string follows interface/system default).
     func enjiSetLyricFont(_ family: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(165, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(146, window: window?.id, encode: { writer in
             family.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Set the track title and artist font family (empty string follows interface/system default).
     func enjiSetTrackFont(_ family: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(166, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(147, window: window?.id, encode: { writer in
             family.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Import a `.ttf`, `.otf`, or `.ttc` font file into the app's fonts directory.
     func enjiImportFont(_ file: App_MediaSource, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(167, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(148, window: window?.id, encode: { writer in
             file.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Remove an imported custom font file and reset any slot using its family.
     func enjiRemoveCustomFont(_ file: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(168, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(149, window: window?.id, encode: { writer in
             file.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Start a sleep timer countdown for `minutes` minutes (1..=480).
     func enjiSetSleepTimer(_ minutes: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(169, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(150, window: window?.id, encode: { writer in
             minutes.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Parse a custom sleep timer duration in minutes (1..=480) and start the countdown.
     func enjiSetSleepTimerCustom(_ text: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(170, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(151, window: window?.id, encode: { writer in
             text.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Pause playback when the currently playing track finishes.
     func enjiSetSleepTimerEndOfTrack(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(171, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(152, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Cancel any active sleep timer.
     func enjiClearSleepTimer(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(172, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(153, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Lazily enumerate system-installed fonts when font settings are opened.
     func enjiEnsureFonts(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(173, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(154, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Lazily load (and optionally scan) the local music library when needed.
     func enjiEnsureLocal(_ scan: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(174, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(155, window: window?.id, encode: { writer in
             scan.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Lazily load play history when the history page is opened.
     func enjiEnsureHistory(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(175, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(156, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Lazily load deferred lyrics and panel data for a restored track.
     func enjiEnsureLyrics(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(176, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(157, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Lazily prefetch upcoming queue covers when a queue popover opens.
     func enjiEnsureQueueCovers(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(177, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(158, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Lazily verify and synchronize the saved NetEase account session.
     func enjiEnsureOnline(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(178, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(159, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Lazily fetch the signed-in account's playlists when the library page opens.
     func enjiEnsurePlaylists(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(179, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(160, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Change the minimum runtime log capture level without restarting.
     func enjiSetRuntimeLogLevel(_ level: App_RuntimeLogLevel, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(180, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(161, window: window?.id, encode: { writer in
             level.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Clear buffered runtime log entries in memory.
     func enjiClearRuntimeLogs(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(181, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(162, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Copy filtered runtime log lines to the clipboard.
     func enjiCopyRuntimeLogs(_ level: App_RuntimeLogLevel, _ keyword: String, _ limit: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(182, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(163, window: window?.id, encode: { writer in
             level.encode(bern: &writer)
             keyword.encode(bern: &writer)
             limit.encode(bern: &writer)
@@ -1975,14 +1830,14 @@ final class BernEngine {
 
     /// Copy a single formatted runtime log line to the clipboard.
     func enjiCopyRuntimeLogLine(_ line: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(183, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(164, window: window?.id, encode: { writer in
             line.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Export filtered runtime log lines to the chosen file path or URL.
     func enjiExportRuntimeLogs(_ target: String, _ level: App_RuntimeLogLevel, _ keyword: String, _ limit: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(184, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(165, window: window?.id, encode: { writer in
             target.encode(bern: &writer)
             level.encode(bern: &writer)
             keyword.encode(bern: &writer)
@@ -1992,7 +1847,7 @@ final class BernEngine {
 
     /// Bind `action` to `keys` (as Bern writes shortcuts, empty for none).
     func enjiSetShortcut(_ action: App_KeyAction, _ keys: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(185, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(166, window: window?.id, encode: { writer in
             action.encode(bern: &writer)
             keys.encode(bern: &writer)
         }, completion: completion)
@@ -2000,26 +1855,26 @@ final class BernEngine {
 
     /// Restore `action`'s shortcut to its default.
     func enjiResetShortcut(_ action: App_KeyAction, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(186, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(167, window: window?.id, encode: { writer in
             action.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Restore every shortcut to its default.
     func enjiResetShortcuts(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(187, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(168, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Enable or disable system-wide global keyboard shortcuts.
     func enjiSetGlobalShortcutsEnabled(_ enabled: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(188, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(169, window: window?.id, encode: { writer in
             enabled.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Bind global `action` to `keys` (must contain a modifier; empty for none).
     func enjiSetGlobalShortcut(_ action: App_GlobalKeyAction, _ keys: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(189, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(170, window: window?.id, encode: { writer in
             action.encode(bern: &writer)
             keys.encode(bern: &writer)
         }, completion: completion)
@@ -2027,19 +1882,19 @@ final class BernEngine {
 
     /// Restore global `action`'s shortcut to its default.
     func enjiResetGlobalShortcut(_ action: App_GlobalKeyAction, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(190, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(171, window: window?.id, encode: { writer in
             action.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Restore every global shortcut to its default.
     func enjiResetGlobalShortcuts(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(191, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(172, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Read buffered runtime logs filtered by minimum level and keyword.
     func enjiRuntimeLogs(_ level: App_RuntimeLogLevel, _ keyword: String, _ limit: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(192, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(173, window: window?.id, encode: { writer in
             level.encode(bern: &writer)
             keyword.encode(bern: &writer)
             limit.encode(bern: &writer)
@@ -2048,121 +1903,201 @@ final class BernEngine {
 
     /// Load today's songs and the recommended playlists again.
     func recommendRefresh(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(193, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(174, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// NetEase was switched on or off.
     func recommendNeteaseChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(194, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(175, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// An account signed in or out.
     func recommendAccountChanged(_ signedIn: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(195, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(176, window: window?.id, encode: { writer in
             signedIn.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Load the charts on first page activation if not already loaded.
     func chartsEnsureLoaded(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(196, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(177, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Load the charts again.
     func chartsRefresh(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(197, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(178, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// NetEase was switched on or off.
     func chartsNeteaseChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(198, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(179, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Load trending search words on first activation of the search surface.
     func searchEnsureHot(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(199, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(180, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Search songs by name, singer or album: the local music, and NetEase while it is on.
     func searchSearch(_ text: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(200, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(181, window: window?.id, encode: { writer in
             text.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Look for songs, albums, singers or playlists on NetEase.
     func searchSetKind(_ kind: App_SearchKind, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(201, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(182, window: window?.id, encode: { writer in
             kind.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Forget what was searched before.
     func searchClearRecent(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(202, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(183, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// NetEase was switched on or off.
     func searchNeteaseChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(203, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(184, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// The list of what is searched most was switched on or off.
     func searchHotSearchChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(204, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(185, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Retry the failed category of the submitted search.
     func searchRetry(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(205, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(186, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Load songs similar to `seeds`, the ids of NetEase songs.
     func okoLoadSimilar(_ seeds: [Int64], from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(206, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(187, window: window?.id, encode: { writer in
             seeds.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// What files downloaded from now on are called.
     func okoSetDownloadNaming(_ naming: App_DownloadNaming, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(207, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(188, window: window?.id, encode: { writer in
             naming.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// The folders files downloaded from now on are sorted into.
     func okoSetDownloadFolders(_ folders: App_DownloadFolders, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(208, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(189, window: window?.id, encode: { writer in
             folders.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// NetEase was switched on or off.
     func okoNeteaseChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(209, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(190, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// An account signed in or out.
     func okoAccountChanged(_ signedIn: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(210, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(191, window: window?.id, encode: { writer in
             signedIn.encode(bern: &writer)
         }, completion: completion)
     }
 
+    /// The quality songs downloaded from now on are fetched in.
+    func okoSetDownloadQuality(_ quality: App_DownloadQuality, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(192, window: window?.id, encode: { writer in
+            quality.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    /// Play on the output of this `id`, or on the system's default.
+    func okoSetOutput(_ id: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(193, window: window?.id, encode: { writer in
+            id.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    /// List the outputs, and again whenever they change.
+    func okoLoadOutputs(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(194, window: window?.id, encode: { _ in }, completion: completion)
+    }
+
+    func okoSetLyricSecondLine(_ line: App_LyricSecondLine, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(195, window: window?.id, encode: { writer in
+            line.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    func okoSetLyricByWord(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(196, window: window?.id, encode: { writer in
+            on.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    func okoSetLyricBreaks(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(197, window: window?.id, encode: { writer in
+            on.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    func okoSetLyricDensity(_ percent: Double, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(198, window: window?.id, encode: { writer in
+            percent.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    func okoSetLyricOwnLook(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(199, window: window?.id, encode: { writer in
+            on.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    /// The sung line of the desktop lyrics in points, and the second one along with it.
+    func okoSetFloatingSize(_ points: Double, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(200, window: window?.id, encode: { writer in
+            points.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    func okoSetMiniSize(_ size: App_MiniSize, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(201, window: window?.id, encode: { writer in
+            size.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    func discordSetEnabled(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(202, window: window?.id, encode: { writer in
+            on.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    /// Use this Application ID from now on; empty for none.
+    func discordSetAppId(_ id: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(203, window: window?.id, encode: { writer in
+            id.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    /// Open Discord's page where an application is made.
+    func discordOpenDeveloperPage(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(204, window: window?.id, encode: { _ in }, completion: completion)
+    }
+
     /// Switch an optional module on or off. Switching one on switches on the modules it depends on; switching one off switches off the modules depending on it. Returns the ids of every module switched.
     func modulesSetEnabled(_ id: String, _ enabled: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(211, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(205, window: window?.id, encode: { writer in
             id.encode(bern: &writer)
             enabled.encode(bern: &writer)
         }, completion: completion)

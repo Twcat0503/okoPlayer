@@ -7,10 +7,14 @@ pub mod convert;
 pub mod copies;
 pub mod credentials;
 pub mod downloads;
+pub mod floating;
 pub mod live;
+pub mod output;
+pub mod playing;
 pub mod plays;
 pub mod profile;
 pub mod store;
+pub mod texts;
 
 use enji_protocol::enji::Song;
 use ncm_api_rs::{ApiClient, CryptoType, Query, RequestOption, create_client};
