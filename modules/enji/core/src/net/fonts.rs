@@ -116,7 +116,7 @@ pub(super) fn default_font_label() -> String {
     if lang.trim().to_ascii_lowercase().starts_with("en") {
         "Follow System".into()
     } else {
-        "跟随系统".into()
+        enji_kit::texts::shown("跟随系统")
     }
 }
 

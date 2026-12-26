@@ -9,15 +9,15 @@ pub mod search {
     /// What a search on NetEase looks for.
     #[value]
     pub enum SearchKind {
-        #[label(tr! { "zh-Hans" => "单曲", "en" => "Songs" })]
+        #[label(tr! { "zh-Hans" => "单曲", "zh-Hant" => "單曲", "en" => "Songs" })]
         Songs,
-        #[label(tr! { "zh-Hans" => "专辑", "en" => "Albums" })]
+        #[label(tr! { "zh-Hans" => "专辑", "zh-Hant" => "專輯", "en" => "Albums" })]
         Albums,
-        #[label(tr! { "zh-Hans" => "歌手", "en" => "Artists" })]
+        #[label(tr! { "zh-Hans" => "歌手", "zh-Hant" => "歌手", "en" => "Artists" })]
         Artists,
-        #[label(tr! { "zh-Hans" => "歌单", "en" => "Playlists" })]
+        #[label(tr! { "zh-Hans" => "歌单", "zh-Hant" => "歌單", "en" => "Playlists" })]
         Playlists,
-        #[label(tr! { "zh-Hans" => "用户", "en" => "Users" })]
+        #[label(tr! { "zh-Hans" => "用户", "zh-Hant" => "使用者", "en" => "Users" })]
         Users,
     }
 

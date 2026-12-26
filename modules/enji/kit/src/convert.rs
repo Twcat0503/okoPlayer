@@ -1,5 +1,6 @@
 //! NetEase's JSON into the protocol's values.
 
+use crate::texts::{shown, traditional};
 use bern::media::MediaSource;
 use enji_protocol::enji::{Album, Artist, Comment, Details, Playlist, Song, User};
 use serde_json::{json, Value};
@@ -111,8 +112,8 @@ pub fn song_from_json(value: &Value, index: usize) -> Song {
 /// A count as it is read: `9876`, `1.2万`, `3.4亿`.
 pub fn count(n: i64) -> String {
     match n {
-        n if n >= 100_000_000 => format!("{:.1}亿", n as f64 / 1e8),
-        n if n >= 10_000 => format!("{:.1}万", n as f64 / 1e4),
+        n if n >= 100_000_000 => format!("{:.1}{}", n as f64 / 1e8, if traditional() { "億" } else { "亿" }),
+        n if n >= 10_000 => format!("{:.1}{}", n as f64 / 1e4, if traditional() { "萬" } else { "万" }),
         n => n.to_string(),
     }
 }
@@ -284,9 +285,9 @@ pub fn artist(value: &Value) -> Artist {
     let albums = value["albumSize"].as_i64().unwrap_or(0);
     let detail = match (songs, albums) {
         (0, 0) => String::new(),
-        (songs, 0) => format!("单曲 {songs}"),
-        (0, albums) => format!("专辑 {albums}"),
-        (songs, albums) => format!("单曲 {songs} · 专辑 {albums}"),
+        (songs, 0) => shown(&format!("单曲 {songs}")),
+        (0, albums) => shown(&format!("专辑 {albums}")),
+        (songs, albums) => shown(&format!("单曲 {songs} · 专辑 {albums}")),
     };
     Artist {
         id: value["id"].as_i64().unwrap_or(0),

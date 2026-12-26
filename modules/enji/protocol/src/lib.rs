@@ -92,17 +92,17 @@ pub mod enji {
     /// opened from it, the last opened on top.
     #[value]
     pub enum Detail {
-        #[label(tr! { "zh-Hans" => "页面", "en" => "Page" })]
+        #[label(tr! { "zh-Hans" => "页面", "zh-Hant" => "頁面", "en" => "Page" })]
         Page,
-        #[label(tr! { "zh-Hans" => "歌单", "en" => "Playlist" })]
+        #[label(tr! { "zh-Hans" => "歌单", "zh-Hant" => "歌單", "en" => "Playlist" })]
         Playlist,
-        #[label(tr! { "zh-Hans" => "专辑", "en" => "Album" })]
+        #[label(tr! { "zh-Hans" => "专辑", "zh-Hant" => "專輯", "en" => "Album" })]
         Album,
-        #[label(tr! { "zh-Hans" => "歌手", "en" => "Artist" })]
+        #[label(tr! { "zh-Hans" => "歌手", "zh-Hant" => "歌手", "en" => "Artist" })]
         Artist,
-        #[label(tr! { "zh-Hans" => "账号", "en" => "Account" })]
+        #[label(tr! { "zh-Hans" => "账号", "zh-Hant" => "帳號", "en" => "Account" })]
         Account,
-        #[label(tr! { "zh-Hans" => "用户", "en" => "User" })]
+        #[label(tr! { "zh-Hans" => "用户", "zh-Hant" => "使用者", "en" => "User" })]
         User,
     }
 
@@ -168,75 +168,75 @@ pub mod enji {
     /// a shuffled order.
     #[value]
     pub enum PlayMode {
-        #[label(tr! { "zh-Hans" => "列表循环", "en" => "Repeat All" })]
+        #[label(tr! { "zh-Hans" => "列表循环", "zh-Hant" => "循環播放", "en" => "Repeat All" })]
         RepeatAll,
-        #[label(tr! { "zh-Hans" => "单曲循环", "en" => "Repeat One" })]
+        #[label(tr! { "zh-Hans" => "单曲循环", "zh-Hant" => "單曲循環", "en" => "Repeat One" })]
         RepeatOne,
-        #[label(tr! { "zh-Hans" => "随机播放", "en" => "Shuffle" })]
+        #[label(tr! { "zh-Hans" => "随机播放", "zh-Hant" => "隨機播放", "en" => "Shuffle" })]
         Shuffle,
         /// NetEase's heart mode: after the playing song, songs it picks for
         /// the account.
-        #[label(tr! { "zh-Hans" => "心动模式", "en" => "Heart Mode" })]
+        #[label(tr! { "zh-Hans" => "心动模式", "zh-Hant" => "心動模式", "en" => "Heart Mode" })]
         Heart,
     }
 
     /// What the playing page shows beside the cover.
     #[value]
     pub enum Panel {
-        #[label(tr! { "zh-Hans" => "歌词", "en" => "Lyrics" })]
+        #[label(tr! { "zh-Hans" => "歌词", "zh-Hant" => "歌詞", "en" => "Lyrics" })]
         Lyrics,
-        #[label(tr! { "zh-Hans" => "评论", "en" => "Comments" })]
+        #[label(tr! { "zh-Hans" => "评论", "zh-Hant" => "留言", "en" => "Comments" })]
         Comments,
-        #[label(tr! { "zh-Hans" => "详情", "en" => "Details" })]
+        #[label(tr! { "zh-Hans" => "详情", "zh-Hant" => "詳細資訊", "en" => "Details" })]
         Details,
     }
 
     /// How the songs of a list are ordered.
     #[value]
     pub enum SongOrder {
-        #[label(tr! { "zh-Hans" => "默认顺序", "en" => "Default" })]
+        #[label(tr! { "zh-Hans" => "默认顺序", "zh-Hant" => "預設順序", "en" => "Default" })]
         Default,
-        #[label(tr! { "zh-Hans" => "播放次数", "en" => "Most Played" })]
+        #[label(tr! { "zh-Hans" => "播放次数", "zh-Hant" => "播放次數", "en" => "Most Played" })]
         Plays,
-        #[label(tr! { "zh-Hans" => "歌曲名", "en" => "Title" })]
+        #[label(tr! { "zh-Hans" => "歌曲名", "zh-Hant" => "歌曲名稱", "en" => "Title" })]
         Name,
-        #[label(tr! { "zh-Hans" => "歌手", "en" => "Artist" })]
+        #[label(tr! { "zh-Hans" => "歌手", "zh-Hant" => "歌手", "en" => "Artist" })]
         Artist,
-        #[label(tr! { "zh-Hans" => "收藏时间", "en" => "Date Added" })]
+        #[label(tr! { "zh-Hans" => "收藏时间", "zh-Hant" => "加入時間", "en" => "Date Added" })]
         Added,
     }
 
     /// The quality songs are fetched in; above 320k only for members.
     #[value]
     pub enum Quality {
-        #[label(tr! { "zh-Hans" => "标准", "en" => "Standard" })]
+        #[label(tr! { "zh-Hans" => "标准", "zh-Hant" => "標準", "en" => "Standard" })]
         Standard,
-        #[label(tr! { "zh-Hans" => "较高", "en" => "Higher" })]
+        #[label(tr! { "zh-Hans" => "较高", "zh-Hant" => "較高", "en" => "Higher" })]
         Higher,
-        #[label(tr! { "zh-Hans" => "极高", "en" => "Very High" })]
+        #[label(tr! { "zh-Hans" => "极高", "zh-Hant" => "極高", "en" => "Very High" })]
         Exhigh,
-        #[label(tr! { "zh-Hans" => "无损", "en" => "Lossless" })]
+        #[label(tr! { "zh-Hans" => "无损", "zh-Hant" => "無損", "en" => "Lossless" })]
         Lossless,
-        #[label(tr! { "zh-Hans" => "Hi-Res", "en" => "Hi-Res" })]
+        #[label(tr! { "zh-Hans" => "Hi-Res", "zh-Hant" => "Hi-Res", "en" => "Hi-Res" })]
         Hires,
     }
 
     /// What closing the window does, where the system has a place to stay.
     #[value]
     pub enum CloseAction {
-        #[label(tr! { "zh-Hans" => "退出", "en" => "Quit" })]
+        #[label(tr! { "zh-Hans" => "退出", "zh-Hant" => "結束程式", "en" => "Quit" })]
         Quit,
-        #[label(tr! { "zh-Hans" => "留在后台", "en" => "Stay in the Background" })]
+        #[label(tr! { "zh-Hans" => "留在后台", "zh-Hant" => "留在背景", "en" => "Stay in the Background" })]
         Background,
     }
 
     #[value]
     pub enum DesktopLyricEffect {
-        #[label(tr! { "zh-Hans" => "无", "en" => "None" })]
+        #[label(tr! { "zh-Hans" => "无", "zh-Hant" => "無", "en" => "None" })]
         None,
-        #[label(tr! { "zh-Hans" => "阴影", "en" => "Shadow" })]
+        #[label(tr! { "zh-Hans" => "阴影", "zh-Hant" => "陰影", "en" => "Shadow" })]
         Shadow,
-        #[label(tr! { "zh-Hans" => "描边", "en" => "Outline" })]
+        #[label(tr! { "zh-Hans" => "描边", "zh-Hant" => "外框", "en" => "Outline" })]
         Outline,
     }
 
@@ -262,35 +262,35 @@ pub mod enji {
     /// okoPlayer's own.
     #[value]
     pub enum Theme {
-        #[label(tr! { "zh-Hans" => "跟随系统", "en" => "System" })]
+        #[label(tr! { "zh-Hans" => "跟随系统", "zh-Hant" => "跟隨系統", "en" => "System" })]
         System,
-        #[label(tr! { "zh-Hans" => "浅色", "en" => "Light" })]
+        #[label(tr! { "zh-Hans" => "浅色", "zh-Hant" => "淺色", "en" => "Light" })]
         Light,
-        #[label(tr! { "zh-Hans" => "深色", "en" => "Dark" })]
+        #[label(tr! { "zh-Hans" => "深色", "zh-Hant" => "深色", "en" => "Dark" })]
         Dark,
-        #[label(tr! { "zh-Hans" => "oko", "en" => "oko" })]
+        #[label(tr! { "zh-Hans" => "oko", "zh-Hant" => "oko", "en" => "oko" })]
         Oko,
     }
 
     /// What the windows show for a `Theme`; Bern takes these three only.
     #[value]
     pub enum Appearance {
-        #[label(tr! { "zh-Hans" => "自动", "en" => "Auto" })]
+        #[label(tr! { "zh-Hans" => "自动", "zh-Hant" => "自動", "en" => "Auto" })]
         System,
-        #[label(tr! { "zh-Hans" => "浅色", "en" => "Light" })]
+        #[label(tr! { "zh-Hans" => "浅色", "zh-Hant" => "淺色", "en" => "Light" })]
         Light,
-        #[label(tr! { "zh-Hans" => "深色", "en" => "Dark" })]
+        #[label(tr! { "zh-Hans" => "深色", "zh-Hant" => "深色", "en" => "Dark" })]
         Dark,
     }
 
     /// Appearance override for the floating Mini window.
     #[value]
     pub enum MiniWindowTheme {
-        #[label(tr! { "zh-Hans" => "跟随外观", "en" => "Follow App" })]
+        #[label(tr! { "zh-Hans" => "跟随外观", "zh-Hant" => "跟隨程式", "en" => "Follow App" })]
         Follow,
-        #[label(tr! { "zh-Hans" => "浅色", "en" => "Light" })]
+        #[label(tr! { "zh-Hans" => "浅色", "zh-Hant" => "淺色", "en" => "Light" })]
         Light,
-        #[label(tr! { "zh-Hans" => "深色", "en" => "Dark" })]
+        #[label(tr! { "zh-Hans" => "深色", "zh-Hant" => "深色", "en" => "Dark" })]
         Dark,
     }
 
@@ -315,15 +315,15 @@ pub mod enji {
     /// Minimum severity level captured and displayed in the runtime log viewer.
     #[value]
     pub enum RuntimeLogLevel {
-        #[label(tr! { "zh-Hans" => "追踪", "en" => "Trace" })]
+        #[label(tr! { "zh-Hans" => "追踪", "zh-Hant" => "追蹤", "en" => "Trace" })]
         Trace,
-        #[label(tr! { "zh-Hans" => "调试", "en" => "Debug" })]
+        #[label(tr! { "zh-Hans" => "调试", "zh-Hant" => "除錯", "en" => "Debug" })]
         Debug,
-        #[label(tr! { "zh-Hans" => "信息", "en" => "Info" })]
+        #[label(tr! { "zh-Hans" => "信息", "zh-Hant" => "資訊", "en" => "Info" })]
         Info,
-        #[label(tr! { "zh-Hans" => "警告", "en" => "Warn" })]
+        #[label(tr! { "zh-Hans" => "警告", "zh-Hant" => "警告", "en" => "Warn" })]
         Warn,
-        #[label(tr! { "zh-Hans" => "错误", "en" => "Error" })]
+        #[label(tr! { "zh-Hans" => "错误", "zh-Hant" => "錯誤", "en" => "Error" })]
         Error,
     }
 
@@ -383,15 +383,15 @@ pub mod enji {
     /// Five discrete lyric text sizes for the full-screen player.
     #[value]
     pub enum LyricSize {
-        #[label(tr! { "zh-Hans" => "极小", "en" => "XS" })]
+        #[label(tr! { "zh-Hans" => "极小", "zh-Hant" => "極小", "en" => "XS" })]
         ExtraSmall,
-        #[label(tr! { "zh-Hans" => "小", "en" => "S" })]
+        #[label(tr! { "zh-Hans" => "小", "zh-Hant" => "小", "en" => "S" })]
         Small,
-        #[label(tr! { "zh-Hans" => "标准", "en" => "M" })]
+        #[label(tr! { "zh-Hans" => "标准", "zh-Hant" => "標準", "en" => "M" })]
         Standard,
-        #[label(tr! { "zh-Hans" => "大", "en" => "L" })]
+        #[label(tr! { "zh-Hans" => "大", "zh-Hant" => "大", "en" => "L" })]
         Large,
-        #[label(tr! { "zh-Hans" => "特大", "en" => "XL" })]
+        #[label(tr! { "zh-Hans" => "特大", "zh-Hant" => "特大", "en" => "XL" })]
         ExtraLarge,
     }
 
@@ -407,11 +407,11 @@ pub mod enji {
     /// Horizontal alignment of lyrics in the player.
     #[value]
     pub enum LyricAlign {
-        #[label(tr! { "zh-Hans" => "左对齐", "en" => "Left" })]
+        #[label(tr! { "zh-Hans" => "左对齐", "zh-Hant" => "靠左", "en" => "Left" })]
         Leading,
-        #[label(tr! { "zh-Hans" => "居中", "en" => "Center" })]
+        #[label(tr! { "zh-Hans" => "居中", "zh-Hant" => "置中", "en" => "Center" })]
         Center,
-        #[label(tr! { "zh-Hans" => "右对齐", "en" => "Right" })]
+        #[label(tr! { "zh-Hans" => "右对齐", "zh-Hant" => "靠右", "en" => "Right" })]
         Trailing,
     }
 
@@ -608,9 +608,9 @@ pub mod enji {
     /// Which listening the account page ranks.
     #[value]
     pub enum TopRange {
-        #[label(tr! { "zh-Hans" => "全部", "en" => "All Time" })]
+        #[label(tr! { "zh-Hans" => "全部", "zh-Hant" => "全部", "en" => "All Time" })]
         All,
-        #[label(tr! { "zh-Hans" => "本周", "en" => "This Week" })]
+        #[label(tr! { "zh-Hans" => "本周", "zh-Hant" => "本週", "en" => "This Week" })]
         Week,
     }
 
@@ -662,72 +662,72 @@ pub mod enji {
     /// The list a song is played from.
     #[value]
     pub enum Source {
-        #[label(tr! { "zh-Hans" => "每日推荐", "en" => "Daily" })]
+        #[label(tr! { "zh-Hans" => "每日推荐", "zh-Hant" => "每日推薦", "en" => "Daily" })]
         Daily,
-        #[label(tr! { "zh-Hans" => "歌单", "en" => "Playlist" })]
+        #[label(tr! { "zh-Hans" => "歌单", "zh-Hant" => "歌單", "en" => "Playlist" })]
         Playlist,
-        #[label(tr! { "zh-Hans" => "搜索结果", "en" => "Search" })]
+        #[label(tr! { "zh-Hans" => "搜索结果", "zh-Hant" => "搜尋結果", "en" => "Search" })]
         Search,
-        #[label(tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" })]
+        #[label(tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" })]
         Local,
-        #[label(tr! { "zh-Hans" => "本地搜索结果", "en" => "Local Results" })]
+        #[label(tr! { "zh-Hans" => "本地搜索结果", "zh-Hant" => "本機搜尋結果", "en" => "Local Results" })]
         LocalResults,
-        #[label(tr! { "zh-Hans" => "播放记录", "en" => "History" })]
+        #[label(tr! { "zh-Hans" => "播放记录", "zh-Hant" => "播放記錄", "en" => "History" })]
         History,
-        #[label(tr! { "zh-Hans" => "专辑", "en" => "Album" })]
+        #[label(tr! { "zh-Hans" => "专辑", "zh-Hant" => "專輯", "en" => "Album" })]
         Album,
-        #[label(tr! { "zh-Hans" => "最常听", "en" => "Most Played" })]
+        #[label(tr! { "zh-Hans" => "最常听", "zh-Hant" => "最常聽", "en" => "Most Played" })]
         Top,
-        #[label(tr! { "zh-Hans" => "歌手的热门歌曲", "en" => "Artist's Top Songs" })]
+        #[label(tr! { "zh-Hans" => "歌手的热门歌曲", "zh-Hant" => "歌手的熱門歌曲", "en" => "Artist's Top Songs" })]
         Artist,
-        #[label(tr! { "zh-Hans" => "用户听歌排行", "en" => "User's Most Played" })]
+        #[label(tr! { "zh-Hans" => "用户听歌排行", "zh-Hant" => "使用者聽歌排行", "en" => "User's Most Played" })]
         UserTop,
     }
 
     #[value]
     pub enum Login {
-        #[label(tr! { "zh-Hans" => "未登录", "en" => "Signed out" })]
+        #[label(tr! { "zh-Hans" => "未登录", "zh-Hant" => "尚未登入", "en" => "Signed out" })]
         Out,
-        #[label(tr! { "zh-Hans" => "正在获取二维码", "en" => "Getting the code" })]
+        #[label(tr! { "zh-Hans" => "正在获取二维码", "zh-Hant" => "正在取得 QR Code", "en" => "Getting the code" })]
         Loading,
-        #[label(tr! { "zh-Hans" => "等待扫码", "en" => "Waiting for the scan" })]
+        #[label(tr! { "zh-Hans" => "等待扫码", "zh-Hant" => "等待掃描", "en" => "Waiting for the scan" })]
         Waiting,
-        #[label(tr! { "zh-Hans" => "已扫码", "en" => "Scanned" })]
+        #[label(tr! { "zh-Hans" => "已扫码", "zh-Hant" => "已掃描", "en" => "Scanned" })]
         Scanned,
-        #[label(tr! { "zh-Hans" => "二维码已失效", "en" => "Code expired" })]
+        #[label(tr! { "zh-Hans" => "二维码已失效", "zh-Hant" => "QR Code 已失效", "en" => "Code expired" })]
         Expired,
-        #[label(tr! { "zh-Hans" => "已登录", "en" => "Signed in" })]
+        #[label(tr! { "zh-Hans" => "已登录", "zh-Hant" => "已登入", "en" => "Signed in" })]
         In,
     }
 
     /// Every action that can be bound to a keyboard shortcut.
     #[value]
     pub enum KeyAction {
-        #[label(tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" })]
+        #[label(tr! { "zh-Hans" => "播放 / 暂停", "zh-Hant" => "播放／暫停", "en" => "Play / Pause" })]
         PlayPause,
-        #[label(tr! { "zh-Hans" => "上一首", "en" => "Previous" })]
+        #[label(tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" })]
         PreviousSong,
-        #[label(tr! { "zh-Hans" => "下一首", "en" => "Next" })]
+        #[label(tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" })]
         NextSong,
-        #[label(tr! { "zh-Hans" => "提高音量", "en" => "Volume Up" })]
+        #[label(tr! { "zh-Hans" => "提高音量", "zh-Hant" => "提高音量", "en" => "Volume Up" })]
         VolumeUp,
-        #[label(tr! { "zh-Hans" => "降低音量", "en" => "Volume Down" })]
+        #[label(tr! { "zh-Hans" => "降低音量", "zh-Hant" => "降低音量", "en" => "Volume Down" })]
         VolumeDown,
-        #[label(tr! { "zh-Hans" => "静音", "en" => "Mute" })]
+        #[label(tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" })]
         Mute,
-        #[label(tr! { "zh-Hans" => "切换播放方式", "en" => "Next Play Mode" })]
+        #[label(tr! { "zh-Hans" => "切换播放方式", "zh-Hant" => "切換播放方式", "en" => "Next Play Mode" })]
         NextMode,
-        #[label(tr! { "zh-Hans" => "喜欢 / 取消喜欢", "en" => "Like / Unlike" })]
+        #[label(tr! { "zh-Hans" => "喜欢 / 取消喜欢", "zh-Hant" => "喜歡／取消喜歡", "en" => "Like / Unlike" })]
         ToggleLike,
-        #[label(tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" })]
+        #[label(tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" })]
         DesktopLyrics,
-        #[label(tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" })]
+        #[label(tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" })]
         MiniWindow,
-        #[label(tr! { "zh-Hans" => "增大歌词字号", "en" => "Larger Lyrics" })]
+        #[label(tr! { "zh-Hans" => "增大歌词字号", "zh-Hant" => "放大歌詞", "en" => "Larger Lyrics" })]
         LyricLarger,
-        #[label(tr! { "zh-Hans" => "减小歌词字号", "en" => "Smaller Lyrics" })]
+        #[label(tr! { "zh-Hans" => "减小歌词字号", "zh-Hant" => "縮小歌詞", "en" => "Smaller Lyrics" })]
         LyricSmaller,
-        #[label(tr! { "zh-Hans" => "标准歌词字号", "en" => "Standard Lyric Size" })]
+        #[label(tr! { "zh-Hans" => "标准歌词字号", "zh-Hant" => "標準歌詞大小", "en" => "Standard Lyric Size" })]
         LyricReset,
     }
 
@@ -754,25 +754,25 @@ pub mod enji {
     /// global shortcut.
     #[value]
     pub enum GlobalKeyAction {
-        #[label(tr! { "zh-Hans" => "播放 / 暂停", "en" => "Play / Pause" })]
+        #[label(tr! { "zh-Hans" => "播放 / 暂停", "zh-Hant" => "播放／暫停", "en" => "Play / Pause" })]
         PlayPause,
-        #[label(tr! { "zh-Hans" => "上一首", "en" => "Previous" })]
+        #[label(tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" })]
         PreviousSong,
-        #[label(tr! { "zh-Hans" => "下一首", "en" => "Next" })]
+        #[label(tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" })]
         NextSong,
-        #[label(tr! { "zh-Hans" => "提高音量", "en" => "Volume Up" })]
+        #[label(tr! { "zh-Hans" => "提高音量", "zh-Hant" => "提高音量", "en" => "Volume Up" })]
         VolumeUp,
-        #[label(tr! { "zh-Hans" => "降低音量", "en" => "Volume Down" })]
+        #[label(tr! { "zh-Hans" => "降低音量", "zh-Hant" => "降低音量", "en" => "Volume Down" })]
         VolumeDown,
-        #[label(tr! { "zh-Hans" => "静音", "en" => "Mute" })]
+        #[label(tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" })]
         Mute,
-        #[label(tr! { "zh-Hans" => "切换播放方式", "en" => "Next Play Mode" })]
+        #[label(tr! { "zh-Hans" => "切换播放方式", "zh-Hant" => "切換播放方式", "en" => "Next Play Mode" })]
         NextMode,
-        #[label(tr! { "zh-Hans" => "喜欢 / 取消喜欢", "en" => "Like / Unlike" })]
+        #[label(tr! { "zh-Hans" => "喜欢 / 取消喜欢", "zh-Hant" => "喜歡／取消喜歡", "en" => "Like / Unlike" })]
         ToggleLike,
-        #[label(tr! { "zh-Hans" => "桌面歌词", "en" => "Desktop Lyrics" })]
+        #[label(tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" })]
         DesktopLyrics,
-        #[label(tr! { "zh-Hans" => "Mini 窗口", "en" => "Mini Window" })]
+        #[label(tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" })]
         MiniWindow,
     }
 
@@ -794,28 +794,28 @@ pub mod enji {
     /// Localized feedback shown when editing or resetting keyboard shortcuts.
     #[value]
     pub enum ShortcutNotice {
-        #[label(tr! { "zh-Hans" => "{keys} 已用于「{action}」，没有更改", "en" => "{keys} already does “{action}”; nothing changed" })]
+        #[label(tr! { "zh-Hans" => "{keys} 已用于「{action}」，没有更改", "zh-Hant" => "{keys} 已用於「{action}」，沒有變更", "en" => "{keys} already does “{action}”; nothing changed" })]
         Taken {
             #[content]
             keys: String,
             action: KeyAction,
         },
-        #[label(tr! { "zh-Hans" => "快捷键已全部恢复默认", "en" => "Every shortcut is back to its default" })]
+        #[label(tr! { "zh-Hans" => "快捷键已全部恢复默认", "zh-Hant" => "所有快速鍵都已恢復預設", "en" => "Every shortcut is back to its default" })]
         Reset,
-        #[label(tr! { "zh-Hans" => "{keys} 已用于全局「{action}」，没有更改", "en" => "{keys} already does global “{action}”; nothing changed" })]
+        #[label(tr! { "zh-Hans" => "{keys} 已用于全局「{action}」，没有更改", "zh-Hant" => "{keys} 已用於全域「{action}」，沒有變更", "en" => "{keys} already does global “{action}”; nothing changed" })]
         GlobalTaken {
             #[content]
             keys: String,
             action: GlobalKeyAction,
         },
-        #[label(tr! { "zh-Hans" => "{keys} 已被其他应用或系统占用，未能注册", "en" => "{keys} is already used by another app or the system" })]
+        #[label(tr! { "zh-Hans" => "{keys} 已被其他应用或系统占用，未能注册", "zh-Hant" => "{keys} 已被其他程式或系統使用，無法註冊", "en" => "{keys} is already used by another app or the system" })]
         GlobalSystemTaken {
             #[content]
             keys: String,
         },
-        #[label(tr! { "zh-Hans" => "全局快捷键需要包含至少一个修饰键", "en" => "Global shortcuts require at least one modifier key" })]
+        #[label(tr! { "zh-Hans" => "全局快捷键需要包含至少一个修饰键", "zh-Hant" => "全域快速鍵至少要包含一個修飾鍵", "en" => "Global shortcuts require at least one modifier key" })]
         GlobalNeedsModifier,
-        #[label(tr! { "zh-Hans" => "全局快捷键已全部恢复默认", "en" => "Every global shortcut is back to its default" })]
+        #[label(tr! { "zh-Hans" => "全局快捷键已全部恢复默认", "zh-Hant" => "所有全域快速鍵都已恢復預設", "en" => "Every global shortcut is back to its default" })]
         GlobalReset,
     }
 

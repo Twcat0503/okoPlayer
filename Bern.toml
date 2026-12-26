@@ -4,7 +4,7 @@
 id = "okoplayer"
 bundle_id = "io.github.twcat0503.okoplayer"
 version = "0.7.5"
-name = { "zh-Hans" = "okoPlayer", "en" = "okoPlayer" }
+name = { "zh-Hans" = "okoPlayer", "zh-Hant" = "okoPlayer", "en" = "okoPlayer" }
 # On iPhone the app's folder shows in the Files app: music put there is the
 # local library.
 files_folder = true
@@ -38,7 +38,7 @@ wearos = "assets/icon/android/res"
 paths = ["assets/mark.png", "assets/cover-place.png", "assets/tray.svg"]
 
 [languages]
-supported = ["zh-Hans", "en"]
+supported = ["zh-Hans", "zh-Hant", "en"]
 default = "zh-Hans"
 
 # The shell assembles the modules: the window, its navigation and the

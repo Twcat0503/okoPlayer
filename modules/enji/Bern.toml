@@ -4,7 +4,7 @@
 
 [module]
 id = "enji"
-name = { "zh-Hans" = "Enji Music", "en" = "Enji Music" }
+name = { "zh-Hans" = "Enji Music", "zh-Hant" = "Enji Music", "en" = "Enji Music" }
 
 [module.protocol]
 package = "enji-protocol"
@@ -20,5 +20,5 @@ package = "enji-ui"
 sources = "ui/src"
 
 [languages]
-supported = ["zh-Hans", "en"]
+supported = ["zh-Hans", "zh-Hant", "en"]
 default = "zh-Hans"

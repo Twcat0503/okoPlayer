@@ -36,8 +36,8 @@ pub fn search_page(
         } else {
             Column(gap: 0) {
                 Column(gap: 16, padding_x: 32, padding_y: 24) {
-                    Text(content: tr! { "zh-Hans" => "搜索", "en" => "Search" }, style: large_title)
-                    Search(id: search_box, value: draft.query, prompt: tr! { "zh-Hans" => "歌曲、歌手、专辑", "en" => "Songs, singers, albums" }, height: 40, font_size: 15) => search.search(draft.query)
+                    Text(content: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search" }, style: large_title)
+                    Search(id: search_box, value: draft.query, prompt: tr! { "zh-Hans" => "歌曲、歌手、专辑", "zh-Hant" => "歌曲、歌手、專輯", "en" => "Songs, singers, albums" }, height: 40, font_size: 15) => search.search(draft.query)
                 }
                 if draft.query != "" && (search.searched != "" || search.searching) {
                     search_kinds(search: search)
@@ -63,11 +63,11 @@ pub fn watch_search_page(
             Column(gap: 6, variant: watch_page) {
                 Row(align: center) {
                     Spacer
-                    Text(content: tr! { "zh-Hans" => "搜索", "en" => "Search" }, style: headline, bold: true)
+                    Text(content: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search" }, style: headline, bold: true)
                     Spacer
                 }
                 Column(variant: watch_inset) {
-                    Search(id: search_box, value: draft.query, prompt: tr! { "zh-Hans" => "歌曲、歌手、专辑", "en" => "Songs, singers, albums" }) => search.search(draft.query)
+                    Search(id: search_box, value: draft.query, prompt: tr! { "zh-Hans" => "歌曲、歌手、专辑", "zh-Hant" => "歌曲、歌手、專輯", "en" => "Songs, singers, albums" }) => search.search(draft.query)
                 }
                 if draft.query == "" {
                     watch_search_home_content(search: search)
@@ -81,7 +81,7 @@ pub fn watch_search_page(
                         retry_search(search: search)
                     } else if !search.searching && search.no_results {
                         Column(gap: 8, padding_y: 20, align: center) {
-                            Text(content: tr! { "zh-Hans" => "没有找到“{text}”相关的结果", "en" => "Nothing found for “{text}”"; text: search.searched }, style: callout, emphasis: secondary)
+                            Text(content: tr! { "zh-Hans" => "没有找到“{text}”相关的结果", "zh-Hant" => "找不到「{text}」的相關結果", "en" => "Nothing found for “{text}”"; text: search.searched }, style: callout, emphasis: secondary)
                         }
                     } else {
                         watch_search_results_content(app: app, search: search)
@@ -100,7 +100,7 @@ pub fn watch_search_page(
 #[component]
 pub fn search_button(#[session] draft: SearchDraft) -> impl View {
     ui! {
-        IconButton(id: open_search, icon: "magnifyingglass", height: 44, font_size: 19, variant: round, label: tr! { "zh-Hans" => "搜索", "en" => "Search" }) => draft.finding.set(true)
+        IconButton(id: open_search, icon: "magnifyingglass", height: 44, font_size: 19, variant: round, label: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search" }) => draft.finding.set(true)
     }
 }
 
@@ -117,7 +117,7 @@ pub fn phone_search(
             Stack(appear: rise, disappear: fade) {
                 // Opaque to the screen's edges, over the tabs and the player.
                 Stack(under_bars: true) {
-                    Canvas(label: tr! { "zh-Hans" => "搜索", "en" => "Search" }) {
+                    Canvas(label: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search" }) {
                         Shape(kind: rect, fill: surface.canvas)
                     }
                 }
@@ -126,8 +126,8 @@ pub fn phone_search(
                 } else {
                     Column(gap: 0) {
                         Row(gap: 12, padding_x: 16, padding_y: 8, align: center) {
-                            Search(id: phone_search_box, value: draft.query, prompt: tr! { "zh-Hans" => "歌曲、歌手、专辑", "en" => "Songs, singers, albums" }) => search.search(draft.query)
-                            Button(id: close_search, label: tr! { "zh-Hans" => "取消", "en" => "Cancel" }, prominence: plain) => draft.finding.set(false)
+                            Search(id: phone_search_box, value: draft.query, prompt: tr! { "zh-Hans" => "歌曲、歌手、专辑", "zh-Hant" => "歌曲、歌手、專輯", "en" => "Songs, singers, albums" }) => search.search(draft.query)
+                            Button(id: close_search, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }, prominence: plain) => draft.finding.set(false)
                         }
                         if draft.query != "" && (search.searched != "" || search.searching) {
                             search_kinds(search: search)
@@ -175,9 +175,9 @@ pub fn search_body(
                 Spacer
                 Column(gap: 12, padding_y: 96, align: center) {
                     Stack(variant: quiet) {
-                        Label(title: tr! { "zh-Hans" => "没有结果", "en" => "No Results" }, icon: "magnifyingglass", display: icon, font_size: 40)
+                        Label(title: tr! { "zh-Hans" => "没有结果", "zh-Hant" => "沒有結果", "en" => "No Results" }, icon: "magnifyingglass", display: icon, font_size: 40)
                     }
-                    Text(content: tr! { "zh-Hans" => "没有找到“{text}”相关的结果", "en" => "Nothing found for “{text}”"; text: search.searched }, style: headline)
+                    Text(content: tr! { "zh-Hans" => "没有找到“{text}”相关的结果", "zh-Hant" => "找不到「{text}」的相關結果", "en" => "Nothing found for “{text}”"; text: search.searched }, style: headline)
                 }
                 Spacer
             }
@@ -192,18 +192,18 @@ pub fn retry_search(search: search::Client) -> impl View {
     ui! {
         if window.watch {
             Column(padding_y: 12, variant: watch_inset) {
-                Button(id: watch_retry_search, label: tr! { "zh-Hans" => "重试在线搜索", "en" => "Retry Online Search" }, width: fill) => search.retry()
+                Button(id: watch_retry_search, label: tr! { "zh-Hans" => "重试在线搜索", "zh-Hant" => "重試線上搜尋", "en" => "Retry Online Search" }, width: fill) => search.retry()
             }
         } else if search.kind == SearchKind::Songs && search.has_local_results {
             Row(padding_x: 12, padding_y: 8) {
-                Button(id: retry_search_inline, label: tr! { "zh-Hans" => "重试在线搜索", "en" => "Retry Online Search" }) => search.retry()
+                Button(id: retry_search_inline, label: tr! { "zh-Hans" => "重试在线搜索", "zh-Hant" => "重試線上搜尋", "en" => "Retry Online Search" }) => search.retry()
                 Spacer
             }
         } else {
             Row {
                 Spacer
                 Column(padding_y: 96, align: center) {
-                    Button(id: retry_search, label: tr! { "zh-Hans" => "重试在线搜索", "en" => "Retry Online Search" }) => search.retry()
+                    Button(id: retry_search, label: tr! { "zh-Hans" => "重试在线搜索", "zh-Hant" => "重試線上搜尋", "en" => "Retry Online Search" }) => search.retry()
                 }
                 Spacer
             }
@@ -220,12 +220,12 @@ pub fn search_kinds(search: search::Client) -> impl View {
                 watch_search_kinds(search: search)
             } else if window.compact {
                 Column(padding_x: 16, padding_y: 6) {
-                    Picker(id: search_kind, label: tr! { "zh-Hans" => "搜索", "en" => "Search For" }, label_hidden: true, selected: search.kind, style: segmented) => search.set_kind(search.kind)
+                    Picker(id: search_kind, label: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search For" }, label_hidden: true, selected: search.kind, style: segmented) => search.set_kind(search.kind)
                 }
             } else {
                 Row(padding_x: 32, padding_y: 6) {
                     Column(width: 440) {
-                        Picker(id: search_kind_wide, label: tr! { "zh-Hans" => "搜索", "en" => "Search For" }, label_hidden: true, selected: search.kind, style: segmented) => search.set_kind(search.kind)
+                        Picker(id: search_kind_wide, label: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search For" }, label_hidden: true, selected: search.kind, style: segmented) => search.set_kind(search.kind)
                     }
                     Spacer
                 }
@@ -238,7 +238,7 @@ pub fn search_kinds(search: search::Client) -> impl View {
 pub fn watch_search_kinds(search: search::Client) -> impl View {
     ui! {
         Column(variant: watch_inset, padding_y: 2) {
-            Picker(id: search_kind, label: tr! { "zh-Hans" => "搜索", "en" => "Search For" }, label_hidden: true, selected: search.kind, style: menu) => search.set_kind(search.kind)
+            Picker(id: search_kind, label: tr! { "zh-Hans" => "搜索", "zh-Hant" => "搜尋", "en" => "Search For" }, label_hidden: true, selected: search.kind, style: menu) => search.set_kind(search.kind)
         }
     }
 }
@@ -256,9 +256,9 @@ pub fn search_home(search: search::Client) -> impl View {
                     if search.has_recent {
                         Column(gap: 12) {
                             Row(gap: 8, align: center) {
-                                Text(content: tr! { "zh-Hans" => "最近搜索", "en" => "Recent" }, style: title3, bold: true)
+                                Text(content: tr! { "zh-Hans" => "最近搜索", "zh-Hant" => "最近的搜尋", "en" => "Recent" }, style: title3, bold: true)
                                 Spacer
-                                IconButton(id: clear_recent, icon: "trash", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "清除最近搜索", "en" => "Clear Recent Searches" }) => search.clear_recent()
+                                IconButton(id: clear_recent, icon: "trash", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "清除最近搜索", "zh-Hant" => "清除最近的搜尋", "en" => "Clear Recent Searches" }) => search.clear_recent()
                             }
                             Flow(gap: 8) {
                                 ForEach(items: search.recent, key: key) |word| {
@@ -270,16 +270,16 @@ pub fn search_home(search: search::Client) -> impl View {
                     // What NetEase searches most, while it is on.
                     if search.netease && (search.has_hot || search.loading) {
                         Column(gap: 8) {
-                            Text(content: tr! { "zh-Hans" => "热搜榜", "en" => "Trending" }, style: title3, bold: true)
+                            Text(content: tr! { "zh-Hans" => "热搜榜", "zh-Hant" => "熱搜榜", "en" => "Trending" }, style: title3, bold: true)
                             Grid(min_width: 300, gap: 4, row_gap: 2, skeleton: search.loading && !search.has_hot, skeleton_count: 10) {
                                 ForEach(items: search.hot, key: key, stagger: 0.02) |word| {
                                     Button(id: hot_word, label: word.word, variant: row) {
                                         Row(gap: 12, padding_x: 10, padding_y: 9, align: center) {
                                             Column(width: 24, align: center) {
                                                 if word.top {
-                                                    Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: word.rank }, style: headline, bold: true, color: accent)
+                                                    Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: word.rank }, style: headline, bold: true, color: accent)
                                                 } else {
-                                                    Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: word.rank }, style: headline, emphasis: tertiary)
+                                                    Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: word.rank }, style: headline, emphasis: tertiary)
                                                 }
                                             }
                                             Column(gap: 2, align: leading) {
@@ -312,9 +312,9 @@ pub fn watch_search_home_content(search: search::Client) -> impl View {
             if search.has_recent {
                 Column(gap: 6) {
                     Row(gap: 8, align: center) {
-                        Text(content: tr! { "zh-Hans" => "最近搜索", "en" => "Recent" }, style: callout, bold: true)
+                        Text(content: tr! { "zh-Hans" => "最近搜索", "zh-Hant" => "最近的搜尋", "en" => "Recent" }, style: callout, bold: true)
                         Spacer
-                        IconButton(id: clear_recent, icon: "trash", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "清除最近搜索", "en" => "Clear Recent Searches" }) => search.clear_recent()
+                        IconButton(id: clear_recent, icon: "trash", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "清除最近搜索", "zh-Hant" => "清除最近的搜尋", "en" => "Clear Recent Searches" }) => search.clear_recent()
                     }
                     Flow(gap: 6) {
                         ForEach(items: search.recent, key: key) |word| {
@@ -325,16 +325,16 @@ pub fn watch_search_home_content(search: search::Client) -> impl View {
             }
             if search.netease && (search.has_hot || search.loading) {
                 Column(gap: 4) {
-                    Text(content: tr! { "zh-Hans" => "热搜榜", "en" => "Trending" }, style: callout, bold: true)
+                    Text(content: tr! { "zh-Hans" => "热搜榜", "zh-Hant" => "熱搜榜", "en" => "Trending" }, style: callout, bold: true)
                     Column(gap: 2, skeleton: search.loading && !search.has_hot) {
                         ForEach(items: search.hot, key: key) |word| {
                             Button(id: hot_word, label: word.word, variant: row) {
                                 Row(gap: 8, padding_x: 8, padding_y: 6, align: center) {
                                     Column(width: 22, align: center) {
                                         if word.top {
-                                            Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: word.rank }, style: callout, bold: true, color: accent)
+                                            Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: word.rank }, style: callout, bold: true, color: accent)
                                         } else {
-                                            Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: word.rank }, style: callout, emphasis: tertiary)
+                                            Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: word.rank }, style: callout, emphasis: tertiary)
                                         }
                                     }
                                     Text(content: word.word, lines: 1)
@@ -356,12 +356,12 @@ pub fn watch_search_results_content(app: enji::Client, search: search::Client) -
             SearchKind::Songs => {
                 Column(gap: 2) {
                     if search.has_local_results {
-                        Text(content: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, style: caption, bold: true)
+                        Text(content: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, style: caption, bold: true)
                         ForEach(items: search.local_results, key: index) |song| {
                             song_row(app: app, song: song, source: Source::LocalResults, full: true, removable: false)
                         }
                         if search.netease {
-                            Text(content: tr! { "zh-Hans" => "网易云音乐", "en" => "NetEase Cloud Music" }, style: caption, bold: true)
+                            Text(content: tr! { "zh-Hans" => "网易云音乐", "zh-Hant" => "網易雲音樂", "en" => "NetEase Cloud Music" }, style: caption, bold: true)
                         }
                     }
                     if search.netease {
@@ -417,9 +417,9 @@ pub fn watch_search_home(search: search::Client) -> impl View {
                 if search.has_recent {
                     Column(gap: 8) {
                         Row(gap: 8, align: center) {
-                            Text(content: tr! { "zh-Hans" => "最近搜索", "en" => "Recent" }, style: callout, bold: true)
+                            Text(content: tr! { "zh-Hans" => "最近搜索", "zh-Hant" => "最近的搜尋", "en" => "Recent" }, style: callout, bold: true)
                             Spacer
-                            IconButton(id: clear_recent, icon: "trash", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "清除最近搜索", "en" => "Clear Recent Searches" }) => search.clear_recent()
+                            IconButton(id: clear_recent, icon: "trash", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "清除最近搜索", "zh-Hant" => "清除最近的搜尋", "en" => "Clear Recent Searches" }) => search.clear_recent()
                         }
                         Flow(gap: 6) {
                             ForEach(items: search.recent, key: key) |word| {
@@ -430,16 +430,16 @@ pub fn watch_search_home(search: search::Client) -> impl View {
                 }
                 if search.netease && (search.has_hot || search.loading) {
                     Column(gap: 6) {
-                        Text(content: tr! { "zh-Hans" => "热搜榜", "en" => "Trending" }, style: callout, bold: true)
+                        Text(content: tr! { "zh-Hans" => "热搜榜", "zh-Hant" => "熱搜榜", "en" => "Trending" }, style: callout, bold: true)
                         Column(gap: 2, skeleton: search.loading && !search.has_hot) {
                             ForEach(items: search.hot, key: key) |word| {
                                 Button(id: hot_word, label: word.word, variant: row) {
                                     Row(gap: 8, padding_x: 8, padding_y: 6, align: center) {
                                         Column(width: 22, align: center) {
                                             if word.top {
-                                                Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: word.rank }, style: callout, bold: true, color: accent)
+                                                Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: word.rank }, style: callout, bold: true, color: accent)
                                             } else {
-                                                Text(content: tr! { "zh-Hans" => "{n}", "en" => "{n}"; n: word.rank }, style: callout, emphasis: tertiary)
+                                                Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: word.rank }, style: callout, emphasis: tertiary)
                                             }
                                         }
                                         Text(content: word.word, lines: 1)
@@ -466,7 +466,7 @@ pub fn search_results(app: enji::Client, search: search::Client) -> impl View {
                     Column(gap: 0, padding_x: if window.watch { 12 } else if window.compact { 8 } else { 24 }, padding_y: 4) {
                         if search.has_local_results {
                             Column(padding_x: 12, padding_y: 8) {
-                                Text(content: tr! { "zh-Hans" => "本地音乐", "en" => "Local Music" }, style: title3, bold: true)
+                                Text(content: tr! { "zh-Hans" => "本地音乐", "zh-Hant" => "本機音樂", "en" => "Local Music" }, style: title3, bold: true)
                             }
                             song_header(app: app)
                             Column(gap: 2) {
@@ -476,7 +476,7 @@ pub fn search_results(app: enji::Client, search: search::Client) -> impl View {
                             }
                             if search.netease {
                                 Column(padding_x: 12, padding_y: 8) {
-                                    Text(content: tr! { "zh-Hans" => "网易云音乐", "en" => "NetEase Cloud Music" }, style: title3, bold: true)
+                                    Text(content: tr! { "zh-Hans" => "网易云音乐", "zh-Hant" => "網易雲音樂", "en" => "NetEase Cloud Music" }, style: title3, bold: true)
                                 }
                             }
                         }

@@ -10,6 +10,7 @@ pub mod live;
 pub mod plays;
 pub mod profile;
 pub mod store;
+pub mod texts;
 
 use enji_protocol::enji::Song;
 use ncm_api_rs::{ApiClient, CryptoType, Query, RequestOption, create_client};

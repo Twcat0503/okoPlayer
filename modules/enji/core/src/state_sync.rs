@@ -78,6 +78,15 @@ fn sync_eq<T: PartialEq + Clone>(
     }
 }
 
+/// A message the core wrote, in the interface's language.
+fn sync_shown(dst: &mut String, src: &String, field: usize, dirty: &mut Vec<usize>) {
+    if src.is_empty() || !enji_kit::texts::traditional() {
+        sync_eq(dst, src, field, dirty);
+    } else {
+        sync_eq(dst, &enji_kit::texts::shown(src), field, dirty);
+    }
+}
+
 #[inline]
 fn sync_copy<T: PartialEq + Copy>(
     dst: &mut T,
@@ -480,15 +489,15 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(scanner_avatar, &src.scanner_avatar, F::SCANNER_AVATAR, dirty);
     sync_copy(saves_code, src.saves_code, F::SAVES_CODE, dirty);
     sync_copy(code_saved, src.code_saved, F::CODE_SAVED, dirty);
-    sync_eq(save_error, &src.save_error, F::SAVE_ERROR, dirty);
+    sync_shown(save_error, &src.save_error, F::SAVE_ERROR, dirty);
     sync_copy(accounts_count, src.accounts_count, F::ACCOUNTS_COUNT, dirty);
     sync_copy(profile_edit_open, src.profile_edit_open, F::PROFILE_EDIT_OPEN, dirty);
     sync_copy(profile_gender, src.profile_gender, F::PROFILE_GENDER, dirty);
     sync_copy(account_busy, src.account_busy, F::ACCOUNT_BUSY, dirty);
-    sync_eq(account_notice, &src.account_notice, F::ACCOUNT_NOTICE, dirty);
+    sync_shown(account_notice, &src.account_notice, F::ACCOUNT_NOTICE, dirty);
     sync_copy(playlist_edit_open, src.playlist_edit_open, F::PLAYLIST_EDIT_OPEN, dirty);
     sync_copy(playlist_edit_busy, src.playlist_edit_busy, F::PLAYLIST_EDIT_BUSY, dirty);
-    sync_eq(playlist_edit_notice, &src.playlist_edit_notice, F::PLAYLIST_EDIT_NOTICE, dirty);
+    sync_shown(playlist_edit_notice, &src.playlist_edit_notice, F::PLAYLIST_EDIT_NOTICE, dirty);
     sync_eq(liked_list, &src.liked_list, F::LIKED_LIST, dirty);
     sync_copy(has_created, src.has_created, F::HAS_CREATED, dirty);
     sync_copy(has_collected, src.has_collected, F::HAS_COLLECTED, dirty);
@@ -533,7 +542,7 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     );
     sync_copy(user_has_top_songs, src.user_has_top_songs, F::USER_HAS_TOP_SONGS, dirty);
     sync_copy(user_loading, src.user_loading, F::USER_LOADING, dirty);
-    sync_eq(user_error, &src.user_error, F::USER_ERROR, dirty);
+    sync_shown(user_error, &src.user_error, F::USER_ERROR, dirty);
     sync_eq(opened, &src.opened, F::OPENED, dirty);
     sync_eq(opened_scroll_key, &src.opened_scroll_key, F::OPENED_SCROLL_KEY, dirty);
     sync_eq(opened_description, &src.opened_description, F::OPENED_DESCRIPTION, dirty);
@@ -724,10 +733,10 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_eq(web_ui_lan_url, &src.web_ui_lan_url, F::WEB_UI_LAN_URL, dirty);
     sync_copy(web_ui_can_open, src.web_ui_can_open, F::WEB_UI_CAN_OPEN, dirty);
     sync_eq(web_ui_error, &src.web_ui_error, F::WEB_UI_ERROR, dirty);
-    sync_eq(notice, &src.notice, F::NOTICE, dirty);
+    sync_shown(notice, &src.notice, F::NOTICE, dirty);
     sync_copy(notice_key, src.notice_key, F::NOTICE_KEY, dirty);
     sync_copy(has_notice, src.has_notice, F::HAS_NOTICE, dirty);
-    sync_eq(error, &src.error, F::ERROR, dirty);
+    sync_shown(error, &src.error, F::ERROR, dirty);
     sync_copy(error_key, src.error_key, F::ERROR_KEY, dirty);
     sync_copy(has_error, src.has_error, F::HAS_ERROR, dirty);
     sync_copy(folder_refused, src.folder_refused, F::FOLDER_REFUSED, dirty);

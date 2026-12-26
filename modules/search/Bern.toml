@@ -3,7 +3,7 @@
 
 [module]
 id = "search"
-name = { "zh-Hans" = "搜索", "en" = "Search" }
+name = { "zh-Hans" = "搜索", "zh-Hant" = "搜尋", "en" = "Search" }
 depends = ["enji"]
 optional = true
 
@@ -21,7 +21,7 @@ package = "search-ui"
 sources = "ui/src"
 
 [languages]
-supported = ["zh-Hans", "en"]
+supported = ["zh-Hans", "zh-Hant", "en"]
 default = "zh-Hans"
 
 # A page of the sidebar. A phone has no tab for it: a round button over
@@ -29,7 +29,7 @@ default = "zh-Hans"
 [[pages]]
 slot = "main"
 id = "search"
-label = { "zh-Hans" = "搜索", "en" = "Search" }
+label = { "zh-Hans" = "搜索", "zh-Hant" = "搜尋", "en" = "Search" }
 icon = "magnifyingglass"
 component = "search_page"
 tab = false
