@@ -1490,3 +1490,37 @@
 "oko.quality.hires" = "Hi-Res";
 "oko.done" = "Done";
 "oko.about.credit" = "Built on Enji and Bern, both MIT licensed";
+
+/* okoPlayer floating lyrics and mini window */
+"oko.floating.lyricsStyle" = "Lyrics Style";
+"oko.floating.size" = "Size";
+"oko.floating.primarySize" = "Primary text size: {size}";
+"oko.floating.secondarySize" = "Secondary text size: {size}";
+"oko.floating.density" = "Mist";
+"oko.floating.densityValue" = "Mist: {value}%";
+"oko.floating.secondLine" = "Second Line";
+"oko.floating.byWord" = "Light Up Word by Word";
+"oko.floating.breaks" = "Fade Out in Breaks";
+"oko.floating.customLook" = "Custom Colors and Effect";
+"oko.floating.customLookNote" = "The theme's colors are used when this is off";
+"oko.floating.primaryColor" = "Primary color";
+"oko.floating.secondaryColor" = "Secondary color";
+"oko.floating.effect" = "Text Effect";
+"oko.floating.miniSize" = "Size";
+"oko.floating.queue" = "Queue";
+"oko.floating.queueCount" = "{count} songs";
+"oko.floating.queueEmpty" = "Queue is Empty";
+"oko.floating.playing" = "Playing";
+"oko.floating.restore" = "Back to Main Window";
+"oko.floating.closeMini" = "Close Mini Window";
+"oko.floating.showCover" = "Show the Cover";
+"oko.floating.showLyrics" = "Show the Lyrics";
+"oko.floating.noLyrics" = "No Lyrics";
+"oko.floating.notPlaying" = "Not Playing";
+"oko.floating.like" = "Like";
+"oko.floating.unlike" = "Unlike";
+"oko.floating.previous" = "Previous";
+"oko.floating.play" = "Play";
+"oko.floating.pause" = "Pause";
+"oko.floating.next" = "Next";
+"oko.floating.progress" = "Progress";

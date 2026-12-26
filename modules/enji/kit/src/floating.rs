@@ -9,7 +9,7 @@ use std::sync::{Mutex, MutexGuard};
 const FILE: &str = "floating.json";
 
 /// Whether the desktop lyrics and the mini window stand on a mist here.
-pub const SUPPORTED: bool = cfg!(target_os = "windows");
+pub const SUPPORTED: bool = cfg!(any(target_os = "windows", target_os = "macos"));
 
 /// What the line below the sung one says.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

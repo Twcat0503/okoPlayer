@@ -2,7 +2,7 @@
 import AppKit
 
 /// Invented content for looking at screens without an account, in debug builds only.
-/// Launch with `-okoSample` and optionally `-okoScreen home|playlist|now` and
+/// Launch with `-okoSample` and optionally `-okoScreen home|playlist|now|lyrics` and
 /// `-okoAppearance light|dark`, which only affects this process.
 /// The engine does not start, so every command does nothing.
 @MainActor
@@ -24,7 +24,31 @@ enum OkoSample {
         return CommandLine.arguments[flag + 1]
     }
 
+    /// The lyrics over a pattern of their own, instead of the main window.
+    static func showLyrics() {
+        NSApplication.shared.windows.filter { $0.isVisible && !($0 is NSPanel) && $0.styleMask.contains(.titled) }
+            .forEach { $0.orderOut(nil) }
+        LyricsSample.show(state: screen == "style" ? "style" : (argument("-okoLyrics") ?? "normal"), appearance: appearance)
+        NSApplication.shared.activate()
+    }
+
+    /// The mini window (and optionally its queue card) over the sample pattern.
+    static func showMini() {
+        NSApplication.shared.windows.filter { $0.isVisible && !($0 is NSPanel) && $0.styleMask.contains(.titled) }
+            .forEach { $0.orderOut(nil) }
+        LyricsSample.showMini(variant: argument("-okoMini") ?? "medium", appearance: appearance)
+        NSApplication.shared.activate()
+    }
+
     static func show(shell: App_ShellDraft, main: App_MainDraft) {
+        if screen == "lyrics" || screen == "style" {
+            showLyrics()
+            return
+        }
+        if screen == "mini" {
+            showMini()
+            return
+        }
         shell.showSample(page: .home)
         main.showSample(now: screen == "now")
         NSApplication.shared.activate()

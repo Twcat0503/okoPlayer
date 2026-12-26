@@ -1490,3 +1490,37 @@
 "oko.quality.hires" = "Hi-Res";
 "oko.done" = "完成";
 "oko.about.credit" = "以 Enji 與 Bern 為基礎打造（兩者皆採 MIT 授權）";
+
+/* okoPlayer floating lyrics and mini window */
+"oko.floating.lyricsStyle" = "歌詞樣式";
+"oko.floating.size" = "大小";
+"oko.floating.primarySize" = "主要歌詞大小：{size}";
+"oko.floating.secondarySize" = "次要歌詞大小：{size}";
+"oko.floating.density" = "霧的濃度";
+"oko.floating.densityValue" = "霧的濃度：{value}%";
+"oko.floating.secondLine" = "第二行";
+"oko.floating.byWord" = "逐字亮起";
+"oko.floating.breaks" = "間奏時淡出";
+"oko.floating.customLook" = "自訂顏色與效果";
+"oko.floating.customLookNote" = "關閉時使用主題的顏色";
+"oko.floating.primaryColor" = "主要歌詞顏色";
+"oko.floating.secondaryColor" = "次要歌詞顏色";
+"oko.floating.effect" = "文字效果";
+"oko.floating.miniSize" = "大小";
+"oko.floating.queue" = "播放佇列";
+"oko.floating.queueCount" = "共 {count} 首";
+"oko.floating.queueEmpty" = "播放佇列是空的";
+"oko.floating.playing" = "播放中";
+"oko.floating.restore" = "回到主視窗";
+"oko.floating.closeMini" = "關閉迷你視窗";
+"oko.floating.showCover" = "顯示封面";
+"oko.floating.showLyrics" = "顯示歌詞";
+"oko.floating.noLyrics" = "沒有歌詞";
+"oko.floating.notPlaying" = "尚未播放";
+"oko.floating.like" = "喜歡";
+"oko.floating.unlike" = "取消喜歡";
+"oko.floating.previous" = "上一首";
+"oko.floating.play" = "播放";
+"oko.floating.pause" = "暫停";
+"oko.floating.next" = "下一首";
+"oko.floating.progress" = "播放進度";

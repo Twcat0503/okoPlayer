@@ -2575,6 +2575,15 @@ extension BernEngine {
         module_enji_scrollTick = 1
         module_enji_lyricLit = -1
         module_enji_lyricMetrics = App_LyricMetrics(desktopCurrent: 28, desktopOther: 24, desktopTrCurrent: 16, desktopTrOther: 15, compactCurrent: 22, compactOther: 18, compactTr: 13, paddingY: 10)
+        module_enji_lyricNow = "夜航的人不問終點"
+        module_enji_lyricsNear = Array(module_enji_lyrics.prefix(5))
+        module_enji_miniHasQueue = true
+        module_oko_mistSupported = true
+        module_oko_lyricDensity = 62
+        module_oko_lyricSecondLine = .next
+        module_oko_lyricByWord = true
+        module_oko_lyricBreaks = true
+        module_enji_desktopStyle = App_DesktopLyricStyle(primarySize: 28, secondarySize: 16, primaryRgb: 0xffffff, secondaryRgb: 0xffffff, opacity: 100, effect: .outline)
 
         if OkoSample.screen == "playlist" {
             module_enji_detail = .playlist
@@ -2585,6 +2594,13 @@ extension BernEngine {
             module_enji_openedMeta = "48 首・3 小時 12 分"
             module_enji_openedDescription = "專心的時候放的，人聲少一點。"
         }
+    }
+
+    func loadSampleFloating(desktopLyricsOn: Bool, queueOpen: Bool) {
+        module_enji_desktopLyrics = desktopLyricsOn
+        module_enji_miniPlaylistOpen = queueOpen
+        module_enji_miniWindow = true
+        module_enji_miniHasQueue = true
     }
 }
 #endif

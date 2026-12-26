@@ -77,6 +77,163 @@ struct AppView_desktop_lyrics_settings: View {
                         }
                         .modifier(BernSurface(style: BernStyles.stackCard))
                     }
+                    if bernEngine.module_oko_mistSupported {
+                        SwiftUI.ZStack(alignment: .center) {
+                            SwiftUI.VStack(alignment: .leading, spacing: 0.0) {
+                                SwiftUI.VStack(alignment: .leading, spacing: 6.0) {
+                                    SwiftUI.Text(verbatim: BernText.format("oko.floating.primarySize", ["size": BernText.arg(bernEngine.module_enji_desktopStyle.primarySize)]))
+                                    .bernFont()
+                                    BernControlledSlider(value: bernEngine.module_enji_desktopStyle.primarySize, minimum: 10.0, maximum: 72.0, step: 1.0, label: tr("oko.floating.size"), labelHidden: true, continuous: true, commit: { newValue in bernEngine.enjiSetDesktopLyricValue(App_DesktopLyricValue.primarySize, newValue, from: bernWindow) })
+                                    .bernControl("desktop_lyrics_settings.floating_primary_size", role: "slider", label: tr("oko.floating.size"), actions: BernControlActions(setNumber: { newValue in bernEngine.enjiSetDesktopLyricValue(App_DesktopLyricValue.primarySize, newValue, from: bernWindow) }, value: { BernText.text(bernEngine.module_enji_desktopStyle.primarySize) }))
+                                }
+                                .padding(.horizontal, 16.0)
+                                .padding(.vertical, 12.0)
+                                SwiftUI.VStack(alignment: .leading) { SwiftUI.Divider() }.padding(.horizontal, 16.0)
+                                SwiftUI.VStack(alignment: .leading, spacing: 6.0) {
+                                    SwiftUI.Text(verbatim: BernText.format("oko.floating.secondarySize", ["size": BernText.arg(bernEngine.module_enji_desktopStyle.secondarySize)]))
+                                    .bernFont()
+                                    BernControlledSlider(value: bernEngine.module_enji_desktopStyle.secondarySize, minimum: 10.0, maximum: 72.0, step: 1.0, label: tr("oko.floating.size"), labelHidden: true, continuous: true, commit: { newValue in bernEngine.enjiSetDesktopLyricValue(App_DesktopLyricValue.secondarySize, newValue, from: bernWindow) })
+                                    .bernControl("desktop_lyrics_settings.floating_secondary_size", role: "slider", label: tr("oko.floating.size"), actions: BernControlActions(setNumber: { newValue in bernEngine.enjiSetDesktopLyricValue(App_DesktopLyricValue.secondarySize, newValue, from: bernWindow) }, value: { BernText.text(bernEngine.module_enji_desktopStyle.secondarySize) }))
+                                }
+                                .padding(.horizontal, 16.0)
+                                .padding(.vertical, 12.0)
+                                SwiftUI.VStack(alignment: .leading) { SwiftUI.Divider() }.padding(.horizontal, 16.0)
+                                SwiftUI.VStack(alignment: .leading, spacing: 6.0) {
+                                    SwiftUI.Text(verbatim: BernText.format("oko.floating.densityValue", ["value": BernText.arg(bernEngine.module_oko_lyricDensity)]))
+                                    .bernFont()
+                                    BernControlledSlider(value: bernEngine.module_oko_lyricDensity, minimum: 0.0, maximum: 100.0, step: 1.0, label: tr("oko.floating.density"), labelHidden: true, continuous: true, commit: { newValue in bernEngine.okoSetLyricDensity(newValue, from: bernWindow) })
+                                    .bernControl("desktop_lyrics_settings.floating_density", role: "slider", label: tr("oko.floating.density"), actions: BernControlActions(setNumber: { newValue in bernEngine.okoSetLyricDensity(newValue, from: bernWindow) }, value: { BernText.text(bernEngine.module_oko_lyricDensity) }))
+                                }
+                                .padding(.horizontal, 16.0)
+                                .padding(.vertical, 12.0)
+                                SwiftUI.VStack(alignment: .leading) { SwiftUI.Divider() }.padding(.horizontal, 16.0)
+                                BernRow(alignment: .center, spacing: 12.0) {
+                                    SwiftUI.Group {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.secondLine"))
+                                        .bernFont()
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    SwiftUI.Picker(selection: SwiftUI.Binding(get: { bernEngine.module_oko_lyricSecondLine }, set: { newValue in bernEngine.okoSetLyricSecondLine(newValue, from: bernWindow) })) {
+                                        SwiftUI.ForEach(App_LyricSecondLine.allCases, id: \.self) { option in
+                                            SwiftUI.Text(verbatim: option.bernLabel).tag(option)
+                                        }
+                                    } label: {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.secondLine"))
+                                    }
+                                    .labelsHidden()
+                                    .pickerStyle(.segmented).tint(SwiftUI.Color.secondary)
+                                    .bernControl("desktop_lyrics_settings.floating_second_line", role: "picker", label: tr("oko.floating.secondLine"), actions: BernControlActions(select: { name in guard let value = App_LyricSecondLine(bernName: name) else { return false }; bernEngine.okoSetLyricSecondLine(value, from: bernWindow); return true }, value: { bernEngine.module_oko_lyricSecondLine.bernName }))
+                                }
+                                .padding(.horizontal, 16.0)
+                                .padding(.vertical, 10.0)
+                                SwiftUI.VStack(alignment: .leading) { SwiftUI.Divider() }.padding(.horizontal, 16.0)
+                                BernRow(alignment: .center, spacing: 12.0) {
+                                    SwiftUI.Group {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.byWord"))
+                                        .bernFont()
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    SwiftUI.Toggle(isOn: SwiftUI.Binding(get: { bernEngine.module_oko_lyricByWord }, set: { newValue in bernEngine.okoSetLyricByWord(newValue, from: bernWindow) })) {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.byWord"))
+                                    }
+                                    .labelsHidden()
+                                    .bernAccentTint()
+                                    .toggleStyle(.switch)
+                                    .bernControl("desktop_lyrics_settings.floating_by_word", role: "switch", label: tr("oko.floating.byWord"), actions: BernControlActions(setBool: { newValue in bernEngine.okoSetLyricByWord(newValue, from: bernWindow) }, value: { bernEngine.module_oko_lyricByWord ? "true" : "false" }))
+                                }
+                                .padding(.horizontal, 16.0)
+                                .padding(.vertical, 10.0)
+                                SwiftUI.VStack(alignment: .leading) { SwiftUI.Divider() }.padding(.horizontal, 16.0)
+                                BernRow(alignment: .center, spacing: 12.0) {
+                                    SwiftUI.Group {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.breaks"))
+                                        .bernFont()
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    SwiftUI.Toggle(isOn: SwiftUI.Binding(get: { bernEngine.module_oko_lyricBreaks }, set: { newValue in bernEngine.okoSetLyricBreaks(newValue, from: bernWindow) })) {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.breaks"))
+                                    }
+                                    .labelsHidden()
+                                    .bernAccentTint()
+                                    .toggleStyle(.switch)
+                                    .bernControl("desktop_lyrics_settings.floating_breaks", role: "switch", label: tr("oko.floating.breaks"), actions: BernControlActions(setBool: { newValue in bernEngine.okoSetLyricBreaks(newValue, from: bernWindow) }, value: { bernEngine.module_oko_lyricBreaks ? "true" : "false" }))
+                                }
+                                .padding(.horizontal, 16.0)
+                                .padding(.vertical, 10.0)
+                            }
+                        }
+                        .modifier(BernSurface(style: BernStyles.stackCard))
+                        SwiftUI.ZStack(alignment: .center) {
+                            SwiftUI.VStack(alignment: .leading, spacing: 0.0) {
+                                BernRow(alignment: .center, spacing: 12.0) {
+                                    SwiftUI.VStack(alignment: .leading, spacing: 2.0) {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.customLook"))
+                                        .bernFont()
+                                        SwiftUI.Text(verbatim: tr("oko.floating.customLookNote"))
+                                        .bernFont(style: "caption")
+                                        .foregroundStyle(.secondary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    SwiftUI.Toggle(isOn: SwiftUI.Binding(get: { bernEngine.module_oko_lyricOwnLook }, set: { newValue in bernEngine.okoSetLyricOwnLook(newValue, from: bernWindow) })) {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.customLook"))
+                                    }
+                                    .labelsHidden()
+                                    .bernAccentTint()
+                                    .toggleStyle(.switch)
+                                    .bernControl("desktop_lyrics_settings.floating_own_look", role: "switch", label: tr("oko.floating.customLook"), actions: BernControlActions(setBool: { newValue in bernEngine.okoSetLyricOwnLook(newValue, from: bernWindow) }, value: { bernEngine.module_oko_lyricOwnLook ? "true" : "false" }))
+                                }
+                                .padding(.horizontal, 16.0)
+                                .padding(.vertical, 10.0)
+                                if bernEngine.module_oko_lyricOwnLook {
+                                    SwiftUI.VStack(alignment: .leading) { SwiftUI.Divider() }.padding(.horizontal, 16.0)
+                                    BernRow(alignment: .center, spacing: 12.0) {
+                                        SwiftUI.Group {
+                                            SwiftUI.Text(verbatim: tr("oko.floating.primaryColor"))
+                                            .bernFont()
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        BernControlledColorPicker(value: Double(bernEngine.module_enji_desktopStyle.primaryRgb), label: tr("oko.floating.primaryColor"), labelHidden: true, commit: { newValue in bernEngine.enjiSetDesktopLyricColor(true, Int64(newValue.rounded()), from: bernWindow) })
+                                        .bernControl("desktop_lyrics_settings.floating_primary_color", role: "color_picker", label: tr("oko.floating.primaryColor"), actions: BernControlActions(setNumber: { newValue in bernEngine.enjiSetDesktopLyricColor(true, Int64(newValue.rounded()), from: bernWindow) }, value: { BernText.text(Double(bernEngine.module_enji_desktopStyle.primaryRgb)) }))
+                                    }
+                                    .padding(.horizontal, 16.0)
+                                    .padding(.vertical, 10.0)
+                                    SwiftUI.VStack(alignment: .leading) { SwiftUI.Divider() }.padding(.horizontal, 16.0)
+                                    BernRow(alignment: .center, spacing: 12.0) {
+                                        SwiftUI.Group {
+                                            SwiftUI.Text(verbatim: tr("oko.floating.secondaryColor"))
+                                            .bernFont()
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        BernControlledColorPicker(value: Double(bernEngine.module_enji_desktopStyle.secondaryRgb), label: tr("oko.floating.secondaryColor"), labelHidden: true, commit: { newValue in bernEngine.enjiSetDesktopLyricColor(false, Int64(newValue.rounded()), from: bernWindow) })
+                                        .bernControl("desktop_lyrics_settings.floating_secondary_color", role: "color_picker", label: tr("oko.floating.secondaryColor"), actions: BernControlActions(setNumber: { newValue in bernEngine.enjiSetDesktopLyricColor(false, Int64(newValue.rounded()), from: bernWindow) }, value: { BernText.text(Double(bernEngine.module_enji_desktopStyle.secondaryRgb)) }))
+                                    }
+                                    .padding(.horizontal, 16.0)
+                                    .padding(.vertical, 10.0)
+                                    SwiftUI.VStack(alignment: .leading) { SwiftUI.Divider() }.padding(.horizontal, 16.0)
+                                    BernRow(alignment: .center, spacing: 12.0) {
+                                        SwiftUI.Group {
+                                            SwiftUI.Text(verbatim: tr("oko.floating.effect"))
+                                            .bernFont()
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        SwiftUI.Picker(selection: SwiftUI.Binding(get: { bernEngine.module_enji_desktopStyle.effect }, set: { newValue in bernEngine.enjiSetDesktopLyricEffect(newValue, from: bernWindow) })) {
+                                            SwiftUI.ForEach(App_DesktopLyricEffect.allCases, id: \.self) { option in
+                                                SwiftUI.Text(verbatim: option.bernLabel).tag(option)
+                                            }
+                                        } label: {
+                                            SwiftUI.Text(verbatim: tr("oko.floating.effect"))
+                                        }
+                                        .labelsHidden()
+                                        .pickerStyle(.menu).tint(nil as SwiftUI.Color?)
+                                        .bernControl("desktop_lyrics_settings.floating_effect", role: "picker", label: tr("oko.floating.effect"), actions: BernControlActions(select: { name in guard let value = App_DesktopLyricEffect(bernName: name) else { return false }; bernEngine.enjiSetDesktopLyricEffect(value, from: bernWindow); return true }, value: { bernEngine.module_enji_desktopStyle.effect.bernName }))
+                                    }
+                                    .padding(.horizontal, 16.0)
+                                    .padding(.vertical, 10.0)
+                                }
+                            }
+                        }
+                        .modifier(BernSurface(style: BernStyles.stackCard))
+                    }
                     if ((!(bernWindow.tv)) && (true)) && (bernEngine.module_enji_desktopStyleSupported) {
                         SwiftUI.ZStack(alignment: .center) {
                             SwiftUI.VStack(alignment: .leading, spacing: 0.0) {

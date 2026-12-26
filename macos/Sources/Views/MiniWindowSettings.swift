@@ -43,6 +43,41 @@ struct AppView_mini_window_settings: View {
                             }
                             .padding(.horizontal, 16.0)
                             .padding(.vertical, 10.0)
+                            if bernEngine.module_oko_mistSupported {
+                                SwiftUI.VStack(alignment: .leading) {
+                                    SwiftUI.Divider()
+                                }
+                                .padding(.horizontal, 16.0)
+                                BernRow(alignment: .center, spacing: 12.0) {
+                                    SwiftUI.VStack(alignment: .center) {
+                                        SwiftUI.ZStack(alignment: .center) {
+                                            SwiftUI.Label(tr("oko.floating.miniSize"), systemImage: "arrow.up.left.and.arrow.down.right")
+                                            .labelStyle(.iconOnly)
+                                            .font(.system(size: 15.0))
+                                        }
+                                        .modifier(BernSurface(style: BernStyles.stackQuiet))
+                                    }
+                                    .frame(width: 22.0, height: nil, alignment: .top)
+                                    SwiftUI.Group {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.miniSize"))
+                                        .bernFont()
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    SwiftUI.Picker(selection: SwiftUI.Binding(get: { bernEngine.module_oko_miniSize }, set: { newValue in bernEngine.okoSetMiniSize(newValue, from: bernWindow) })) {
+                                        SwiftUI.ForEach(App_MiniSize.allCases, id: \.self) { option in
+                                            SwiftUI.Text(verbatim: option.bernLabel).tag(option)
+                                        }
+                                    } label: {
+                                        SwiftUI.Text(verbatim: tr("oko.floating.miniSize"))
+                                    }
+                                    .labelsHidden()
+                                    .pickerStyle(.segmented).tint(SwiftUI.Color.secondary)
+                                    .bernControl("mini_window_settings.mini_size", role: "picker", label: tr("oko.floating.miniSize"), actions: BernControlActions(select: { name in guard let value = App_MiniSize(bernName: name) else { return false }; bernEngine.okoSetMiniSize(value, from: bernWindow); return true }, value: { bernEngine.module_oko_miniSize.bernName }))
+                                }
+                                .padding(.horizontal, 16.0)
+                                .padding(.vertical, 10.0)
+                            }
+                            if !bernEngine.module_oko_mistSupported {
                             SwiftUI.VStack(alignment: .leading) {
                                 SwiftUI.Divider()
                             }
@@ -138,6 +173,7 @@ struct AppView_mini_window_settings: View {
                             }
                             .padding(.horizontal, 16.0)
                             .padding(.vertical, 10.0)
+                            }
                         }
                     }
                     .modifier(BernSurface(style: BernStyles.stackCard))

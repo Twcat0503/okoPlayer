@@ -1490,3 +1490,37 @@
 "oko.quality.hires" = "Hi-Res";
 "oko.done" = "完成";
 "oko.about.credit" = "基于 Enji 与 Bern 打造（两者均采用 MIT 许可证）";
+
+/* okoPlayer floating lyrics and mini window */
+"oko.floating.lyricsStyle" = "歌词样式";
+"oko.floating.size" = "字号";
+"oko.floating.primarySize" = "主行字号：{size}";
+"oko.floating.secondarySize" = "副行字号：{size}";
+"oko.floating.density" = "雾的浓度";
+"oko.floating.densityValue" = "雾的浓度：{value}%";
+"oko.floating.secondLine" = "第二行";
+"oko.floating.byWord" = "逐字亮起";
+"oko.floating.breaks" = "间奏时淡出";
+"oko.floating.customLook" = "自定义颜色与效果";
+"oko.floating.customLookNote" = "关闭时使用主题的颜色";
+"oko.floating.primaryColor" = "主行颜色";
+"oko.floating.secondaryColor" = "副行颜色";
+"oko.floating.effect" = "文字效果";
+"oko.floating.miniSize" = "大小";
+"oko.floating.queue" = "播放列表";
+"oko.floating.queueCount" = "共 {count} 首";
+"oko.floating.queueEmpty" = "播放列表为空";
+"oko.floating.playing" = "播放中";
+"oko.floating.restore" = "回到主窗口";
+"oko.floating.closeMini" = "关闭 Mini 窗口";
+"oko.floating.showCover" = "显示封面";
+"oko.floating.showLyrics" = "显示歌词";
+"oko.floating.noLyrics" = "没有歌词";
+"oko.floating.notPlaying" = "未在播放";
+"oko.floating.like" = "喜欢";
+"oko.floating.unlike" = "取消喜欢";
+"oko.floating.previous" = "上一首";
+"oko.floating.play" = "播放";
+"oko.floating.pause" = "暂停";
+"oko.floating.next" = "下一首";
+"oko.floating.progress" = "播放进度";

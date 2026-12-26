@@ -61,7 +61,10 @@ fn spec() -> bern_ffi::AppSpec {
                 bern_ffi::WindowKind { id: "desktop_lyrics_settings".into(), sessions: vec![], presentation: bern_ffi::runtime::Presentation::Native },
                 bern_ffi::WindowKind { id: "mini".into(), sessions: vec![1], presentation: bern_ffi::runtime::Presentation::Native },
                 bern_ffi::WindowKind { id: "mini_lyric".into(), sessions: vec![], presentation: bern_ffi::runtime::Presentation::Native },
-                bern_ffi::WindowKind { id: "mini_info".into(), sessions: vec![], presentation: bern_ffi::runtime::Presentation::Native }
+                bern_ffi::WindowKind { id: "mini_info".into(), sessions: vec![], presentation: bern_ffi::runtime::Presentation::Native },
+                bern_ffi::WindowKind { id: "lyrics_style".into(), sessions: vec![], presentation: bern_ffi::runtime::Presentation::Native },
+                bern_ffi::WindowKind { id: "mini_card".into(), sessions: vec![], presentation: bern_ffi::runtime::Presentation::Native },
+                bern_ffi::WindowKind { id: "mini_queue".into(), sessions: vec![], presentation: bern_ffi::runtime::Presentation::Native }
             ],
         },
     }

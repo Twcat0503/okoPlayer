@@ -1881,6 +1881,10 @@ final class BernHost {
         let slot = Self.instanceSlot(kindID, key: key)
         guard let context = windows[slot] else {
             #if os(macOS)
+            if let custom = platform.customWindows[kindID] {
+                custom.close()
+                return
+            }
             if let panel = platform.floatingPanels[slot] {
                 panel.close()
             }

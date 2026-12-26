@@ -203,14 +203,30 @@ struct BernApplication: App {
             // for files, AppKit would leave the main window closed.
             UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
             BernEngine.shared.loadSample()
+            if OkoSample.screen == "lyrics" || OkoSample.screen == "style" || OkoSample.screen == "mini" {
+                // What the main window looks like, or that it is closed, is
+                // neither restored nor saved. The main window may not open at
+                // all, so the pattern does not wait for it.
+                UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
+                NotificationCenter.default.addObserver(forName: NSApplication.didFinishLaunchingNotification, object: nil, queue: .main) { _ in
+                    MainActor.assumeIsolated {
+                        if OkoSample.screen == "mini" {
+                            OkoSample.showMini()
+                        } else {
+                            OkoSample.showLyrics()
+                        }
+                    }
+                }
+            }
             return
         }
         #endif
-        BernHost.shared.start(fingerprint: 0x0000000000000000, kinds: [BernWindowKind(id: "main", title: "app.0.2.title", isSettings: false, isDialog: false, isUtility: false, isAttached: false, overlay: nil, defaultSize: CGSize(width: 1280.0, height: 832.0)), BernWindowKind(id: "desktop_lyrics_settings", title: "app.0.3.title", isSettings: false, isDialog: false, isUtility: true, isAttached: false, overlay: "lyrics", defaultSize: CGSize(width: 340.0, height: 520.0)), BernWindowKind(id: "mini", title: "app.0.4.title", isSettings: false, isDialog: false, isUtility: false, isAttached: false, overlay: nil, defaultSize: nil, skipTaskbar: true), BernWindowKind(id: "mini_lyric", title: "app.0.5.title", isSettings: false, isDialog: false, isUtility: false, isAttached: true, overlay: nil, defaultSize: nil), BernWindowKind(id: "mini_info", title: "app.0.6.title", isSettings: false, isDialog: false, isUtility: false, isAttached: true, overlay: nil, defaultSize: nil)], primary: "main") { field, reader in
+        BernHost.shared.start(fingerprint: 0x0000000000000000, kinds: [BernWindowKind(id: "main", title: "app.0.2.title", isSettings: false, isDialog: false, isUtility: false, isAttached: false, overlay: nil, defaultSize: CGSize(width: 1280.0, height: 832.0)), BernWindowKind(id: "desktop_lyrics_settings", title: "app.0.3.title", isSettings: false, isDialog: false, isUtility: true, isAttached: false, overlay: "lyrics", defaultSize: CGSize(width: 340.0, height: 520.0)), BernWindowKind(id: "mini", title: "app.0.4.title", isSettings: false, isDialog: false, isUtility: false, isAttached: false, overlay: nil, defaultSize: nil, skipTaskbar: true), BernWindowKind(id: "mini_lyric", title: "app.0.5.title", isSettings: false, isDialog: false, isUtility: false, isAttached: true, overlay: nil, defaultSize: nil), BernWindowKind(id: "mini_info", title: "app.0.6.title", isSettings: false, isDialog: false, isUtility: false, isAttached: true, overlay: nil, defaultSize: nil), BernWindowKind(id: "lyrics_style", title: "oko.floating.lyricsStyle", isSettings: false, isDialog: false, isUtility: true, isAttached: false, overlay: "floating", defaultSize: CGSize(width: 288.0, height: 356.0)), BernWindowKind(id: "mini_card", title: "app.0.4.title", isSettings: false, isDialog: false, isUtility: false, isAttached: false, overlay: nil, defaultSize: CGSize(width: 320.0, height: 144.0), skipTaskbar: true), BernWindowKind(id: "mini_queue", title: "oko.floating.queue", isSettings: false, isDialog: false, isUtility: true, isAttached: false, overlay: "mini_card", defaultSize: CGSize(width: 288.0, height: 320.0))], primary: "main") { field, reader in
             try BernEngine.shared.bernApply(field, &reader)
         }
         BernStatusArea.shown = true
         SongNotifier.shared.start()
+        FloatingEngine.shared.start()
     }
 
     var body: some Scene {

@@ -1194,6 +1194,7 @@ final class BernHostPlatform {
     @ObservationIgnored var openSettings: OpenSettingsAction?
     @ObservationIgnored var panelFactories: [String: @MainActor (String) -> BernFloatingPanelController] = [:]
     @ObservationIgnored var floatingPanels: [String: BernFloatingPanelController] = [:]
+    @ObservationIgnored var customWindows: [String: (open: @MainActor () -> Void, close: @MainActor () -> Void)] = [:]
     @ObservationIgnored var quitPending = false
     @ObservationIgnored var quitAdvancing = false
     var dialogs: [String] = []
@@ -1367,6 +1368,14 @@ extension BernHost {
         platform.panelFactories[kindID] = factory
     }
 
+    func registerCustomWindow(
+        id kindID: String,
+        open: @escaping @MainActor () -> Void,
+        close: @escaping @MainActor () -> Void
+    ) {
+        platform.customWindows[kindID] = (open, close)
+    }
+
     func releaseFloatingPanel(for context: BernWindowContext) {
         let slot = context.instanceSlot
         guard let controller = platform.floatingPanels[slot],
@@ -1379,6 +1388,10 @@ extension BernHost {
     /// Open a window kind, or bring its instance forward.
     func open(_ kindID: String, key: String = "") {
         guard let kind = kinds.first(where: { $0.id == kindID }), !kind.isAttached else { return }
+        if let custom = platform.customWindows[kindID] {
+            custom.open()
+            return
+        }
         if BernStatusArea.panelWindowID == kindID {
             BernStatusArea.openStatusPanel(kindID)
             return
@@ -1712,6 +1725,8 @@ extension BernHost {
             platform.dialogs.removeSubrange(index...)
         } else if let panelController = context.platform.floatingPanel {
             panelController.close()
+        } else if let custom = platform.customWindows[context.kindID] {
+            custom.close()
         } else if let window = context.nsWindow {
             window.close()
         } else {
@@ -2185,7 +2200,9 @@ final class BernAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        MainActor.assumeIsolated { BernStatusArea.quits }
+        MainActor.assumeIsolated {
+            BernStatusArea.quits && BernHost.shared.windows["mini_card"] == nil && !BernEngine.shared.module_enji_miniWindow
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
