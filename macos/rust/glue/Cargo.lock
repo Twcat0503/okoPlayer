@@ -2312,6 +2312,7 @@ name = "oko-float"
 version = "0.7.5"
 dependencies = [
  "bern",
+ "serde_json",
  "windows 0.62.2",
  "windows-core 0.62.2",
  "windows-numerics",

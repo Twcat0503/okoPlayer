@@ -34,7 +34,9 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png"]
 # File ID and change time from the actual handle; std's Windows accessors are unstable.
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem"] }
+
 # The desktop lyrics on their mist.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 oko-float = { path = "../../../crates/oko-float" }
 
 # A USB DAC to itself: asked of the system's audio service, through Java.

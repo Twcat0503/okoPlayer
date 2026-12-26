@@ -97,4 +97,16 @@ uint8_t bern_log_level(void);
 void bern_log(uint8_t level, const uint8_t *target, size_t target_len, const uint8_t *message, size_t message_len);
 void bern_global_shortcut_set_suspended(uint8_t suspended);
 
+// The floating windows' side of the engine (crates/oko-float/src/mac.rs).
+// Messages are UTF-8 JSON objects, one per call.
+typedef void (*OkoFloatListener)(const uint8_t *json, size_t len);
+// Hear every message from now on; the latest look, mini size and lyrics are
+// told at once. Called from any thread; the bytes live only during the call.
+void oko_float_listen(OkoFloatListener listener);
+// A control of the lyrics was pressed: previous, toggle, next, translation,
+// style, lock, close.
+void oko_float_press(const uint8_t *id, size_t len);
+// The person dragged the mini window to this size: 0 small, 1 medium, 2 large.
+void oko_float_mini_sized(uint8_t size);
+
 #endif

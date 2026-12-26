@@ -10,6 +10,10 @@ publish = false
 [dependencies]
 bern.workspace = true
 
+# What the Mac app is told.
+[target.'cfg(target_os = "macos")'.dependencies]
+serde_json.workspace = true
+
 # The versions Bern's own overlay uses.
 [target.'cfg(windows)'.dependencies]
 windows-core = "0.62"

@@ -5,7 +5,7 @@
 
 mod accounts;
 mod desktop_style;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 mod floating;
 mod fonts;
 mod normalization;
@@ -1866,7 +1866,7 @@ pub async fn run(
     enji_kit::floating::listen(Box::new(move || {
         let _ = floats.send(Job::ShowDesktopLyrics);
     }));
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     floating::keep_mini_size();
     let mut tick = tokio::time::interval(Duration::from_millis(200));
     let mut words = tokio::time::interval(Duration::from_millis(40));
@@ -4776,7 +4776,7 @@ impl Worker {
 
     /// The desktop lyrics where they stand on a mist, and what the app's own
     /// windows stand on.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     fn float_desktop_lyrics(&self) {
         let lit = self.shared.read(|s| (s.desktop_lyrics || s.mini_window) && s.theme == Theme::Oko);
         let cover = self.now_artwork.as_ref().filter(|(token, _)| lit && *token == self.token);
@@ -4790,7 +4790,7 @@ impl Worker {
         }
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     fn float_desktop_lyrics(&self) {}
 
     /// The theme, the cover or a choice changed that the mist is made of.

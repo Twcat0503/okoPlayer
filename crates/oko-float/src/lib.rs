@@ -1,7 +1,8 @@
-//! okoPlayer's desktop lyrics on Windows: the sung line and a second one over
-//! a mist, blurred like glass, whose edge fades into the desktop. The core
-//! tells what to show; the windows, the lighting of the words and the coming
-//! and going between the sung parts run here on a thread of their own.
+//! okoPlayer's desktop lyrics on Windows and macOS: the sung line and a second
+//! one over a mist, blurred like glass, whose edge fades into the desktop. The
+//! core tells what to show. On Windows the windows, the lighting of the words
+//! and the coming and going between the sung parts run here on a thread of
+//! their own; on macOS the Swift app does all that, and is told in JSON.
 //!
 //! The app's own windows stand on the same mist: the card with the lyrics'
 //! style, the mini window and the queue by it.
@@ -12,6 +13,8 @@
 pub use bern::overlay::{Line, Route, TextEffect};
 use std::path::PathBuf;
 
+#[cfg(target_os = "macos")]
+mod mac;
 #[cfg(windows)]
 mod win;
 
@@ -57,7 +60,7 @@ pub struct Look {
 impl Look {
     /// How much what stands on the mist must bring a ground of its own, from 0
     /// to 1: the mist is thinner than designed.
-    #[cfg(any(windows, test))]
+    #[cfg(any(windows, target_os = "macos", test))]
     fn bare(&self) -> f32 {
         if self.low_power {
             return 0.0;
@@ -154,7 +157,9 @@ impl Lyrics {
 pub fn show(lyrics: Lyrics) {
     #[cfg(windows)]
     win::send(win::Message::Show(Box::new(lyrics)));
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    mac::show(&lyrics);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = lyrics;
 }
 
@@ -182,7 +187,9 @@ impl MiniSize {
 pub fn size_mini(size: MiniSize) {
     #[cfg(windows)]
     win::ground::size_mini(size);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    mac::size_mini(size);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = size;
 }
 
@@ -190,7 +197,9 @@ pub fn size_mini(size: MiniSize) {
 pub fn on_mini_sized(hear: impl Fn(MiniSize) + Send + Sync + 'static) {
     #[cfg(windows)]
     win::ground::on_mini_sized(Box::new(hear));
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    mac::on_mini_sized(std::sync::Arc::new(hear));
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = hear;
 }
 
@@ -198,13 +207,17 @@ pub fn on_mini_sized(hear: impl Fn(MiniSize) + Send + Sync + 'static) {
 pub fn dress(look: &Look) {
     #[cfg(windows)]
     win::ground::dress(look);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    mac::dress(look);
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = look;
 }
 
 pub fn hide() {
     #[cfg(windows)]
     win::send(win::Message::Hide);
+    #[cfg(target_os = "macos")]
+    mac::hide();
 }
 
 /// Where to look for the pointer instead of asking the system, for trying
