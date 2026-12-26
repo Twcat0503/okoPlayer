@@ -3014,9 +3014,6 @@ pub fn side_now_cover(app: enji::Client, song: enji::Song) -> impl View {
             Stack(nudge_key: app.cover_pulse, nudge_scale: 1.035, nudge_motion: beat) {
                 Stack(nudge_key: app.cover_pulse_soft, nudge_scale: 1.018, nudge_motion: beat) {
                     Image(source: "assets/cover-place.png", width: 280, height: 280, fit: cover, corner: 18)
-                    if song.artwork.url != "" {
-                        Progress
-                    }
                     if song.cover.url != "" && song.cover.url != song.artwork.url {
                         Image(source: song.cover, width: 280, height: 280, fit: cover, corner: 18)
                     }
@@ -3041,11 +3038,6 @@ pub fn phone_now_cover(app: enji::Client, song: enji::Song) -> impl View {
                 Stack(nudge_key: app.cover_pulse_soft, nudge_scale: 1.018, nudge_motion: beat) {
                     Canvas {}
                     Image(source: "assets/cover-place.png", aspect: 1, fit: cover, corner: 18)
-                    // Only while a picture is coming: a song
-                    // without one keeps the place.
-                    if song.artwork.url != "" {
-                        Progress
-                    }
                     if song.cover.url != "" && song.cover.url != song.artwork.url {
                         Image(source: song.cover, aspect: 1, fit: cover, corner: 18)
                     }
@@ -3078,11 +3070,9 @@ pub fn now_cover(app: enji::Client, song: enji::Song) -> impl View {
                     Canvas(width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }) {
                         Shape(kind: rounded, corner: 20, fill: fill.subtle)
                     }
-                    // Only while a picture is coming: a song without
-                    // one keeps the place.
-                    if song.artwork.url != "" {
-                        Progress
-                    } else {
+                    // No spinner: the picture would only cover it, and turning
+                    // unseen it redraws the window on every frame.
+                    if song.artwork.url == "" {
                         Image(source: "assets/cover-place.png", width: if app.android { 340 } else { 400 }, height: if app.android { 340 } else { 400 }, fit: cover, corner: 20)
                     }
                     if song.cover.url != "" && song.cover.url != song.artwork.url {
@@ -3160,8 +3150,8 @@ pub fn phone_now_playing(
                         // space around it changes its distribution.
                         Column(gap: 0, padding_x: 28, align: center) {
                             Spacer
-                            // A spinner on the cover's place until a picture of
-                            // it comes, the small one first, then the sharp one.
+                            // The cover's place until a picture of it comes, the
+                            // small one first, then the sharp one.
                             // The place is a square picture as the cover is: on
                             // a screen wider than its height leaves, such as the
                             // unfolded iPhone Duo held upright, the cover is
@@ -3260,9 +3250,9 @@ pub fn now_playing(
                 // centered within the full-bleed backdrop.
                 Row(gap: if window.large { 72 } else { 48 }, padding_x: if window.large { 64 } else { 48 }, max_width: 1320, align: center) {
                     Column(gap: 18, width: if app.android { 340 } else { 400 }) {
-                        // A spinner on the cover's place until a picture of it
-                        // comes: the small cover, often loaded already for the
-                        // lists and the player bar, then the sharp one over it.
+                        // The cover's place until a picture of it comes: the
+                        // small cover, often loaded already for the lists and
+                        // the player bar, then the sharp one over it.
                         // A plugin's pulses give it a nudge each, as strong as they are.
                         now_cover(app: app, song: song)
                         Column(gap: 4, align: leading) {
