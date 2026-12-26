@@ -1,17 +1,56 @@
 {
   "fill": {
-    "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+    "linear-gradient": [
+      "srgb:1.00000,0.61569,0.72157,1.00000",
+      "srgb:0.93333,0.27451,0.46275,1.00000"
+    ],
+    "orientation": {
+      "start": {
+        "x": 0.5,
+        "y": 0
+      },
+      "stop": {
+        "x": 0.5,
+        "y": 1
+      }
+    }
   },
   "fill-specializations": [
     {
       "value": {
-        "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+        "linear-gradient": [
+          "srgb:1.00000,0.61569,0.72157,1.00000",
+          "srgb:0.93333,0.27451,0.46275,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1
+          }
+        }
       }
     },
     {
       "appearance": "dark",
       "value": {
-        "solid": "srgb:0.00000,0.00000,0.00000,1.00000"
+        "linear-gradient": [
+          "srgb:0.29020,0.10196,0.17255,1.00000",
+          "srgb:0.12157,0.04314,0.07451,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1
+          }
+        }
       }
     }
   ],
@@ -19,14 +58,14 @@
     {
       "layers": [
         {
-          "image-name": "eq.svg",
-          "name": "eq",
+          "image-name": "play.svg",
+          "name": "play",
           "glass": true,
           "fill-specializations": [
             {
               "appearance": "dark",
               "value": {
-                "solid": "srgb:1.00000,0.02745,0.19608,1.00000"
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
               }
             }
           ]
@@ -34,7 +73,32 @@
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.5
+        "opacity": 0.2
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "blossom.svg",
+          "name": "blossom",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,0.49020,0.62745,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
       },
       "translucency": {
         "enabled": false,

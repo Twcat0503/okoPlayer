@@ -41,7 +41,7 @@ let bernAppBreakpoints = BernBreakpoints(compact: 700.0, medium: 1024.0, expande
 enum BernAccents {
     static func color(_ name: String) -> BernColor? {
         switch name.replacingOccurrences(of: "_", with: "").lowercased() {
-            case "enji": return .fixed(light: 0xD3283A, dark: 0xD3283A)
+            case "enji": return .fixed(light: 0xD12A5F, dark: 0xD12A5F)
             default: return nil
         }
     }

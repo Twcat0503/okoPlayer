@@ -2,15 +2,15 @@ import AppKit
 import SwiftUI
 
 extension Color {
-    /// Accent for text and icons: deeper in light, brighter in dark.
+    /// The blossom pink of the icon, for text and icons: deeper in light, brighter in dark.
     static let okoAccent = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             ? NSColor(srgbRed: 1.0, green: 0.392, blue: 0.439, alpha: 1)
-            : NSColor(srgbRed: 0.827, green: 0.157, blue: 0.227, alpha: 1)
+            : NSColor(srgbRed: 0.820, green: 0.165, blue: 0.373, alpha: 1)
     })
 
     /// Accent for filled controls, which carry white text in both appearances.
-    static let okoFill = Color(.sRGB, red: 0.827, green: 0.157, blue: 0.227)
+    static let okoFill = Color(.sRGB, red: 0.820, green: 0.165, blue: 0.373)
 }
 
 /// A localized string of the app's language.

@@ -58,7 +58,7 @@ struct DailyCard: View {
             title: tr("oko.home.daily"),
             subtitle: tr("oko.home.dailyNote"),
             fill: .okoFill,
-            band: Color(.sRGB, red: 0.56, green: 0.08, blue: 0.13),
+            band: Color(.sRGB, red: 0.54, green: 0.08, blue: 0.24),
             action: { Navigator(engine: engine, window: window, shell: shell, route: route).open(.home, screen: .daily) }
         ) {
             VStack(alignment: .leading, spacing: 0) {
@@ -141,8 +141,8 @@ struct HeartCard: View {
             caption: tr("oko.home.heartCaption"),
             title: tr("oko.home.heart"),
             subtitle: tr("oko.liked"),
-            fill: Color(.sRGB, red: 0.95, green: 0.79, blue: 0.77),
-            band: Color(.sRGB, red: 0.54, green: 0.14, blue: 0.20),
+            fill: Color(.sRGB, red: 0.98, green: 0.82, blue: 0.87),
+            band: Color(.sRGB, red: 0.54, green: 0.12, blue: 0.27),
             ink: .okoFill,
             action: start
         ) {
