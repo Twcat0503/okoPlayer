@@ -74,7 +74,7 @@
 
 設定與工具視窗用 Esc 或 Ctrl+W 關閉後，再切換介面語言，程式會當掉。`patches/bern-escape-close.patch` 改成按鍵處理完才關閉視窗。
 
-`patches/bern-window-mist.patch` 讓視窗可以宣告 `backdrop: "mist"`，站在柔邊的霧上，做法見 `UI_FLOATING.md`。霧建立失敗時改用 Acrylic。
+`patches/bern-window-mist.patch` 讓視窗可以宣告 `backdrop: "mist"`，站在柔邊的霧上，做法見 `UI_FLOATING.md`。霧建立失敗時改用 Acrylic。寬高都能調整的視窗也會記住高度，重新打開時留在原位。
 
 更新 Bern 的版本時，要重新確認這些修正是否還需要、能不能套用。
 

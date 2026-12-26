@@ -15,7 +15,10 @@ mod up_next;
 pub use desktop_style::Edit as DesktopEdit;
 const BERN_HOMEPAGE: &str = "https://bern.aimes-soft.com";
 const MAIN_WINDOW_ID: &str = "main";
-const MINI_WINDOW_ID: &str = "mini";
+/// The mini window is another one where it stands on a mist.
+const MINI_WINDOW_ID: &str = if enji_kit::floating::SUPPORTED { "mini_card" } else { "mini" };
+/// The queue by that one, a window of its own.
+const MINI_QUEUE_ID: &str = "mini_queue";
 const MINI_BAR_HEIGHT: f64 = 48.0;
 const MINI_VOLUME_HEIGHT: f64 = 34.0;
 const MINI_PLAYLIST_HEIGHT: f64 = 300.0;
@@ -1488,10 +1491,12 @@ struct Worker {
     last_playlist_locate: Option<(i64, i64, i64)>,
     /// Playlists whose cached tracks changed locally and must diff on next open.
     dirty_playlists: std::collections::HashSet<(i64, i64)>,
-    /// Short grace window after requesting `bern::window::open("mini")` so
+    /// Short grace window after requesting `bern::window::open(MINI_WINDOW_ID)` so
     /// `tick()` does not flip `mini_window` back to false before the UI thread
     /// registers the newly opened window.
     mini_opening_until: Option<Instant>,
+    /// The same for the queue by it.
+    mini_queue_until: Option<Instant>,
     /// System-installed font family names enumerated lazily when font settings open.
     system_fonts: Vec<String>,
     system_fonts_loaded: bool,
@@ -1801,6 +1806,7 @@ pub async fn run(
         last_playlist_locate: None,
         dirty_playlists: Default::default(),
         mini_opening_until: None,
+        mini_queue_until: None,
         system_fonts: Vec::new(),
         system_fonts_loaded: false,
         system_fonts_loading: false,
@@ -1860,6 +1866,8 @@ pub async fn run(
     enji_kit::floating::listen(Box::new(move || {
         let _ = floats.send(Job::ShowDesktopLyrics);
     }));
+    #[cfg(windows)]
+    floating::keep_mini_size();
     let mut tick = tokio::time::interval(Duration::from_millis(200));
     let mut words = tokio::time::interval(Duration::from_millis(40));
     loop {
@@ -2795,6 +2803,9 @@ impl Worker {
                 s.mini_volume_open = !s.mini_volume_open;
             }),
             Job::ToggleMiniPlaylist => {
+                if enji_kit::floating::SUPPORTED {
+                    return self.toggle_mini_queue();
+                }
                 let mut opened = false;
                 self.shared.update(|s| {
                     s.mini_playlist_open = !s.mini_playlist_open;
@@ -4763,13 +4774,17 @@ impl Worker {
         );
     }
 
-    /// The desktop lyrics where they stand on a mist.
+    /// The desktop lyrics where they stand on a mist, and what the app's own
+    /// windows stand on.
     #[cfg(windows)]
     fn float_desktop_lyrics(&self) {
-        let lit = self.shared.read(|s| s.desktop_lyrics && s.theme == Theme::Oko);
+        let lit = self.shared.read(|s| (s.desktop_lyrics || s.mini_window) && s.theme == Theme::Oko);
         let cover = self.now_artwork.as_ref().filter(|(token, _)| lit && *token == self.token);
         let glow = cover.map(|(token, bytes)| floating::glow(*token, bytes)).unwrap_or_default();
-        match self.shared.read(|s| floating::lyrics(s, &self.lines, glow)) {
+        let mist = self.shared.read(|s| floating::mist(s, glow));
+        oko_float::dress(&mist);
+        oko_float::size_mini(floating::mini_size());
+        match self.shared.read(|s| floating::lyrics(s, &self.lines, mist)) {
             Some(lyrics) => oko_float::show(lyrics),
             None => oko_float::hide(),
         }
@@ -4804,13 +4819,64 @@ impl Worker {
         if !self.shared.read(|s| s.mini_window_supported) {
             return;
         }
+        self.open_mini_window();
+        bern::window::close(MAIN_WINDOW_ID);
+    }
+
+    fn open_mini_window(&mut self) {
         self.ensure_left_lyrics();
         self.mini_opening_until = Some(Instant::now() + MINI_OPEN_GRACE);
         self.shared.update(|s| {
             s.mini_window = true;
         });
+        // Its mist and its size are there before it is.
+        self.desktop_look_changed();
         bern::window::open(MINI_WINDOW_ID);
-        bern::window::close(MAIN_WINDOW_ID);
+    }
+
+    /// The mini window is gone, and what belongs to it goes along.
+    fn mini_window_closed(&mut self) {
+        self.mini_opening_until = None;
+        self.mini_queue_until = None;
+        if enji_kit::floating::SUPPORTED {
+            bern::window::close(MINI_QUEUE_ID);
+        }
+        self.shared.update(|s| {
+            s.mini_window = false;
+            s.mini_volume_open = false;
+            s.mini_playlist_open = false;
+        });
+    }
+
+    /// Show the queue in the window by the mini one, or put it away.
+    fn toggle_mini_queue(&mut self) {
+        let open = !self.shared.read(|s| s.mini_playlist_open);
+        self.mini_queue_until = open.then(|| Instant::now() + MINI_OPEN_GRACE);
+        self.shared.update(|s| {
+            s.mini_playlist_open = open;
+            if open {
+                s.mini_playlist_scroll_tick += 1;
+            }
+        });
+        if open {
+            bern::window::open(MINI_QUEUE_ID);
+            self.prefetch_queue_covers();
+        } else {
+            bern::window::close(MINI_QUEUE_ID);
+        }
+    }
+
+    /// The queue may be closed by itself.
+    fn sync_mini_queue_open(&mut self) {
+        if !enji_kit::floating::SUPPORTED || !self.shared.read(|s| s.mini_playlist_open) {
+            return;
+        }
+        if bern::window::is_open(MINI_QUEUE_ID) {
+            self.mini_queue_until = None;
+        } else if self.mini_queue_until.is_none_or(|until| Instant::now() >= until) {
+            self.mini_queue_until = None;
+            self.shared.update(|s| s.mini_playlist_open = false);
+        }
     }
 
     fn set_mini_window(&mut self, shown: bool) {
@@ -4818,20 +4884,9 @@ impl Worker {
             return;
         }
         if shown {
-            self.ensure_left_lyrics();
-            self.mini_opening_until = Some(Instant::now() + MINI_OPEN_GRACE);
-            self.shared.update(|s| {
-                s.mini_window = true;
-            });
-            bern::window::open(MINI_WINDOW_ID);
+            self.open_mini_window();
         } else {
-            self.mini_opening_until = None;
-            bern::window::close(MINI_WINDOW_ID);
-            self.shared.update(|s| {
-                s.mini_window = false;
-                s.mini_volume_open = false;
-                s.mini_playlist_open = false;
-            });
+            self.close_mini_window();
         }
     }
 
@@ -4848,24 +4903,13 @@ impl Worker {
     }
 
     fn restore_from_mini(&mut self) {
-        self.mini_opening_until = None;
         bern::window::open(MAIN_WINDOW_ID);
-        bern::window::close(MINI_WINDOW_ID);
-        self.shared.update(|s| {
-            s.mini_window = false;
-            s.mini_volume_open = false;
-            s.mini_playlist_open = false;
-        });
+        self.close_mini_window();
     }
 
     fn close_mini_window(&mut self) {
-        self.mini_opening_until = None;
         bern::window::close(MINI_WINDOW_ID);
-        self.shared.update(|s| {
-            s.mini_window = false;
-            s.mini_volume_open = false;
-            s.mini_playlist_open = false;
-        });
+        self.mini_window_closed();
     }
 
     fn sync_mini_window_open(&mut self) {
@@ -4879,7 +4923,9 @@ impl Worker {
                 self.shared.update(|s| {
                     s.mini_window = true;
                 });
+                self.desktop_look_changed();
             }
+            self.sync_mini_queue_open();
             return;
         }
         if self.mini_opening_until.is_some_and(|until| Instant::now() < until) {
@@ -4887,11 +4933,7 @@ impl Worker {
         }
         self.mini_opening_until = None;
         if self.shared.read(|s| s.mini_window) {
-            self.shared.update(|s| {
-                s.mini_window = false;
-                s.mini_volume_open = false;
-                s.mini_playlist_open = false;
-            });
+            self.mini_window_closed();
         }
     }
 
@@ -9915,6 +9957,7 @@ mod seek_sync_tests {
             last_playlist_locate: None,
             dirty_playlists: HashSet::new(),
             mini_opening_until: None,
+            mini_queue_until: None,
             system_fonts: Vec::new(),
             system_fonts_loaded: true,
             system_fonts_loading: false,

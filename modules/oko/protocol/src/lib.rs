@@ -67,6 +67,17 @@ pub mod oko {
         None,
     }
 
+    /// How large the mini window is.
+    #[value]
+    pub enum MiniSize {
+        #[label(tr! { "zh-Hans" => "小", "zh-Hant" => "小", "en" => "Small" })]
+        Small,
+        #[label(tr! { "zh-Hans" => "中", "zh-Hant" => "中", "en" => "Medium" })]
+        Medium,
+        #[label(tr! { "zh-Hans" => "大", "zh-Hant" => "大", "en" => "Large" })]
+        Large,
+    }
+
     #[state]
     pub struct State {
         /// Songs similar to the ones asked about.
@@ -98,6 +109,7 @@ pub mod oko {
         pub lyric_density: f64,
         /// In the colours and the effect of the core's style, not the theme's.
         pub lyric_own_look: bool,
+        pub mini_size: MiniSize,
     }
 
     #[commands]
@@ -128,5 +140,6 @@ pub mod oko {
         /// The sung line of the desktop lyrics in points, and the second one
         /// along with it.
         fn set_floating_size(&mut self, points: f64) -> Result<(), CommandError>;
+        fn set_mini_size(&mut self, size: MiniSize) -> Result<(), CommandError>;
     }
 }

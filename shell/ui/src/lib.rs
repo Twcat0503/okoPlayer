@@ -193,6 +193,37 @@ style! {
         pressed: scale(0.90, press),
         settle: snappy,
     }
+    // The mini window on its mist, and the queue by it.
+    IconButton.card {
+        corner: 8,
+        foreground: icon.primary,
+        hover: background(fill.subtle),
+        pressed: scale(0.90, press),
+        settle: snappy,
+    }
+    IconButton.card_on {
+        corner: 8,
+        foreground: accent,
+        hover: background(fill.subtle),
+        pressed: scale(0.90, press),
+        settle: snappy,
+    }
+    IconButton.card_play {
+        corner: 18,
+        background: accent,
+        foreground: on_accent,
+        hover: scale(1.05, snappy),
+        pressed: scale(0.92, press),
+        settle: snappy,
+    }
+    IconButton.card_filled {
+        corner: 8,
+        background: color(light: "#E9E9EC", dark: "#3A3A3F"),
+        foreground: icon.primary,
+        hover: background(color(light: "#DCDCE0", dark: "#4A4A50")),
+        pressed: scale(0.90, press),
+        settle: snappy,
+    }
     Button.mini_row {
         corner: 0,
         hover: background(fill.subtle),
@@ -293,6 +324,42 @@ pub fn app(
                 backdrop: "mist"
             ) {
                 Slot(id: lyrics_style_card)
+            }
+            // Where they stand on a mist, the mini window is a card in one of
+            // three sizes, and the queue another by it.
+            Window(
+                id: mini_card,
+                title: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" },
+                initial: closed,
+                chrome: borderless,
+                width: 320,
+                height: 144,
+                min_width: 256,
+                max_width: 320,
+                min_height: 72,
+                max_height: 432,
+                resizable: both,
+                always_on_top: true,
+                skip_taskbar: true,
+                persist_frame: true,
+                hover_leave_delay: 0.14,
+                backdrop: "mist"
+            ) {
+                Slot(id: mini_card)
+            }
+            Window(
+                id: mini_queue,
+                title: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" },
+                initial: closed,
+                role: utility,
+                overlay: "mini_card",
+                chrome: borderless,
+                width: 288,
+                height: 320,
+                resizable: none,
+                backdrop: "mist"
+            ) {
+                Slot(id: mini_queue)
             }
             Window(
                 id: mini,

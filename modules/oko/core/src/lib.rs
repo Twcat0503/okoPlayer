@@ -11,7 +11,7 @@ use bern::CommandError;
 use enji_kit::{convert, downloads, floating, output};
 use enji_protocol::enji::{self, DesktopLyricValue, Song, Source};
 use oko_protocol::oko::{
-    self, DownloadFolders, DownloadNaming, DownloadQuality, LyricSecondLine, SoundOutput, State,
+    self, DownloadFolders, DownloadNaming, DownloadQuality, LyricSecondLine, MiniSize, SoundOutput, State,
 };
 use serde_json::Value;
 use std::{
@@ -74,6 +74,7 @@ impl Default for OkoEngine {
                 lyric_breaks: lyrics.breaks,
                 lyric_density: lyrics.density,
                 lyric_own_look: lyrics.own_look,
+                mini_size: mini_size_of(lyrics.mini),
             },
             inbox: Arc::default(),
             load: 0,
@@ -121,6 +122,14 @@ fn second_line_of(second: floating::SecondLine) -> LyricSecondLine {
         floating::SecondLine::Translation => LyricSecondLine::Translation,
         floating::SecondLine::Next => LyricSecondLine::Next,
         floating::SecondLine::None => LyricSecondLine::None,
+    }
+}
+
+fn mini_size_of(size: floating::MiniSize) -> MiniSize {
+    match size {
+        floating::MiniSize::Small => MiniSize::Small,
+        floating::MiniSize::Medium => MiniSize::Medium,
+        floating::MiniSize::Large => MiniSize::Large,
     }
 }
 
@@ -213,7 +222,8 @@ impl OkoEngine {
             !self.state.output.is_empty() && !names.iter().any(|name| *name == self.state.output);
     }
 
-    /// Show how the desktop lyrics float; whether that changed.
+    /// Show how the desktop lyrics and the mini window float; whether that
+    /// changed.
     fn show_floating(&mut self) -> bool {
         let choices = floating::choices();
         if choices == self.floating {
@@ -225,6 +235,7 @@ impl OkoEngine {
         self.state.lyric_breaks = choices.breaks;
         self.state.lyric_density = choices.density;
         self.state.lyric_own_look = choices.own_look;
+        self.state.mini_size = mini_size_of(choices.mini);
         true
     }
 
@@ -377,6 +388,16 @@ impl oko::Commands for OkoEngine {
         enji::calls::set_desktop_lyric_value(DesktopLyricValue::PrimarySize, points);
         enji::calls::set_desktop_lyric_value(DesktopLyricValue::SecondarySize, (points * SECOND_SIZE).round());
         Ok(())
+    }
+
+    fn set_mini_size(&mut self, size: MiniSize) -> Result<(), CommandError> {
+        self.choose_floating(|choices| {
+            choices.mini = match size {
+                MiniSize::Small => floating::MiniSize::Small,
+                MiniSize::Medium => floating::MiniSize::Medium,
+                MiniSize::Large => floating::MiniSize::Large,
+            }
+        })
     }
 
     fn netease_changed(&mut self, on: bool) -> Result<(), CommandError> {

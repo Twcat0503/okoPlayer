@@ -3,6 +3,9 @@
 //! tells what to show; the windows, the lighting of the words and the coming
 //! and going between the sung parts run here on a thread of their own.
 //!
+//! The app's own windows stand on the same mist: the card with the lyrics'
+//! style, the mini window and the queue by it.
+//!
 //! Presses of the controls come back through `bern::overlay::take_presses`,
 //! as those of Bern's own overlays do.
 
@@ -153,6 +156,50 @@ pub fn show(lyrics: Lyrics) {
     win::send(win::Message::Show(Box::new(lyrics)));
     #[cfg(not(windows))]
     let _ = lyrics;
+}
+
+/// The sizes of the mini window.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MiniSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+impl MiniSize {
+    /// How wide and how high.
+    pub fn points(self) -> (f32, f32) {
+        match self {
+            Self::Small => (256.0, 72.0),
+            Self::Medium => (320.0, 144.0),
+            Self::Large => (288.0, 432.0),
+        }
+    }
+}
+
+/// The size the mini window has from now on, open or not.
+pub fn size_mini(size: MiniSize) {
+    #[cfg(windows)]
+    win::ground::size_mini(size);
+    #[cfg(not(windows))]
+    let _ = size;
+}
+
+/// Hear of the size the person drags the mini window to.
+pub fn on_mini_sized(hear: impl Fn(MiniSize) + Send + Sync + 'static) {
+    #[cfg(windows)]
+    win::ground::on_mini_sized(Box::new(hear));
+    #[cfg(not(windows))]
+    let _ = hear;
+}
+
+/// What the mist below the app's own windows looks like from now on.
+pub fn dress(look: &Look) {
+    #[cfg(windows)]
+    win::ground::dress(look);
+    #[cfg(not(windows))]
+    let _ = look;
 }
 
 pub fn hide() {

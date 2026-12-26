@@ -3,7 +3,7 @@
 
 use super::{desktop_style, fonts};
 use crate::lyrics::Line;
-use enji_kit::floating::{self, SecondLine};
+use enji_kit::floating::{self, MiniSize, SecondLine};
 use enji_protocol::enji::{DesktopLyricEffect, LowPowerMode, State, Theme};
 use oko_float::{Look, Lyrics, Names, Route, TextEffect};
 use std::sync::Mutex;
@@ -84,9 +84,47 @@ fn kana(text: &str) -> bool {
     text.chars().any(|c| matches!(c, '\u{3041}'..='\u{30ff}'))
 }
 
+/// The mist itself, below the lyrics and the app's own windows alike.
+pub(super) fn mist(s: &State, glow: Vec<[u8; 3]>) -> Look {
+    Look {
+        theme: match s.theme {
+            Theme::System => oko_float::Theme::System,
+            Theme::Light => oko_float::Theme::Light,
+            Theme::Dark => oko_float::Theme::Dark,
+            Theme::Oko => oko_float::Theme::Oko,
+        },
+        density: floating::choices().density,
+        glow,
+        low_power: matches!(s.low_power, LowPowerMode::On),
+        ..Look::default()
+    }
+}
+
+/// The size chosen for the mini window.
+pub(super) fn mini_size() -> oko_float::MiniSize {
+    match floating::choices().mini {
+        MiniSize::Small => oko_float::MiniSize::Small,
+        MiniSize::Medium => oko_float::MiniSize::Medium,
+        MiniSize::Large => oko_float::MiniSize::Large,
+    }
+}
+
+/// Keep the size the mini window is dragged to.
+pub(super) fn keep_mini_size() {
+    oko_float::on_mini_sized(|size| {
+        floating::choose(|choices| {
+            choices.mini = match size {
+                oko_float::MiniSize::Small => MiniSize::Small,
+                oko_float::MiniSize::Medium => MiniSize::Medium,
+                oko_float::MiniSize::Large => MiniSize::Large,
+            }
+        });
+    });
+}
+
 /// What the desktop lyrics show of `s`; nothing when they are off or no song
-/// is on. `glow` is the cover's colours.
-pub(super) fn lyrics(s: &State, lines: &[Line], glow: Vec<[u8; 3]>) -> Option<Lyrics> {
+/// is on.
+pub(super) fn lyrics(s: &State, lines: &[Line], mist: Look) -> Option<Lyrics> {
     let song = s.current.as_ref().filter(|_| s.desktop_lyrics)?;
     let choices = floating::choices();
     let (clock, since) = enji_kit::live::read(|live| (live.clock, live.since));
@@ -137,13 +175,6 @@ pub(super) fn lyrics(s: &State, lines: &[Line], glow: Vec<[u8; 3]>) -> Option<Ly
         playing: s.playing,
         translated: choices.second == SecondLine::Translation,
         look: Look {
-            theme: match s.theme {
-                Theme::System => oko_float::Theme::System,
-                Theme::Light => oko_float::Theme::Light,
-                Theme::Dark => oko_float::Theme::Dark,
-                Theme::Oko => oko_float::Theme::Oko,
-            },
-            density: choices.density,
             own: choices.own_look.then_some(match style.effect {
                 DesktopLyricEffect::None => TextEffect::None,
                 DesktopLyricEffect::Shadow => TextEffect::Shadow,
@@ -153,8 +184,7 @@ pub(super) fn lyrics(s: &State, lines: &[Line], glow: Vec<[u8; 3]>) -> Option<Ly
             font_files: s.custom_fonts.iter().map(|font| crate::store::fonts_dir().join(&font.file)).collect(),
             traditional: enji_kit::texts::traditional(),
             japanese: [japanese, japanese && !translates],
-            glow,
-            low_power: matches!(s.low_power, LowPowerMode::On),
+            ..mist
         },
         names: names(),
     })

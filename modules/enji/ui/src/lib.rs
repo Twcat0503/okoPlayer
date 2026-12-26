@@ -6384,38 +6384,42 @@ pub fn mini_window_settings(app: enji::Client) -> impl View {
                             Spacer
                             Switch(id: mini_window_shown, label: tr! { "zh-Hans" => "显示 Mini 窗口", "zh-Hant" => "顯示迷你視窗", "en" => "Show Mini Window" }, label_hidden: true, checked: app.mini_window, style: switch) => app.set_mini_window(app.mini_window)
                         }
-                        Column(padding_x: 16) { Divider }
-                        Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                            Column(width: 22, align: center) {
-                                Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "毛玻璃背景", "zh-Hant" => "半透明背景", "en" => "Translucent Background" }, icon: "sparkles", display: icon, font_size: 15)
+                        Slot(id: mini_window_size)
+                        // On a mist the card follows the app's own look.
+                        if !app.windows {
+                            Column(padding_x: 16) { Divider }
+                            Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                                Column(width: 22, align: center) {
+                                    Stack(variant: quiet) {
+                                        Label(title: tr! { "zh-Hans" => "毛玻璃背景", "zh-Hant" => "半透明背景", "en" => "Translucent Background" }, icon: "sparkles", display: icon, font_size: 15)
+                                    }
                                 }
+                                Text(content: tr! { "zh-Hans" => "毛玻璃背景", "zh-Hant" => "半透明背景", "en" => "Translucent Background" })
+                                Spacer
+                                Switch(id: mini_window_blur, label: tr! { "zh-Hans" => "毛玻璃背景", "zh-Hant" => "半透明背景", "en" => "Translucent Background" }, label_hidden: true, checked: app.mini_window_blur, style: switch) => app.set_mini_window_blur(app.mini_window_blur)
                             }
-                            Text(content: tr! { "zh-Hans" => "毛玻璃背景", "zh-Hant" => "半透明背景", "en" => "Translucent Background" })
-                            Spacer
-                            Switch(id: mini_window_blur, label: tr! { "zh-Hans" => "毛玻璃背景", "zh-Hant" => "半透明背景", "en" => "Translucent Background" }, label_hidden: true, checked: app.mini_window_blur, style: switch) => app.set_mini_window_blur(app.mini_window_blur)
-                        }
-                        Column(padding_x: 16) { Divider }
-                        Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                            Column(width: 22, align: center) {
-                                Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "外观", "zh-Hant" => "外觀", "en" => "Appearance" }, icon: "paintpalette", display: icon, font_size: 15)
+                            Column(padding_x: 16) { Divider }
+                            Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                                Column(width: 22, align: center) {
+                                    Stack(variant: quiet) {
+                                        Label(title: tr! { "zh-Hans" => "外观", "zh-Hant" => "外觀", "en" => "Appearance" }, icon: "paintpalette", display: icon, font_size: 15)
+                                    }
                                 }
+                                Text(content: tr! { "zh-Hans" => "外观", "zh-Hant" => "外觀", "en" => "Appearance" })
+                                Spacer
+                                Picker(id: mini_window_theme, label: tr! { "zh-Hans" => "外观", "zh-Hant" => "外觀", "en" => "Appearance" }, label_hidden: true, selected: app.mini_window_theme, style: segmented) => app.set_mini_window_theme(app.mini_window_theme)
                             }
-                            Text(content: tr! { "zh-Hans" => "外观", "zh-Hant" => "外觀", "en" => "Appearance" })
-                            Spacer
-                            Picker(id: mini_window_theme, label: tr! { "zh-Hans" => "外观", "zh-Hant" => "外觀", "en" => "Appearance" }, label_hidden: true, selected: app.mini_window_theme, style: segmented) => app.set_mini_window_theme(app.mini_window_theme)
-                        }
-                        Column(padding_x: 16) { Divider }
-                        Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                            Column(width: 22, align: center) {
-                                Stack(variant: quiet) {
-                                    Label(title: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" }, icon: "captions.bubble", display: icon, font_size: 15)
+                            Column(padding_x: 16) { Divider }
+                            Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                                Column(width: 22, align: center) {
+                                    Stack(variant: quiet) {
+                                        Label(title: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" }, icon: "captions.bubble", display: icon, font_size: 15)
+                                    }
                                 }
+                                Text(content: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" })
+                                Spacer
+                                Picker(id: mini_window_lyric_effect, label: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" }, label_hidden: true, selected: app.mini_window_lyric_effect, style: menu) => app.set_mini_window_lyric_effect(app.mini_window_lyric_effect)
                             }
-                            Text(content: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" })
-                            Spacer
-                            Picker(id: mini_window_lyric_effect, label: tr! { "zh-Hans" => "文字效果", "zh-Hant" => "文字效果", "en" => "Text Effect" }, label_hidden: true, selected: app.mini_window_lyric_effect, style: menu) => app.set_mini_window_lyric_effect(app.mini_window_lyric_effect)
                         }
                     }
                 }

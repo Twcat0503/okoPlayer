@@ -3,13 +3,16 @@
 //! while the pointer is there.
 
 mod access;
-mod ground;
+pub mod ground;
+mod mini;
 mod mist;
 mod paint;
+mod twig;
 
 use crate::{Ease, ID, LINGER, Line, Lyrics};
 use mist::{EDGE, Matter, Mist};
 use paint::{Key, MARGIN_Y, Painter, Palette, Picture, Sheet, System};
+use twig::TwigWindow;
 use std::cell::RefCell;
 use std::sync::{Mutex, mpsc};
 use std::time::{Duration, Instant};
@@ -173,9 +176,7 @@ struct Stage {
     text: HWND,
     bar: HWND,
     tip: HWND,
-    twig: HWND,
-    /// Which twig the window shows: from where to where, and in what.
-    grown: Option<(RECT, RECT, Palette)>,
+    twig: TwigWindow,
     mist: Option<Mist>,
     painter: Painter,
     system: System,
@@ -343,7 +344,6 @@ impl Stage {
                 if anew {
                     self.linger = Some(Instant::now() + Duration::from_secs_f64(LINGER));
                 }
-                ground::dress(&lyrics.look);
                 self.lyrics = Some(*lyrics);
                 self.refresh();
             }
@@ -524,20 +524,7 @@ impl Stage {
     fn grow(&mut self) {
         let card = if self.carded && self.lyrics.is_some() { ground::card() } else { None };
         let next = card.zip(self.drawn.as_ref()).map(|(card, drawn)| (self.whole(), card, drawn.palette.clone()));
-        if next == self.grown {
-            return;
-        }
-        let laid = next.as_ref().and_then(|(from, to, palette)| {
-            self.painter
-                .twig(from, to, palette, self.scale)
-                .inspect_err(|error| bern::logs::warn!("the lyrics float: drawing the twig failed: {error}"))
-                .ok()?
-        });
-        if let Some((sheet, at)) = &laid {
-            put(self.twig, sheet, *at, 1.0);
-        }
-        self.visible(self.twig, laid.is_some());
-        self.grown = next;
+        self.twig.grow(&self.painter, next, self.scale);
     }
 
     /// Where the controls' window is.
@@ -1005,7 +992,7 @@ fn set_up() -> Result<Stage> {
         let ground = window(w!("OkoMist"), mist_proc, WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP, None)?;
         let text = window(w!("OkoLyrics"), text_proc, WINDOW_EX_STYLE(0), Some(ground))?;
         let bar = window(w!("OkoLyricsBar"), bar_proc, WINDOW_EX_STYLE(0), Some(text))?;
-        let twig = window(w!("OkoTwig"), mist_proc, WS_EX_TRANSPARENT, Some(ground))?;
+        let twig = TwigWindow::new(Some(ground))?;
         let classes = INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_BAR_CLASSES };
         let _ = InitCommonControlsEx(&classes);
         let tip = CreateWindowExW(
@@ -1029,7 +1016,6 @@ fn set_up() -> Result<Stage> {
             bar,
             tip,
             twig,
-            grown: None,
             mist,
             painter: Painter::new()?,
             system: System::now(),

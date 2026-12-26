@@ -7,7 +7,7 @@ fn main() {
     use windows::core::w;
 
     unsafe extern "C" {
-        fn oko_float_stand(hwnd: isize, by_lyrics: u8) -> u8;
+        fn oko_float_stand(hwnd: isize, id: *const u8, len: usize) -> u8;
     }
     // Links the crate the function is in.
     oko_float::hide();
@@ -17,7 +17,7 @@ fn main() {
         let hwnd =
             CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, w!("STATIC"), w!(""), style, 700, 400, 288, 304, None, None, None, None)
                 .unwrap();
-        println!("on a mist: {}", oko_float_stand(hwnd.0 as isize, 0));
+        println!("on a mist: {}", oko_float_stand(hwnd.0 as isize, std::ptr::null(), 0));
         SetTimer(None, 1, 3000, None);
         let mut message = MSG::default();
         while GetMessageW(&mut message, None, 0, 0).as_bool() && message.message != WM_TIMER {

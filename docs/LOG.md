@@ -2,6 +2,32 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 Windows 的迷你視窗
+
+- 迷你視窗改成站在霧上的卡片，有小、中、大三種大小；播放佇列是旁邊的另一張卡片。行為見 `UI_FLOATING.md`。
+- 設定裡多了「大小」。半透明背景、外觀與文字效果在 Windows 不再顯示，新的卡片跟著主題。
+- 其他平台的迷你視窗不變。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 列舉 | `MiniSize`：`Small`、`Medium`、`Large` |
+| `State` 欄位 | `mini_size` |
+| 指令 | `set_mini_size` |
+
+| 檔案 | 用途 |
+|---|---|
+| `crates/oko-float/src/win/mini.rs` | 三種大小、拖曳邊緣與換大小時的位置 |
+| `crates/oko-float/src/win/ground.rs` | 霧上的視窗各自的角色，佇列跟著迷你視窗 |
+| `crates/oko-float/src/win/twig.rs` | 細枝的視窗，歌詞與迷你視窗共用 |
+| `modules/enji/kit/src/floating.rs` | 儲存迷你視窗的大小 |
+| `modules/enji/core/src/net.rs`、`modules/enji/core/src/net/floating.rs` | 開關迷你視窗與佇列，套用霧與大小 |
+| `modules/oko/ui/src/mini.rs` | 三種大小、佇列與設定列的畫面 |
+| `modules/enji/ui/src/lib.rs` | 設定頁的插槽 `mini_window_size` |
+| `shell/ui/src/lib.rs` | `mini_card` 與 `mini_queue` 兩個視窗、卡片按鈕的樣式 |
+| `patches/bern-window-mist.patch` | 告訴霧是哪一個視窗、哪一邊被拖曳；記住視窗的高度 |
+
 ## 2026-12-27 播放頁右上角的按鈕（Windows）
 
 - 「睡眠計時器」、「歌詞顯示」與「收合」移到視窗按鈕下方。原本上緣有 13px 與最小化、最大化、關閉重疊，可能按成關閉視窗。
