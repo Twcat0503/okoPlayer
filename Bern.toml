@@ -1,4 +1,4 @@
-# Enji Music: a personal NetEase Cloud Music client.
+# okoPlayer: a NetEase Cloud Music player based on Enji.
 
 [app]
 id = "okoplayer"
@@ -30,8 +30,9 @@ linux = "assets/icon/hicolor"
 android = "assets/icon/android/res"
 wearos = "assets/icon/android/res"
 
+# The licences of what is built into the Windows app ship with it.
 [resources]
-paths = ["assets/mark.png", "assets/cover-place.png", "assets/tray.svg"]
+paths = ["assets/mark.png", "assets/cover-place.png", "assets/tray.svg", "docs/licenses/windows.txt"]
 
 [languages]
 supported = ["zh-Hans", "zh-Hant", "en"]

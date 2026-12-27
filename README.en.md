@@ -76,7 +76,7 @@ Both platforms need Git and [rustup](https://rustup.rs/). `rust-toolchain.toml` 
 
 ### Windows
 
-You also need the Visual Studio C++ build tools, and Windows App Runtime 2 to run the app. It is currently tested on Windows 11.
+You also need the Visual Studio C++ build tools. The app uses WinUI 3 from Windows App Runtime 2; without it, the app falls back to the XAML built into Windows, which has not been tested yet. It is currently tested on Windows 11.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1

@@ -1,6 +1,7 @@
-# Builds the installable packages on every platform. A tag like v0.1.0
-# publishes them as a GitHub release; running the workflow by hand only
-# builds them, as artifacts of the run.
+# Builds okoPlayer's Windows packages. A tag like v1.0.0 also puts them in a
+# draft GitHub release, to look over before publishing; running the workflow by
+# hand only keeps them as artifacts of the run. The Mac app is built with Xcode
+# and added to the draft by hand.
 
 name: Release
 
@@ -8,11 +9,6 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      include_apple:
-        description: "Also build Apple packages on GitHub Actions macOS runners"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -21,184 +17,15 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  package:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: Windows, os: windows-latest, target: windows, key: windows-x64 }
-          - { name: Windows ARM, os: windows-11-arm, target: windows, key: windows-arm64 }
-          - { name: Android, os: ubuntu-24.04, target: android, key: android }
-          - { name: Wear OS, os: ubuntu-24.04, target: wearos, key: wearos }
-          - { name: Linux, os: ubuntu-24.04, target: linux, key: linux-x64 }
-          - { name: Linux ARM, os: ubuntu-24.04-arm, target: linux, key: linux-arm64 }
-    steps:
-      - uses: actions/checkout@v4
-
-      # The ARM images may come without it.
-      - name: Rustup
-        if: runner.arch == 'ARM64' && runner.os != 'macOS'
-        shell: bash
-        run: |
-          if command -v rustup >/dev/null; then
-            exit 0
-          fi
-          if [ "$RUNNER_OS" = Windows ]; then
-            curl --proto '=https' --tlsv1.2 -sSfLo rustup-init.exe https://static.rust-lang.org/rustup/dist/aarch64-pc-windows-msvc/rustup-init.exe
-            ./rustup-init.exe -y --default-toolchain none --profile minimal
-            echo "$USERPROFILE\.cargo\bin" >> "$GITHUB_PATH"
-          else
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none --profile minimal
-            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          fi
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.key }}
-          workspaces: . -> target
-
-      # The Bern CLI keeps credentials in the Secret Service over D-Bus;
-      # the Linux app also needs GTK, libadwaita, WebKit for the annual
-      # report and ALSA.
-      - name: Linux libraries
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libdbus-1-dev libasound2-dev pkg-config
-          if [ "${{ matrix.target }}" = linux ]; then
-            sudo apt-get install -y libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev
-          fi
-
-      - name: Java
-        if: matrix.target == 'android' || matrix.target == 'wearos'
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Gradle
-        if: matrix.target == 'android' || matrix.target == 'wearos'
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.5.1"
-
-      - name: Android SDK and NDK
-        if: matrix.target == 'android' || matrix.target == 'wearos'
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" > /dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
-          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
-
-      # Without the secret the APK is signed with a debug key, which
-      # cannot update an installed release.
-      - name: Android signing key
-        if: matrix.target == 'android' || matrix.target == 'wearos'
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE" ]; then
-            echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/enji-release.jks"
-            echo "BERN_ANDROID_KEYSTORE=$RUNNER_TEMP/enji-release.jks" >> "$GITHUB_ENV"
-            echo "BERN_ANDROID_KEY_ALIAS=enji" >> "$GITHUB_ENV"
-          fi
-
-      # Keep the CLI on the exact framework commit pinned by Cargo.toml.
-      - name: Bern
-        shell: bash
-        run: |
-          rev=$(sed -n '/^bern = /s/.*rev = "\([^"]*\)".*/\1/p' Cargo.toml)
-          test -n "$rev"
-          cargo install --locked --force --git https://github.com/AimesSoft/Bern.git --rev "$rev" bern-cli
-
-      - name: Package
-        if: runner.os != 'Windows'
-        env:
-          BERN_ANDROID_KEYSTORE_PASSWORD: ${{ (matrix.target == 'android' || matrix.target == 'wearos') && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-        run: bern package --target ${{ matrix.target }}
-
-      # From cmd, so the build fetches the Windows App SDK with Windows' own
-      # tar: Git's, first on the bash path, reads "D:" as a host name. The
-      # Rust cache brings back target\bern-winrt without all of the
-      # packages in it, so they are fetched again.
-      - name: Package
-        if: runner.os == 'Windows'
-        shell: cmd
-        run: |
-          if exist target\bern-winrt rmdir /s /q target\bern-winrt
-          bern package --target windows
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: enji-${{ matrix.key }}
-          path: target/bern/dist/*
-          if-no-files-found: error
-
-  package-apple:
-    name: ${{ matrix.name }}
-    # Apple packages are normally built locally and uploaded to the release
-    # because GitHub Actions macOS runners frequently run out of capacity.
-    if: github.event_name == 'workflow_dispatch' && inputs.include_apple == true
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        include:
-          - { name: macOS, os: macos-26, target: macos, key: macos-arm64 }
-          - { name: macOS Intel, os: macos-26-intel, target: macos, key: macos-x64 }
-          - { name: Apple TV, os: macos-26, target: tvos, key: tvos }
-          - { name: iOS, os: macos-26, target: ios, key: ios }
-          - { name: Apple Watch, os: macos-26, target: watchos, key: watchos }
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.key }}
-          workspaces: . -> target
-
-      # The simulator build, then the device build the .ipa holds.
-      - name: iOS targets
-        if: matrix.target == 'ios'
-        run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
-
-      - name: Apple TV targets
-        if: matrix.target == 'tvos'
-        run: rustup target add aarch64-apple-tvos aarch64-apple-tvos-sim
-
-      - name: Apple Watch targets
-        if: matrix.target == 'watchos'
-        run: rustup target add aarch64-apple-watchos aarch64-apple-watchos-sim
-
-      # Keep the CLI on the exact framework commit pinned by Cargo.toml.
-      - name: Bern
-        shell: bash
-        run: |
-          rev=$(sed -n '/^bern = /s/.*rev = "\([^"]*\)".*/\1/p' Cargo.toml)
-          test -n "$rev"
-          cargo install --locked --force --git https://github.com/AimesSoft/Bern.git --rev "$rev" bern-cli
-
-      - name: Package
-        run: bern package --target ${{ matrix.target }}
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: enji-${{ matrix.key }}
-          path: target/bern/dist/*
-          if-no-files-found: error
-
-  release:
-    needs: [package]
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+  windows:
+    name: Windows
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Bern.toml | head -1)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
@@ -206,21 +33,40 @@ jobs:
             exit 1
           fi
 
+      # From PowerShell, so the build fetches the Windows App SDK with Windows'
+      # own tar: Git's, first on the bash path, reads "D:" as a host name.
+      - name: Package
+        shell: powershell
+        run: .\scripts\build-windows.ps1 -Package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: okoplayer-windows-x64
+          path: target/bern/dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
+          name: okoplayer-windows-x64
           path: dist
-          merge-multiple: true
 
-      # The store bundle (.aab) stays in the run's artifacts.
-      - name: Publish
+      - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          rm -f dist/*.aab
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/* \
-              --title "Enji Music ${GITHUB_REF_NAME#v}" \
+            gh release create "$GITHUB_REF_NAME" dist/* --draft \
+              --title "okoPlayer ${GITHUB_REF_NAME#v}" \
               --notes-file .github/release-notes.md
           fi

@@ -76,7 +76,7 @@ okoPlayer 是在電腦上聽網易雲音樂的原生播放器，不內嵌網頁�
 
 ### Windows
 
-另外需要 Visual Studio 的 C++ 建置工具，執行程式需要 Windows App Runtime 2。目前在 Windows 11 測試。
+另外需要 Visual Studio 的 C++ 建置工具。程式使用 Windows App Runtime 2 的 WinUI 3；系統沒有安裝時會改用 Windows 內建的 XAML 介面，這個情況還沒有測試過。目前在 Windows 11 測試。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
