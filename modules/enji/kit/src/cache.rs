@@ -87,13 +87,24 @@ pub fn dirs() -> Vec<PathBuf> {
     list
 }
 
+/// The name of this run's stream file number `seq`.
+pub fn stream_file(seq: u64) -> String {
+    format!("stream-{}-{seq}.tmp", std::process::id())
+}
+
+/// A stream file of this run is in use while it exists: it goes with the song
+/// that holds it, and those of earlier runs go at startup.
+fn is_own_stream_file(name: &str) -> bool {
+    name.starts_with(&format!("stream-{}-", std::process::id())) && name.ends_with(".tmp")
+}
+
 fn collect_files(dirs: &[PathBuf]) -> Vec<(SystemTime, u64, PathBuf)> {
     let mut files = Vec::new();
     for dir in dirs {
         let Ok(entries) = fs::read_dir(dir) else { continue };
         for entry in entries.flatten() {
             let Ok(kind) = entry.file_type() else { continue };
-            if !kind.is_file() {
+            if !kind.is_file() || entry.file_name().to_str().is_some_and(is_own_stream_file) {
                 continue;
             }
             let Ok(meta) = entry.metadata() else { continue };
@@ -224,6 +235,36 @@ mod tests {
         assert!(!new.exists());
         assert!(protected_cookie.exists());
         assert!(protected_settings.exists());
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn stream_files_of_this_run_are_left_alone() {
+        let root = std::env::temp_dir().join(format!("enji-cache-stream-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let own = root.join(stream_file(0));
+        let other = root.join(format!("stream-{}-0.tmp", std::process::id().wrapping_add(1)));
+        let cached = root.join("cover.jpg");
+        let fill = || {
+            fs::write(&own, vec![1u8; 100]).unwrap();
+            fs::write(&other, vec![2u8; 200]).unwrap();
+            fs::write(&cached, vec![3u8; 300]).unwrap();
+        };
+        let targets = vec![root.clone()];
+
+        fill();
+        assert_eq!(size_in(&targets), 500);
+        assert_eq!(trim_in(&targets, 0), 0);
+        assert!(own.exists());
+        assert!(!other.exists());
+        assert!(!cached.exists());
+
+        fill();
+        assert_eq!(clear_in(&targets), 0);
+        assert!(own.exists());
+        assert!(!other.exists());
+        assert!(!cached.exists());
         let _ = fs::remove_dir_all(root);
     }
 
