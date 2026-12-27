@@ -20,11 +20,11 @@ okoPlayer plays NetEase Cloud Music on your computer as a native app, with no em
 
 | Platform | Status | Interface |
 |---|---|---|
-| Windows | In development, can be built from source | WinUI 3 |
-| macOS | In development, on the `feat/macos-app` branch | SwiftUI |
+| Windows | 1.0.0 | WinUI 3 |
+| macOS | 1.0.0 | SwiftUI |
 | Linux | Not developed yet | — |
 
-There are no released installers yet.
+Installers will be on the [Releases](https://github.com/Twcat0503/okoPlayer-native/releases) page, and you can also build from source.
 
 ## Screenshots
 
@@ -90,7 +90,7 @@ The script gets the pinned version of [Bern](https://github.com/AimesSoft/Bern),
 
 ### macOS
 
-You need macOS 27 or later, Apple silicon and Xcode; it has been built with Xcode 27.3. Switch to the `feat/macos-app` branch first:
+You need macOS 27 or later, Apple silicon and Xcode; it has been built with Xcode 27.3.
 
 ```sh
 xcodebuild -project macos/okoPlayer.xcodeproj -scheme okoPlayer -configuration Release -derivedDataPath target/xcode build

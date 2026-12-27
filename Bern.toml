@@ -3,7 +3,7 @@
 [app]
 id = "okoplayer"
 bundle_id = "io.github.twcat0503.okoplayer"
-version = "0.7.5"
+version = "1.0.0"
 name = { "zh-Hans" = "okoPlayer", "zh-Hant" = "okoPlayer", "en" = "okoPlayer" }
 # On iPhone the app's folder shows in the Files app: music put there is the
 # local library.

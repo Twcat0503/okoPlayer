@@ -106,7 +106,7 @@ Windows，播放本機 FLAC、未登入，每項取樣 6 到 8 秒。處理器�
 
 ## 協作
 
-- Windows 用 `feat/windows-app`，macOS 用 `feat/macos-app`，不直接改 `main`。
+- Windows 用 `feat/windows-app`，macOS 用 `feat/macos-app`，完成後合併到 `main`，不直接改 `main`。
 - 核心由兩個平台共用，修改 `modules/enji/core` 前先互相通知。
 
 ## 在 Windows 建置

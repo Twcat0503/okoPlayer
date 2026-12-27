@@ -20,11 +20,11 @@ okoPlayer 是在電腦上聽網易雲音樂的原生播放器，不內嵌網頁�
 
 | 平台 | 狀態 | 介面 |
 |---|---|---|
-| Windows | 開發中，可以從原始碼建置 | WinUI 3 |
-| macOS | 開發中，程式在 `feat/macos-app` 分支 | SwiftUI |
+| Windows | 1.0.0 | WinUI 3 |
+| macOS | 1.0.0 | SwiftUI |
 | Linux | 尚未開發 | — |
 
-目前還沒有發布安裝檔。
+安裝檔會放在 [Releases](https://github.com/Twcat0503/okoPlayer-native/releases)，也可以從原始碼建置。
 
 ## 畫面
 
@@ -90,7 +90,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
 
 ### macOS
 
-需要 macOS 27 以上、Apple 晶片與 Xcode，已用 Xcode 27.3 建置過。先切換到 `feat/macos-app` 分支：
+需要 macOS 27 以上、Apple 晶片與 Xcode，已用 Xcode 27.3 建置過。
 
 ```sh
 xcodebuild -project macos/okoPlayer.xcodeproj -scheme okoPlayer -configuration Release -derivedDataPath target/xcode build

@@ -4,6 +4,8 @@ okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
 ## 2026-12-27 準備發布
 
+- 版本號從 Enji 的 0.7.5 改成 okoPlayer 自己的 1.0.0，Windows 與 macOS 使用同一個版本號。
+- README 的平台狀態改成 1.0.0，並指向 GitHub 的發布頁。文件不再說 macOS 的程式只在自己的分支。
 - 發布流程只建置 Windows 版，並套用 `patches/` 的修正，不再建置 Android、Wear OS 與 Linux 套件。
 - 推送版本 tag 時先建立草稿，確認後再手動發布。macOS 版在 Mac 上用 Xcode 建置，再加進同一份草稿。
 - `scripts/build-windows.ps1` 加上 `-Package`，產生安裝檔與免安裝的壓縮檔。
@@ -17,7 +19,9 @@ okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 | `.github/workflows/release.yml` | 建置 Windows 套件並建立發布草稿 |
 | `.github/release-notes.md` | 發布到 GitHub 時使用的說明 |
 | `scripts/build-windows.ps1` | 建置或打包 Windows 版 |
-| `Bern.toml` | 把授權清單列為程式附帶的檔案 |
+| `Bern.toml` | 版本號，並把授權清單列為程式附帶的檔案 |
+| `Cargo.toml`、`Cargo.lock` | 引擎與模組的版本號 |
+| `README.md`、`README.en.md` | 平台狀態與下載位置 |
 | `modules/enji/core/src/net.rs` | 沒有播放歌曲時顯示的名稱 |
 | `modules/enji/ui/src/lib.rs` | 匯出執行記錄的預設檔名 |
 
