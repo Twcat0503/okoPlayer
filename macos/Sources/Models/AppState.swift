@@ -435,6 +435,11 @@ final class BernEngine {
     private(set) var module_enji_globalKeysChanged: Bool = false
     private(set) var module_enji_shortcutNotice: Optional<App_ShortcutNotice> = nil
     private(set) var module_enji_shortcutNoticeKey: Int64 = Int64(0)
+    /// The song's lyrics bring a translation, or kana over their words.
+    private(set) var module_enji_lyricsTranslated: Bool = false
+    private(set) var module_enji_lyricsRuby: Bool = false
+    /// The song that is on and who sings it, for the status area; empty without one.
+    private(set) var module_enji_nowTitle: String = ""
     /// NetEase is on, so the page has something to show.
     private(set) var module_recommend_available: Bool = false
     /// The part of the day the page greets in.
@@ -508,6 +513,10 @@ final class BernEngine {
     /// In the colours and the effect of the core's style, not the theme's.
     private(set) var module_oko_lyricOwnLook: Bool = false
     private(set) var module_oko_miniSize: App_MiniSize = App_MiniSize.small
+    /// Disk cache size limit.
+    private(set) var module_oko_cacheLimit: App_CacheLimit = App_CacheLimit.mb128
+    private(set) var module_oko_cacheSize: String = ""
+    private(set) var module_oko_cacheClearing: Bool = false
     private(set) var module_discord_enabled: Bool = false
     /// The user's own application on Discord; its name shows in the status.
     private(set) var module_discord_appId: String = ""
@@ -798,59 +807,65 @@ final class BernEngine {
             case 272: module_enji_globalKeysChanged = try Bool(bern: &reader)
             case 273: module_enji_shortcutNotice = try Optional<App_ShortcutNotice>(bern: &reader)
             case 274: module_enji_shortcutNoticeKey = try Int64(bern: &reader)
-            case 275: module_recommend_available = try Bool(bern: &reader)
-            case 276: module_recommend_dayPart = try App_DayPart(bern: &reader)
-            case 277: module_recommend_daily = try reader.keyedList(module_recommend_daily) { try App_Song(bern: &$0) }
-            case 278: module_recommend_hasDaily = try Bool(bern: &reader)
-            case 279: module_recommend_picks = try reader.keyedList(module_recommend_picks) { try App_Playlist(bern: &$0) }
-            case 280: module_recommend_loading = try Bool(bern: &reader)
-            case 281: module_charts_available = try Bool(bern: &reader)
-            case 282: module_charts_charts = try reader.keyedList(module_charts_charts) { try App_Playlist(bern: &$0) }
-            case 283: module_charts_loading = try Bool(bern: &reader)
-            case 284: module_search_netease = try Bool(bern: &reader)
-            case 285: module_search_kind = try App_SearchKind(bern: &reader)
-            case 286: module_search_searched = try String(bern: &reader)
-            case 287: module_search_searchTick = try Int64(bern: &reader)
-            case 288: module_search_resultsScrollKey = try String(bern: &reader)
-            case 289: module_search_searching = try Bool(bern: &reader)
-            case 290: module_search_results = try reader.keyedList(module_search_results) { try App_Song(bern: &$0) }
-            case 291: module_search_albumResults = try reader.keyedList(module_search_albumResults) { try App_Album(bern: &$0) }
-            case 292: module_search_artistResults = try reader.keyedList(module_search_artistResults) { try App_Artist(bern: &$0) }
-            case 293: module_search_playlistResults = try reader.keyedList(module_search_playlistResults) { try App_Playlist(bern: &$0) }
-            case 294: module_search_userResults = try reader.keyedList(module_search_userResults) { try App_User(bern: &$0) }
-            case 295: module_search_localResults = try reader.keyedList(module_search_localResults) { try App_Song(bern: &$0) }
-            case 296: module_search_hasLocalResults = try Bool(bern: &reader)
-            case 297: module_search_noResults = try Bool(bern: &reader)
-            case 298: module_search_recent = try reader.keyedList(module_search_recent) { try App_SearchWord(bern: &$0) }
-            case 299: module_search_hasRecent = try Bool(bern: &reader)
-            case 300: module_search_hot = try reader.keyedList(module_search_hot) { try App_SearchWord(bern: &$0) }
-            case 301: module_search_hasHot = try Bool(bern: &reader)
-            case 302: module_search_loading = try Bool(bern: &reader)
-            case 303: module_search_searchFailed = try Bool(bern: &reader)
-            case 304: module_oko_similar = try reader.keyedList(module_oko_similar) { try App_Song(bern: &$0) }
-            case 305: module_oko_similarLoading = try Bool(bern: &reader)
-            case 306: module_oko_similarFailed = try Bool(bern: &reader)
-            case 307: module_oko_downloadNaming = try App_DownloadNaming(bern: &reader)
-            case 308: module_oko_downloadFolders = try App_DownloadFolders(bern: &reader)
-            case 309: module_oko_downloadQuality = try App_DownloadQuality(bern: &reader)
-            case 310: module_oko_outputSupported = try Bool(bern: &reader)
-            case 311: module_oko_outputs = try reader.keyedList(module_oko_outputs) { try App_SoundOutput(bern: &$0) }
-            case 312: module_oko_output = try String(bern: &reader)
-            case 313: module_oko_outputMissing = try Bool(bern: &reader)
-            case 314: module_oko_mistSupported = try Bool(bern: &reader)
-            case 315: module_oko_lyricSecondLine = try App_LyricSecondLine(bern: &reader)
-            case 316: module_oko_lyricByWord = try Bool(bern: &reader)
-            case 317: module_oko_lyricBreaks = try Bool(bern: &reader)
-            case 318: module_oko_lyricDensity = try Double(bern: &reader)
-            case 319: module_oko_lyricOwnLook = try Bool(bern: &reader)
-            case 320: module_oko_miniSize = try App_MiniSize(bern: &reader)
-            case 321: module_discord_enabled = try Bool(bern: &reader)
-            case 322: module_discord_appId = try String(bern: &reader)
-            case 323: module_discord_idInvalid = try Bool(bern: &reader)
-            case 324: module_discord_link = try App_LinkStatus(bern: &reader)
-            case 325: module_modules_recommend = try Bool(bern: &reader)
-            case 326: module_modules_charts = try Bool(bern: &reader)
-            case 327: module_modules_search = try Bool(bern: &reader)
+            case 275: module_enji_lyricsTranslated = try Bool(bern: &reader)
+            case 276: module_enji_lyricsRuby = try Bool(bern: &reader)
+            case 277: module_enji_nowTitle = try String(bern: &reader)
+            case 278: module_recommend_available = try Bool(bern: &reader)
+            case 279: module_recommend_dayPart = try App_DayPart(bern: &reader)
+            case 280: module_recommend_daily = try reader.keyedList(module_recommend_daily) { try App_Song(bern: &$0) }
+            case 281: module_recommend_hasDaily = try Bool(bern: &reader)
+            case 282: module_recommend_picks = try reader.keyedList(module_recommend_picks) { try App_Playlist(bern: &$0) }
+            case 283: module_recommend_loading = try Bool(bern: &reader)
+            case 284: module_charts_available = try Bool(bern: &reader)
+            case 285: module_charts_charts = try reader.keyedList(module_charts_charts) { try App_Playlist(bern: &$0) }
+            case 286: module_charts_loading = try Bool(bern: &reader)
+            case 287: module_search_netease = try Bool(bern: &reader)
+            case 288: module_search_kind = try App_SearchKind(bern: &reader)
+            case 289: module_search_searched = try String(bern: &reader)
+            case 290: module_search_searchTick = try Int64(bern: &reader)
+            case 291: module_search_resultsScrollKey = try String(bern: &reader)
+            case 292: module_search_searching = try Bool(bern: &reader)
+            case 293: module_search_results = try reader.keyedList(module_search_results) { try App_Song(bern: &$0) }
+            case 294: module_search_albumResults = try reader.keyedList(module_search_albumResults) { try App_Album(bern: &$0) }
+            case 295: module_search_artistResults = try reader.keyedList(module_search_artistResults) { try App_Artist(bern: &$0) }
+            case 296: module_search_playlistResults = try reader.keyedList(module_search_playlistResults) { try App_Playlist(bern: &$0) }
+            case 297: module_search_userResults = try reader.keyedList(module_search_userResults) { try App_User(bern: &$0) }
+            case 298: module_search_localResults = try reader.keyedList(module_search_localResults) { try App_Song(bern: &$0) }
+            case 299: module_search_hasLocalResults = try Bool(bern: &reader)
+            case 300: module_search_noResults = try Bool(bern: &reader)
+            case 301: module_search_recent = try reader.keyedList(module_search_recent) { try App_SearchWord(bern: &$0) }
+            case 302: module_search_hasRecent = try Bool(bern: &reader)
+            case 303: module_search_hot = try reader.keyedList(module_search_hot) { try App_SearchWord(bern: &$0) }
+            case 304: module_search_hasHot = try Bool(bern: &reader)
+            case 305: module_search_loading = try Bool(bern: &reader)
+            case 306: module_search_searchFailed = try Bool(bern: &reader)
+            case 307: module_oko_similar = try reader.keyedList(module_oko_similar) { try App_Song(bern: &$0) }
+            case 308: module_oko_similarLoading = try Bool(bern: &reader)
+            case 309: module_oko_similarFailed = try Bool(bern: &reader)
+            case 310: module_oko_downloadNaming = try App_DownloadNaming(bern: &reader)
+            case 311: module_oko_downloadFolders = try App_DownloadFolders(bern: &reader)
+            case 312: module_oko_downloadQuality = try App_DownloadQuality(bern: &reader)
+            case 313: module_oko_outputSupported = try Bool(bern: &reader)
+            case 314: module_oko_outputs = try reader.keyedList(module_oko_outputs) { try App_SoundOutput(bern: &$0) }
+            case 315: module_oko_output = try String(bern: &reader)
+            case 316: module_oko_outputMissing = try Bool(bern: &reader)
+            case 317: module_oko_mistSupported = try Bool(bern: &reader)
+            case 318: module_oko_lyricSecondLine = try App_LyricSecondLine(bern: &reader)
+            case 319: module_oko_lyricByWord = try Bool(bern: &reader)
+            case 320: module_oko_lyricBreaks = try Bool(bern: &reader)
+            case 321: module_oko_lyricDensity = try Double(bern: &reader)
+            case 322: module_oko_lyricOwnLook = try Bool(bern: &reader)
+            case 323: module_oko_miniSize = try App_MiniSize(bern: &reader)
+            case 324: module_oko_cacheLimit = try App_CacheLimit(bern: &reader)
+            case 325: module_oko_cacheSize = try String(bern: &reader)
+            case 326: module_oko_cacheClearing = try Bool(bern: &reader)
+            case 327: module_discord_enabled = try Bool(bern: &reader)
+            case 328: module_discord_appId = try String(bern: &reader)
+            case 329: module_discord_idInvalid = try Bool(bern: &reader)
+            case 330: module_discord_link = try App_LinkStatus(bern: &reader)
+            case 331: module_modules_recommend = try Bool(bern: &reader)
+            case 332: module_modules_charts = try Bool(bern: &reader)
+            case 333: module_modules_search = try Bool(bern: &reader)
             default: throw BernDecodeError(message: "unknown state field \(field)")
         }
     }
@@ -2077,27 +2092,41 @@ final class BernEngine {
         }, completion: completion)
     }
 
+    func okoLoadCache(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(202, window: window?.id, encode: { _ in }, completion: completion)
+    }
+
+    func okoSetCacheLimit(_ limit: App_CacheLimit, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(203, window: window?.id, encode: { writer in
+            limit.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    func okoClearCache(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(204, window: window?.id, encode: { _ in }, completion: completion)
+    }
+
     func discordSetEnabled(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(202, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(205, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Use this Application ID from now on; empty for none.
     func discordSetAppId(_ id: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(203, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(206, window: window?.id, encode: { writer in
             id.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Open Discord's page where an application is made.
     func discordOpenDeveloperPage(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(204, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(207, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Switch an optional module on or off. Switching one on switches on the modules it depends on; switching one off switches off the modules depending on it. Returns the ids of every module switched.
     func modulesSetEnabled(_ id: String, _ enabled: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(205, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(208, window: window?.id, encode: { writer in
             id.encode(bern: &writer)
             enabled.encode(bern: &writer)
         }, completion: completion)
@@ -2718,8 +2747,8 @@ extension BernEngine {
         module_enji_desktopLyricsSupported = true
         module_enji_miniWindowSupported = true
         module_oko_outputSupported = true
-        module_discord_enabled = false
-        module_discord_link = .needsId
+        module_discord_enabled = OkoSample.screen == "settings"
+        module_discord_link = module_discord_enabled ? .connected : .off
         if OkoSample.screen.hasPrefix("sidebar") {
             let names = ["雨天通勤時適合循環播放的慢板器樂與環境音樂精選合輯", "A very long playlist name for late night drives along the coast", "晨間咖啡", "讀書用"]
             module_enji_collected = (0..<20).map { list(Int64(200 + $0), names[$0 % names.count], $0, owned: false) }

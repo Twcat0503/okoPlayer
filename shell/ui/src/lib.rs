@@ -48,6 +48,23 @@ style! {
         settle: jelly,
     }
 
+    // The letters over the lyrics that switch their translation and kana.
+    Button.letter_on {
+        corner: 8,
+        background: fill.subtle,
+        foreground: text.primary,
+        hover: background(fill.subtle),
+        pressed: scale(0.92, press),
+        settle: snappy,
+    }
+    Button.letter_off {
+        corner: 8,
+        foreground: text.secondary,
+        hover: background(fill.subtle),
+        pressed: scale(0.92, press),
+        settle: snappy,
+    }
+
     // The QR code on white, whatever the window's appearance, so phones read it.
     Stack.qr {
         background: color(light: "#FFFFFF", dark: "#FFFFFF"),
@@ -295,7 +312,7 @@ pub fn app(
             }
             // Set to stay in the background, closing the window leaves
             // Enji playing here.
-            StatusItem(shown: app.on_close == CloseAction::Background, image: "assets/tray.svg", label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" }) {
+            StatusItem(shown: app.on_close == CloseAction::Background, image: "assets/tray.svg", label: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" }, title: app.now_title) {
                 if app.mini_window_supported {
                     CommandItem(id: tray_mini, label: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" }, checked: app.mini_window) => app.toggle_mini_window()
                     Divider

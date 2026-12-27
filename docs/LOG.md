@@ -2,6 +2,87 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 Discord 內建 Application ID 與連線改進
+
+- Discord 狀態改用內建的 okoPlayer Application ID（開啟開關即可使用，不再需要手動填寫）。
+- 設定頁簡化為單一開關與狀態說明；`discord` 協定欄位與指令維持不變，方便跨平台相容。
+- IPC 連線新增 30 秒主動心跳、60 秒逾時斷線重連與 `ERROR` 事件紀錄，並補上 Linux 常見 Flatpak Discord 路徑。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/discord/core/src/lib.rs` | 改用內建 `CLIENT_ID` |
+| `modules/discord/core/src/link.rs` | 心跳、錯誤紀錄與 Linux 路徑 |
+| `modules/discord/ui/src/lib.rs` | 簡化為單一開關 |
+| `locales/zh-Hant.json` | 補上繁體中文譯文 |
+
+## 2026-12-27 清除快取與快取上限
+
+- 設定頁新增快取卡片：顯示目前快取大小、提供快取上限（`128 MB`、`256 MB`、`512 MB`、`1 GB`，預設 `256 MB`）與「清除快取」按鈕。
+- 管理範圍包含預抓封面、圖片、歌單與串流暫存；不影響登入憑證與設定檔。啟動與預抓封面後會依上限移除最舊的快取檔案。
+
+`oko` 協定新增，全部加在最後：
+
+| 種類 | 依序 |
+|---|---|
+| 列舉 | `CacheLimit`：`Mb128`、`Mb256`、`Mb512`、`Gb1` |
+| `State` 欄位 | `cache_limit`、`cache_size`、`cache_clearing` |
+| 指令 | `load_cache`、`set_cache_limit`、`clear_cache` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/src/cache.rs` | 快取上限設定、大小計算、依時間清理與全部清除 |
+| `modules/enji/core/src/covers.rs` | 預抓封面後依上限清理 |
+| `modules/oko/protocol/src/lib.rs`、`modules/oko/core/src/lib.rs` | 協定欄位、背景清理與狀態回報 |
+| `modules/oko/ui/src/lib.rs`、`modules/oko/Bern.toml` | 設定頁快取卡片 |
+| `modules/enji/ui/src/lib.rs` | 設定頁插槽 `settings_storage` |
+| `locales/zh-Hant.json` | 補上繁體中文譯文 |
+
+## 2026-12-27 登入資料安全儲存（Windows）
+
+- Windows 的登入憑證與多帳號清單改以系統 DPAPI（目前使用者金鑰）加密保存為 `cookie.dpapi` 與 `accounts.dpapi`，不再以明文儲存。
+- 既有的明文檔案（`cookie.txt`、`accounts.json`）在讀取時自動遷移加密並移除明文檔；加密失敗時保留原檔，不遺失登入狀態。
+- 不需要額外外部套件；因不再保留明文 cookie 檔，Windows 版年度聽歌報告會顯示不支援提示。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/src/credentials.rs` | Windows DPAPI 加密讀寫、舊明文檔遷移與測試 |
+| `modules/enji/kit/src/texts.rs` | 補上不支援年度聽歌報告的繁體中文訊息 |
+
+## 2026-12-27 歌詞雙語切換與背景播放
+
+- 正在播放頁的歌詞面板右上角新增「音」（假名注音）與「譯」（翻譯）快速切換按鈕，只在歌曲有對應資料時顯示；切換後若使用者沒有手動捲動，會自動將唱到的那一行捲回原本位置。
+- Windows 關閉視窗時預設改為「留在背景」（既有設定檔維持使用者原本的選擇）。
+- 系統匣（Windows）與選單列（macOS）的狀態項目會顯示目前播放的歌名與歌手。
+
+`enji` 協定新增，全部加在 `State` 最後（無新增指令）：
+
+| 種類 | 依序 |
+|---|---|
+| `State` 欄位 | `lyrics_translated`、`lyrics_ruby`、`now_title` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/protocol/src/lib.rs` | `State` 尾端新增 `lyrics_translated`、`lyrics_ruby`、`now_title` |
+| `modules/enji/core/src/net.rs` | 更新翻譯/假名旗標與狀態列歌名、切換後捲回唱到的行、Windows 預設留在背景 |
+| `modules/enji/core/src/state_sync.rs` | 同步三個新欄位 |
+| `modules/enji/ui/src/lib.rs` | 新增 `lyric_reading_buttons`（音/譯），歌詞 `ScrollView` 加上 `scroll_to`/`scroll_key` |
+| `shell/ui/src/lib.rs` | `Button.letter_on`/`Button.letter_off` 樣式與 `StatusItem` 的 `title` |
+| `locales/zh-Hant.json` | 補上六個繁體中文譯文 |
+
+## 2026-12-27 圖示（Windows）
+
+- Enji 的紅色等化器圖示換成 okoPlayer 的櫻花：程式檔、視窗、工作列、系統匣，以及標題列、登入與設定頁裡的標誌。
+- 標誌與系統匣圖示和 macOS 版共用同一份檔案。
+- iOS、Android 與 Linux 的圖示還是 Enji 的。
+
+| 檔案 | 用途 |
+|---|---|
+| `assets/icon/okoplayer.svg` | 圖示的原始檔 |
+| `assets/icon/okoplayer.ico` | Windows 的程式圖示，16 到 256px |
+| `assets/mark.png` | 介面裡的標誌 |
+| `assets/tray.svg` | 系統匣的單色圖示，跟著工作列變黑或變白 |
+| `Bern.toml` | Windows 改用新的圖示 |
+
 ## 2026-12-27 Windows 的迷你視窗
 
 - 迷你視窗改成站在霧上的卡片，有小、中、大三種大小；播放佇列是旁邊的另一張卡片。行為見 `UI_FLOATING.md`。

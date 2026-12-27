@@ -78,6 +78,19 @@ pub mod oko {
         Large,
     }
 
+    /// Disk cache size limit.
+    #[value]
+    pub enum CacheLimit {
+        #[label(tr! { "zh-Hans" => "128 MB", "zh-Hant" => "128 MB", "en" => "128 MB" })]
+        Mb128,
+        #[label(tr! { "zh-Hans" => "256 MB", "zh-Hant" => "256 MB", "en" => "256 MB" })]
+        Mb256,
+        #[label(tr! { "zh-Hans" => "512 MB", "zh-Hant" => "512 MB", "en" => "512 MB" })]
+        Mb512,
+        #[label(tr! { "zh-Hans" => "1 GB", "zh-Hant" => "1 GB", "en" => "1 GB" })]
+        Gb1,
+    }
+
     #[state]
     pub struct State {
         /// Songs similar to the ones asked about.
@@ -110,6 +123,10 @@ pub mod oko {
         /// In the colours and the effect of the core's style, not the theme's.
         pub lyric_own_look: bool,
         pub mini_size: MiniSize,
+        pub cache_limit: CacheLimit,
+        #[content]
+        pub cache_size: String,
+        pub cache_clearing: bool,
     }
 
     #[commands]
@@ -141,5 +158,8 @@ pub mod oko {
         /// along with it.
         fn set_floating_size(&mut self, points: f64) -> Result<(), CommandError>;
         fn set_mini_size(&mut self, size: MiniSize) -> Result<(), CommandError>;
+        fn load_cache(&mut self) -> Result<(), CommandError>;
+        fn set_cache_limit(&mut self, limit: CacheLimit) -> Result<(), CommandError>;
+        fn clear_cache(&mut self) -> Result<(), CommandError>;
     }
 }

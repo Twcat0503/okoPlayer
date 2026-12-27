@@ -25,6 +25,10 @@ const MIN_INTERVAL: Duration = Duration::from_secs(4);
 const RETRY: Duration = Duration::from_secs(15);
 /// How long Discord, or NetEase for a cover, may take to answer.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// Interval for proactive IPC keepalive pings.
+const HEARTBEAT: Duration = Duration::from_secs(30);
+/// Drop the connection when no frame arrives for this long.
+const STALE: Duration = Duration::from_secs(60);
 /// No answer of Discord's is near this long.
 const LONGEST: usize = 1 << 20;
 
@@ -46,7 +50,17 @@ pub fn addresses() -> Vec<String> {
     {
         let folder = ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"].iter().find_map(|name| std::env::var(name).ok()).unwrap_or_else(|| "/tmp".into());
         let folder = folder.trim_end_matches('/');
-        ["", "/app/com.discordapp.Discord", "/snap.discord"].iter().flat_map(|inner| numbered(&format!("{folder}{inner}/discord-ipc"))).collect()
+        [
+            "",
+            "/app/com.discordapp.Discord",
+            "/app/com.discordapp.DiscordCanary",
+            "/app/com.discordapp.DiscordPTB",
+            "/app/dev.vencord.Vesktop",
+            "/snap.discord",
+        ]
+        .iter()
+        .flat_map(|inner| numbered(&format!("{folder}{inner}/discord-ipc")))
+        .collect()
     }
 }
 
@@ -200,14 +214,34 @@ enum End {
 async fn keep_showing(link: &mut Link, wanted: &mut watch::Receiver<Option<Playing>>, covers: &mut Covers) -> End {
     let mut shown: Option<Playing> = None;
     let mut next_send = Instant::now();
+    let mut last_seen = Instant::now();
+    let mut heartbeat = tokio::time::interval_at(Instant::now() + HEARTBEAT, HEARTBEAT);
+    heartbeat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         let target = wanted.borrow_and_update().clone();
         tokio::select! {
             frame = link.frames.recv() => match frame {
-                Some((PING, payload)) => if link.send(PONG, &payload).await.is_err() { return End::Lost },
+                Some((PING, payload)) => {
+                    last_seen = Instant::now();
+                    if link.send(PONG, &payload).await.is_err() { return End::Lost }
+                }
+                Some((FRAME, payload)) => {
+                    last_seen = Instant::now();
+                    if payload["evt"] == "ERROR" {
+                        eprintln!("discord: {}", payload["data"]);
+                    }
+                }
                 None | Some((CLOSE, _)) => return End::Lost,
-                Some(_) => {}
+                Some(_) => last_seen = Instant::now(),
             },
+            _ = heartbeat.tick() => {
+                if last_seen.elapsed() >= STALE {
+                    return End::Lost;
+                }
+                if link.send(PING, &json!({})).await.is_err() {
+                    return End::Lost;
+                }
+            }
             _ = sleep_until(next_send), if !same(&shown, &target) => {
                 let what = match &target {
                     Some(song) => {

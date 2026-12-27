@@ -1731,6 +1731,63 @@ extension App_MiniSize: BernLabeled {
     }
 }
 
+enum App_CacheLimit: Hashable, Sendable, BernCodable, CaseIterable {
+    case mb128
+    case mb256
+    case mb512
+    case gb1
+
+    init(bern reader: inout BernReader) throws {
+        switch try reader.u32() {
+            case 0: self = .mb128
+            case 1: self = .mb256
+            case 2: self = .mb512
+            case 3: self = .gb1
+            default: throw BernDecodeError(message: "invalid CacheLimit")
+        }
+    }
+
+    func encode(bern writer: inout BernWriter) {
+        switch self {
+            case .mb128: writer.u32(0)
+            case .mb256: writer.u32(1)
+            case .mb512: writer.u32(2)
+            case .gb1: writer.u32(3)
+        }
+    }
+
+    /// The declared variant name, used by external entries.
+    var bernName: String {
+        switch self {
+            case .mb128: "Mb128"
+            case .mb256: "Mb256"
+            case .mb512: "Mb512"
+            case .gb1: "Gb1"
+        }
+    }
+
+    init?(bernName: String) {
+        switch bernName {
+            case "Mb128": self = .mb128
+            case "Mb256": self = .mb256
+            case "Mb512": self = .mb512
+            case "Gb1": self = .gb1
+            default: return nil
+        }
+    }
+}
+
+extension App_CacheLimit: BernLabeled {
+    var bernLabel: String {
+        switch self {
+            case .mb128: BernText.string("CacheLimit.Mb128")
+            case .mb256: BernText.string("CacheLimit.Mb256")
+            case .mb512: BernText.string("CacheLimit.Mb512")
+            case .gb1: BernText.string("CacheLimit.Gb1")
+        }
+    }
+}
+
 enum App_LinkStatus: Hashable, Sendable, BernCodable, CaseIterable {
     case off
     case needsId

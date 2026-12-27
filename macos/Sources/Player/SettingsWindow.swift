@@ -56,7 +56,6 @@ private func settingsWindowContext() -> BernWindowContext {
 
 private struct GeneralSettingsTab: View {
     @Environment(BernEngine.self) private var engine
-    @State private var discordAppIdDraft = ""
 
     private var window: BernWindowContext { settingsWindowContext() }
 
@@ -161,35 +160,18 @@ private struct GeneralSettingsTab: View {
                     set: { engine.discordSetEnabled($0, from: window) }
                 ))
                 if engine.module_discord_enabled {
-                    HStack(spacing: OkoLayout.Space.xs) {
-                        TextField(tr("oko.settings.discordAppId"), text: $discordAppIdDraft, prompt: Text(verbatim: tr("oko.settings.discordAppIdPrompt")))
-                            .textFieldStyle(.roundedBorder)
-                            .onSubmit {
-                                engine.discordSetAppId(discordAppIdDraft, from: window)
-                            }
-                        Button(tr("oko.settings.discordApply")) {
-                            engine.discordSetAppId(discordAppIdDraft, from: window)
-                        }
-                    }
                     LabeledContent(tr("oko.settings.discordStatus")) {
-                        Text(verbatim: engine.module_discord_idInvalid ? tr("oko.settings.discordInvalidId") : engine.module_discord_link.bernLabel)
-                            .foregroundStyle(engine.module_discord_idInvalid ? Color.red : Color.secondary)
-                    }
-                    Button(tr("oko.settings.discordDevPage")) {
-                        engine.discordOpenDeveloperPage(from: window)
+                        Text(verbatim: engine.module_discord_link.bernLabel)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
         }
         .formStyle(.grouped)
         .onAppear {
-            discordAppIdDraft = engine.module_discord_appId
             DispatchQueue.main.async {
                 NSApp.keyWindow?.makeFirstResponder(nil)
             }
-        }
-        .onChange(of: engine.module_discord_appId) {
-            discordAppIdDraft = engine.module_discord_appId
         }
     }
 }

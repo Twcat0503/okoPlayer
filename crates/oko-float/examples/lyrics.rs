@@ -16,7 +16,8 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let is = |word: &str| args.iter().any(|arg| arg == word);
     let seconds = args.iter().find_map(|arg| arg.parse::<u64>().ok()).unwrap_or(30);
-    let point = args.iter().find_map(|arg| arg.split_once(',')).and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)));
+    let point: Option<(i32, i32)> =
+        args.iter().find_map(|arg| arg.split_once(',')).and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)));
     #[cfg(all(windows, debug_assertions))]
     {
         // Nowhere, unless it is told: the person's own pointer stays out of it.

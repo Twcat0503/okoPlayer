@@ -2826,7 +2826,6 @@ pub fn side_now_playing(
                     }
                 }
                 Watch(value: true) => app.ensure_lyrics()
-                Watch(value: app.scroll_tick) => draft.line.set(app.scroll_to)
                 Watch(value: app.current_id) => draft.browsing.set(false)
             }
             // Android's Back closes it, as the button beside the song does.
@@ -3023,7 +3022,6 @@ pub fn phone_now_playing(
                     phone_controls(app: app, song: song)
                 }
                 Watch(value: true) => app.ensure_lyrics()
-                Watch(value: app.scroll_tick) => draft.line.set(app.scroll_to)
                 Watch(value: app.current_id) => draft.browsing.set(false)
             }
             // Android's Back closes it, as the button at its top does.
@@ -3163,6 +3161,7 @@ pub fn now_playing(
                             sleep_timer_button(app: app)
                         }
                         if app.panel == Panel::Lyrics {
+                            lyric_reading_buttons(app: app)
                             Tooltip(content: tr! { "zh-Hans" => "歌词显示", "zh-Hant" => "歌詞顯示", "en" => "Lyrics Display" }, placement: below) {
                                 lyric_display_button(app: app)
                             }
@@ -3174,7 +3173,6 @@ pub fn now_playing(
                     Spacer
                 }
                 Watch(value: true) => app.ensure_lyrics()
-                Watch(value: app.scroll_tick) => draft.line.set(app.scroll_to)
                 Watch(value: app.current_id) => draft.browsing.set(false)
                 Shortcut(key: "escape") => draft.now.set(false)
                 Shortcut(key: app.keys.lyric_larger, enabled: app.panel == Panel::Lyrics) => app.step_lyric_size(true)
@@ -3201,6 +3199,56 @@ pub fn lyric_display_button(
             prominence: plain,
         ) {
             lyric_display_popover(app: app)
+        }
+    }
+}
+
+/// Kana over the words and the translation below them, each for the songs
+/// that have it: with both off, the lyrics are the words alone.
+#[component]
+pub fn lyric_reading_buttons(app: enji::Client) -> impl View {
+    ui! {
+        if app.lyrics_translated || app.lyrics_ruby && app.low_power != LowPowerMode::On {
+            Row(gap: 6, align: center) {
+                if app.lyrics_ruby && app.low_power != LowPowerMode::On {
+                    if app.show_furigana {
+                        Tooltip(content: tr! { "zh-Hans" => "隐藏假名注音", "zh-Hant" => "隱藏假名注音", "en" => "Hide Furigana" }, placement: below) {
+                            Button(id: now_furigana_on, label: tr! { "zh-Hans" => "隐藏假名注音", "zh-Hant" => "隱藏假名注音", "en" => "Hide Furigana" }, variant: letter_on) {
+                                Stack(width: 36, height: 36, align: center) {
+                                    Text(content: tr! { "zh-Hans" => "音", "zh-Hant" => "音", "en" => "あ" }, font_size: 16, lines: 1)
+                                }
+                            } => app.set_show_furigana(false)
+                        }
+                    } else {
+                        Tooltip(content: tr! { "zh-Hans" => "显示假名注音", "zh-Hant" => "顯示假名注音", "en" => "Show Furigana" }, placement: below) {
+                            Button(id: now_furigana_off, label: tr! { "zh-Hans" => "显示假名注音", "zh-Hant" => "顯示假名注音", "en" => "Show Furigana" }, variant: letter_off) {
+                                Stack(width: 36, height: 36, align: center) {
+                                    Text(content: tr! { "zh-Hans" => "音", "zh-Hant" => "音", "en" => "あ" }, font_size: 16, lines: 1)
+                                }
+                            } => app.set_show_furigana(true)
+                        }
+                    }
+                }
+                if app.lyrics_translated {
+                    if app.show_translation {
+                        Tooltip(content: tr! { "zh-Hans" => "隐藏翻译", "zh-Hant" => "隱藏翻譯", "en" => "Hide Translation" }, placement: below) {
+                            Button(id: now_translation_on, label: tr! { "zh-Hans" => "隐藏翻译", "zh-Hant" => "隱藏翻譯", "en" => "Hide Translation" }, variant: letter_on) {
+                                Stack(width: 36, height: 36, align: center) {
+                                    Text(content: tr! { "zh-Hans" => "译", "zh-Hant" => "譯", "en" => "Tr" }, font_size: 16, lines: 1)
+                                }
+                            } => app.set_show_translation(false)
+                        }
+                    } else {
+                        Tooltip(content: tr! { "zh-Hans" => "显示翻译", "zh-Hant" => "顯示翻譯", "en" => "Show Translation" }, placement: below) {
+                            Button(id: now_translation_off, label: tr! { "zh-Hans" => "显示翻译", "zh-Hant" => "顯示翻譯", "en" => "Show Translation" }, variant: letter_off) {
+                                Stack(width: 36, height: 36, align: center) {
+                                    Text(content: tr! { "zh-Hans" => "译", "zh-Hant" => "譯", "en" => "Tr" }, font_size: 16, lines: 1)
+                                }
+                            } => app.set_show_translation(true)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -3490,7 +3538,7 @@ pub fn lyric_line_content(app: enji::Client, line: LyricLine) -> impl View {
 pub fn lyrics(app: enji::Client, #[session] draft: MainDraft) -> impl View {
     ui! {
         if app.has_lyrics {
-            ScrollView(position: draft.line, anchor: 0.35, browsing: draft.browsing, indicators: hidden) {
+            ScrollView(position: draft.line, anchor: 0.35, browsing: draft.browsing, indicators: hidden, scroll_to: app.scroll_to, scroll_key: app.scroll_tick) {
                 if window.watch || app.lyric_align == LyricAlign::Leading {
                     Column(gap: 4, align: leading, padding_x: if window.watch { 12 } else if window.compact { 10 } else { 0 }, padding_y: if window.watch { 16 } else if window.compact { 40 } else { 88 }) {
                         Row(gap: 0) { Spacer }
@@ -3525,6 +3573,7 @@ pub fn lyrics(app: enji::Client, #[session] draft: MainDraft) -> impl View {
                     }
                 }
             }
+            Watch(value: true) => draft.line.set(app.scroll_to)
             Watch(value: draft.browsing) => app.browse_lyrics(draft.browsing)
         } else if app.buffering {
             Column(gap: 0, padding_y: if window.watch { 24 } else { 88 }) {
@@ -3960,7 +4009,6 @@ pub fn watch_now_playing(
                     }
                 }
                 Watch(value: true) => app.ensure_lyrics()
-                Watch(value: app.scroll_tick) => draft.line.set(app.scroll_to)
                 Watch(value: app.current_id) => draft.browsing.set(false)
             } else {
                 Column(align: center, padding_x: 20) {
@@ -4849,6 +4897,7 @@ pub fn settings_page(app: enji::Client, #[session] draft: MainDraft) -> impl Vie
                                 }
                             }
                         }
+                        Slot(id: settings_storage)
                         Stack(variant: card) {
                             settings_identity(app: app)
                         }

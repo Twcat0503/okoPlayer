@@ -24,10 +24,10 @@
 | okoPlayer 的 Discord 狀態 | 沒有 | 已新增，見下方 |
 | 下載音質與播放音質分開 | 沒有 | 已新增，見 `SETTINGS.md` |
 | 選擇輸出裝置 | 沒有，跟隨系統 | 已新增，見下方 |
-| okoPlayer 的清除快取 | 沒有找到 | 新增 |
+| okoPlayer 的清除快取 | 沒有找到 | 已新增（含快取上限） |
 | okoPlayer 自己的介面，不做成網易雲音樂的樣子 | 採用紅色主色與自己的版面 | 換成 Windows 標準樣式與自己的版面，見 `UI_WINDOWS.md` |
 | 繁體中文介面 | 沒有，只有簡體中文與英文 | 已新增 `zh-Hant`，採台灣用語，見下方 |
-| 登入資料放在系統的安全儲存區 | 沒有，以明文存成 `cookie.txt` | Windows 用認證管理員或 DPAPI，macOS 用鑰匙圈 |
+| 登入資料放在系統的安全儲存區 | 沒有，以明文存成 `cookie.txt` | Windows 已改用 DPAPI 加密儲存（含舊明文檔自動遷移）；macOS Keychain 已支援，依 `AppProfile::keychain_service` 啟用 |
 
 ## 與 Enji 不同的地方
 
@@ -55,7 +55,7 @@
 ### Discord 狀態
 
 - 獨立的 `modules/discord`，預設關閉。關閉時不建立連線，也沒有背景工作。
-- 每個人使用自己的 Application ID，在設定的「選用功能」填寫。
+- 內建 okoPlayer 的 Application ID，開啟開關即可使用，不需自行填寫；並包含 30 秒心跳與錯誤紀錄。
 - 核心在播放狀態改變時告訴 `enji_kit::playing`，模組再轉給 Discord，不讀取播放進度。
 - 兩次更新至少間隔 4 秒，中間的變動只送最後一次。
 - 暫停、關閉功能或結束程式時清除狀態。

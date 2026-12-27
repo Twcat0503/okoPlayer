@@ -1318,6 +1318,10 @@
 "MiniSize.Small" = "小";
 "MiniSize.Medium" = "中";
 "MiniSize.Large" = "大";
+"CacheLimit.Mb128" = "128 MB";
+"CacheLimit.Mb256" = "256 MB";
+"CacheLimit.Mb512" = "512 MB";
+"CacheLimit.Gb1" = "1 GB";
 "LinkStatus.Off" = "已關閉";
 "LinkStatus.NeedsId" = "填入 Application ID 後就能使用";
 "LinkStatus.Ready" = "開始播放後顯示";
@@ -1559,12 +1563,7 @@
 "oko.settings.features" = "功能";
 "oko.settings.discord" = "Discord 狀態";
 "oko.settings.discordEnable" = "顯示正在播放";
-"oko.settings.discordAppId" = "Application ID";
-"oko.settings.discordAppIdPrompt" = "輸入 Discord Application ID";
-"oko.settings.discordApply" = "套用";
 "oko.settings.discordStatus" = "狀態";
-"oko.settings.discordDevPage" = "前往 Discord 開發者頁面…";
-"oko.settings.discordInvalidId" = "Application ID 格式不正確";
 "oko.settings.outputDevice" = "輸出裝置";
 "oko.settings.outputDefault" = "系統預設";
 "oko.settings.playlistSection" = "播放清單";
