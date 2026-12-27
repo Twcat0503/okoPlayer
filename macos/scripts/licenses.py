@@ -82,8 +82,14 @@ def main():
 
     out = [
         "okoPlayer is built on the open source projects below.",
-        "The icon is by Okowa0814, author of okoPlayer.",
-        "", RULE, "Enji (player engine and parts of the interface)", RULE, "", (ROOT / "LICENSE").read_text(encoding="utf-8").strip(), "",
+        "",
+        "The cherry blossom icon is by Okowa0814, author of the original okoPlayer, and is used with permission.",
+        "It belongs to its author and is not covered by the MIT licence below.",
+        "", RULE, "okoPlayer, and Enji which it is based on", RULE, "", (ROOT / "LICENSE").read_text(encoding="utf-8").strip(), "",
+        RULE, "SudachiDict (readings for Japanese lyrics)", RULE, "",
+        "Reduced to the entries needed for readings. Apache License 2.0, whose text is further below.",
+        "https://github.com/WorksApplications/SudachiDict", "",
+        (ROOT / "docs" / "licenses" / "sudachidict.txt").read_text(encoding="utf-8").strip(), "",
     ]
     if bare:
         out += [RULE, "Used under the licence named by their authors, who ship no licence file", RULE, ""]
