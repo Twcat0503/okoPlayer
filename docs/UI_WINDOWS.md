@@ -25,7 +25,7 @@
 
 | 畫面 | 重點 | 示意圖 |
 |---|---|---|
-| 首頁 | 先列每日推薦，可以直接播放全部；下面是推薦歌單 | `home-dark`、`home-light`、`home-oko` |
+| 首頁 | 與 Mac 版相同：四張大卡片、最近播放、推薦歌單（示意圖是舊設計） | `home-dark`、`home-light`、`home-oko` |
 | 正在播放 | 左邊封面與控制，右邊歌詞或接下來播放 | `now-playing-dark`、`now-playing-light`、`now-playing-oko` |
 | 歌單 | 封面與操作在上，曲目清單顯示專輯、音質、喜歡與長度 | `playlist-light` |
 | 設定 | 音質、海外 IP 播放、Discord、主題、快取 | `settings-dark` |
@@ -59,7 +59,7 @@
 | 正在播放頁 | 不再固定深色，跟著主題；只有 oko 使用封面背景 |
 | 側邊欄選取樣式 | 拿掉 Enji 對 `SidebarItem` 的覆寫，回到 WinUI 標準樣式 |
 | Mica | Bern 在 Windows 預設使用 |
-| 首頁順序 | Enji 登入後已經先放每日推薦，沿用 |
+| 首頁 | 電腦版改成與 Mac 版相同的設計 |
 
 ### Bern 的修正
 
@@ -75,6 +75,10 @@
 設定與工具視窗用 Esc 或 Ctrl+W 關閉後，再切換介面語言，程式會當掉。`patches/bern-escape-close.patch` 改成按鍵處理完才關閉視窗。
 
 `patches/bern-window-mist.patch` 讓視窗可以宣告 `backdrop: "mist"`，站在柔邊的霧上，做法見 `UI_FLOATING.md`。霧建立失敗時改用 Acrylic。寬高都能調整的視窗也會記住高度，重新打開時留在原位。
+
+Bern 會把程式的選單放進標題列，只有一個選單時，標題列就只剩選單的名稱。`patches/bern-window-title.patch` 讓標題列顯示視窗標題，選單裡的快捷鍵改由程式自己註冊。
+
+在側邊欄再按一次目前的頁面，Bern 不會通知程式，開在頁面上的內容因此關不掉。`patches/bern-sidebar-again.patch` 讓監看目前頁面的 `Watch` 再執行一次。
 
 更新 Bern 的版本時，要重新確認這些修正是否還需要、能不能套用。
 

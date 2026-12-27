@@ -80,6 +80,12 @@ pub struct Resume {
 }
 
 impl Resume {
+    /// The saved queue is out of date though it holds the same songs: the
+    /// next `update` writes it.
+    pub fn outdated(&mut self) {
+        self.queue = None;
+    }
+
     /// Record a queue that was just loaded from disk without writing it back.
     pub fn restore(&mut self, songs: &[Song], play_next_count: usize) {
         self.queue = Some(mark(songs));

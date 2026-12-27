@@ -47,6 +47,8 @@ pub struct MiniDraft {
 pub struct MainDraft {
     /// The playing song is shown over everything.
     pub now: bool,
+    /// The account page shows every medal, not only the first ones.
+    pub medals_open: bool,
     /// Whether a queue popover is open. The window bar and the full player may both be mounted, so their
     /// presentation bindings must not be shared.
     pub bar_queue_open: bool,
@@ -871,7 +873,7 @@ pub fn history_page(app: enji::Client) -> impl View {
                     if app.has_history {
                         Column(gap: 2) {
                             ForEach(items: app.history, key: key) |played| {
-                                history_row(app: app, played: played)
+                                history_row(app: app, played: played, tile: false)
                             }
                         }
                     } else {
@@ -911,7 +913,7 @@ pub fn watch_history_page(app: enji::Client) -> impl View {
                 if app.has_history {
                     Column(gap: 2) {
                         ForEach(items: app.history, key: key) |played| {
-                            history_row(app: app, played: played)
+                            history_row(app: app, played: played, tile: false)
                         }
                     }
                     Button(id: clear_history, label: tr! { "zh-Hans" => "清空", "zh-Hant" => "清除", "en" => "Clear" }, width: fill) => app.clear_history()
@@ -931,10 +933,14 @@ pub fn watch_history_page(app: enji::Client) -> impl View {
 /// A song of the history: when it last played, and what can be done with
 /// it.
 #[component]
-pub fn history_row(app: enji::Client, played: enji::Played) -> impl View {
+pub fn history_row(app: enji::Client, played: enji::Played, tile: bool) -> impl View {
     ui! {
         Button(id: played_song, label: played.song.name, variant: row) {
-            history_line(app: app, played: played)
+            if tile {
+                history_tile(app: app, played: played)
+            } else {
+                history_line(app: app, played: played)
+            }
             ContextMenu {
                 MenuItem(id: history_next, label: tr! { "zh-Hans" => "下一首播放", "zh-Hant" => "接著播放", "en" => "Play Next" }, icon: "forward.fill") => app.play_next(Source::History, played.key)
                 MenuItem(id: history_queue, label: tr! { "zh-Hans" => "加入播放队列", "zh-Hant" => "加入播放佇列", "en" => "Add to Queue" }, icon: "list.bullet") => app.add_to_queue(Source::History, played.key)
@@ -972,6 +978,21 @@ pub fn history_line(app: enji::Client, played: enji::Played) -> impl View {
                     Text(content: played.when, style: caption, emphasis: tertiary, lines: 1)
                 }
             }
+        }
+    }
+}
+
+/// A recently played song as its cover over its name, for the home page.
+#[component]
+pub fn history_tile(app: enji::Client, played: enji::Played) -> impl View {
+    ui! {
+        Column(gap: 4, padding_y: 4, width: 154) {
+            Stack(width: 154, height: 154) {
+                cover_placeholder(side: 154.0)
+                Image(source: played.song.cover, width: 154, height: 154, fit: cover, corner: 10)
+            }
+            Text(content: played.song.name, lines: 1, font_family: app.track_font)
+            Text(content: played.song.artists, style: caption, emphasis: secondary, lines: 1, font_family: app.track_font)
         }
     }
 }
@@ -1177,16 +1198,29 @@ pub fn account_hero(app: enji::Client) -> impl View {
 
 /// One year of listening: how long, as a bar against the longest year.
 #[component]
-pub fn account_year(year: enji::ListenYear, opens: bool) -> impl View {
+pub fn account_year(app: enji::Client, year: enji::ListenYear, opens: bool) -> impl View {
     ui! {
         Column(gap: 6, padding_x: 16, padding_y: 10) {
             Row(gap: 8, align: center) {
                 Text(content: year.name, style: subheadline)
                 Spacer
-                Text(content: tr! { "zh-Hans" => "{n} 小时", "zh-Hant" => "{n} 小時", "en" => "{n} h"; n: year.hours }, style: caption, emphasis: secondary, lines: 1)
-                if opens {
-                    Stack(variant: quiet) {
-                        Label(title: tr! { "zh-Hans" => "打开", "zh-Hant" => "開啟", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
+                Row(gap: 0, align: center) {
+                    Text(content: tr! { "zh-Hans" => "{n} 小时", "zh-Hant" => "{n} 小時", "en" => "{n} h"; n: year.hours }, style: caption, emphasis: secondary, lines: 1)
+                    // One unseen layer for each year with a report: every row
+                    // keeps the chevron's room when any has one, none otherwise.
+                    Stack(align: trailing) {
+                        ForEach(items: app.listen_years, key: year) |other| {
+                            if other.has_report && app.annual_report && !window.tv && !window.watch {
+                                Skeleton(width: 21, height: 1, opacity: 0, pulse: false)
+                            }
+                        }
+                        if opens {
+                            Column(width: 21, align: trailing) {
+                                Stack(variant: quiet) {
+                                    Label(title: tr! { "zh-Hans" => "打开", "zh-Hant" => "開啟", "en" => "Open" }, icon: "chevron.right", display: icon, font_size: 13)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1199,8 +1233,8 @@ pub fn account_year(year: enji::ListenYear, opens: bool) -> impl View {
 #[component]
 pub fn account_years(app: enji::Client) -> impl View {
     ui! {
-        Column(gap: 8) {
-            Column(padding_x: 16) {
+        Column(gap: if window.compact || window.tv { 8 } else { 0 }) {
+            Row(padding_x: 16, align: center, variant: account_head) {
                 Text(content: tr! { "zh-Hans" => "每年听歌", "zh-Hant" => "每年聽歌", "en" => "Year by Year" }, style: footnote, bold: true, emphasis: secondary)
             }
             Stack(variant: card) {
@@ -1208,10 +1242,10 @@ pub fn account_years(app: enji::Client) -> impl View {
                     ForEach(items: app.listen_years, key: year) |year| {
                         if year.has_report && app.annual_report && !window.tv && !window.watch {
                             Button(id: open_report, label: tr! { "zh-Hans" => "{year} 年度听歌报告", "zh-Hant" => "{year} 年度聽歌報告", "en" => "{year} Annual Report"; year: year.name }, variant: row) {
-                                account_year(year: year, opens: true)
+                                account_year(app: app, year: year, opens: true)
                             } => app.open_report(year.year)
                         } else {
-                            account_year(year: year, opens: false)
+                            account_year(app: app, year: year, opens: false)
                         }
                     }
                 }
@@ -1224,11 +1258,11 @@ pub fn account_years(app: enji::Client) -> impl View {
 #[component]
 pub fn account_top(app: enji::Client) -> impl View {
     ui! {
-        Column(gap: 8) {
+        Column(gap: if window.compact || window.tv { 8 } else { 0 }) {
             if window.watch {
                 watch_account_top_header(app: app)
             } else {
-                Row(gap: 12, padding_x: 16, align: center) {
+                Row(gap: 12, padding_x: 16, align: center, variant: account_head) {
                     Text(content: tr! { "zh-Hans" => "最常听", "zh-Hant" => "最常聽", "en" => "Most Played" }, style: footnote, bold: true, emphasis: secondary)
                     Spacer
                     Picker(id: top_range, label: tr! { "zh-Hans" => "范围", "zh-Hant" => "範圍", "en" => "Range" }, label_hidden: true, selected: app.top_range, style: segmented) => app.set_top_range(app.top_range)
@@ -1279,6 +1313,90 @@ pub fn watch_account_top_header(app: enji::Client) -> impl View {
         Column(gap: 6) {
             Text(content: tr! { "zh-Hans" => "最常听", "zh-Hant" => "最常聽", "en" => "Most Played" }, style: footnote, bold: true, emphasis: secondary)
             Picker(id: top_range, label: tr! { "zh-Hans" => "范围", "zh-Hant" => "範圍", "en" => "Range" }, label_hidden: true, selected: app.top_range, style: menu) => app.set_top_range(app.top_range)
+        }
+    }
+}
+
+/// The medals in one line that swipes, where there is no mouse.
+#[component]
+pub fn account_medal_strip(app: enji::Client) -> impl View {
+    ui! {
+        Column(gap: 8) {
+            medal_header(app: app)
+            ScrollView(axis: horizontal, indicators: hidden) {
+                Row(gap: 10, padding_x: 8) {
+                    ForEach(items: app.medals, key: id) |medal| {
+                        Image(source: medal.picture, width: 64, height: 64, fit: contain, label: medal.name)
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn medal_header(app: enji::Client) -> impl View {
+    ui! {
+        Row(gap: 8, padding_x: 16, align: center, variant: account_head) {
+            Text(content: tr! { "zh-Hans" => "勋章", "zh-Hant" => "勳章", "en" => "Medals" }, style: footnote, bold: true, emphasis: secondary)
+            Spacer
+            Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: app.medal_count }, style: footnote, emphasis: secondary)
+        }
+    }
+}
+
+/// The medals in a card that wraps: the first twelve, the rest on request.
+#[component]
+pub fn account_medals(app: enji::Client, #[session] draft: MainDraft) -> impl View {
+    ui! {
+        Column(gap: if window.compact || window.tv { 8 } else { 0 }) {
+            medal_header(app: app)
+            Stack(variant: card) {
+                Column(gap: 0) {
+                    // Two lists, so the grid builds no cell for a hidden medal.
+                    Grid(min_width: 72, gap: 8, padding: 12) {
+                        ForEach(items: app.medals, key: id) |medal| {
+                            if medal.id < 12 {
+                                medal_cell(medal: medal)
+                            }
+                        }
+                        ForEach(items: app.medals, key: id) |medal| {
+                            if medal.id >= 12 && draft.medals_open {
+                                medal_cell(medal: medal)
+                            }
+                        }
+                    }
+                    if app.medal_count > 12 {
+                        if draft.medals_open {
+                            Button(id: hide_medals, label: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Show Less" }, variant: row, width: fill) {
+                                Row(padding_y: 10) {
+                                    Spacer
+                                    Text(content: tr! { "zh-Hans" => "收起", "zh-Hant" => "收合", "en" => "Show Less" }, style: callout, emphasis: secondary)
+                                    Spacer
+                                }
+                            } => draft.medals_open.set(false)
+                        } else {
+                            Button(id: show_medals, label: tr! { "zh-Hans" => "显示全部 {n} 枚", "zh-Hant" => "顯示全部 {n} 枚", "en" => "Show All {n}"; n: if app.medal_count > 60 { 60 } else { app.medal_count } }, variant: row, width: fill) {
+                                Row(padding_y: 10) {
+                                    Spacer
+                                    Text(content: tr! { "zh-Hans" => "显示全部 {n} 枚", "zh-Hant" => "顯示全部 {n} 枚", "en" => "Show All {n}"; n: if app.medal_count > 60 { 60 } else { app.medal_count } }, style: callout, emphasis: secondary)
+                                    Spacer
+                                }
+                            } => draft.medals_open.set(true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn medal_cell(medal: enji::Medal) -> impl View {
+    ui! {
+        Column(gap: 6, align: center) {
+            Image(source: medal.picture, width: 60, height: 60, fit: contain, label: medal.name)
+            Text(content: medal.name, style: caption, emphasis: secondary, lines: 2, align: center)
         }
     }
 }
@@ -1404,27 +1522,32 @@ pub fn account_page(app: enji::Client, active: bool, #[session] draft: MainDraft
                             }
                         }
                     }
-                    Grid(min_width: 340, gap: 18) {
-                        if app.has_listen_years {
-                            account_years(app: app)
-                        }
-                        if app.has_top_songs {
-                            account_top(app: app)
-                        }
-                    }
-                    if app.has_medals {
-                        Column(gap: 8) {
-                            Row(gap: 8, padding_x: 16, align: center) {
-                                Text(content: tr! { "zh-Hans" => "勋章", "zh-Hant" => "勳章", "en" => "Medals" }, style: footnote, bold: true, emphasis: secondary)
-                                Spacer
-                                Text(content: tr! { "zh-Hans" => "{n}", "zh-Hant" => "{n}", "en" => "{n}"; n: app.medal_count }, style: footnote, emphasis: secondary)
+                    if window.compact || window.short || window.tv {
+                        Grid(min_width: 340, gap: 18) {
+                            if app.has_listen_years {
+                                account_years(app: app)
                             }
-                            ScrollView(axis: horizontal, indicators: hidden) {
-                                Row(gap: 10, padding_x: 8) {
-                                    ForEach(items: app.medals, key: id) |medal| {
-                                        Image(source: medal.picture, width: 64, height: 64, fit: contain, label: medal.name)
+                            if app.has_top_songs {
+                                account_top(app: app)
+                            }
+                        }
+                        if app.has_medals {
+                            account_medal_strip(app: app)
+                        }
+                    } else {
+                        Grid(min_width: 340, gap: 18) {
+                            if app.has_listen_years || app.has_medals {
+                                Column(gap: 18) {
+                                    if app.has_listen_years {
+                                        account_years(app: app)
+                                    }
+                                    if app.has_medals {
+                                        account_medals(app: app)
                                     }
                                 }
+                            }
+                            if app.has_top_songs {
+                                account_top(app: app)
                             }
                         }
                     }
@@ -2517,7 +2640,7 @@ pub fn song_header(app: enji::Client) -> impl View {
 #[component]
 pub fn bar_time(app: enji::Client) -> impl View {
     ui! {
-        Text(content: tr! { "zh-Hans" => "{elapsed} / {total}", "zh-Hant" => "{elapsed} / {total}", "en" => "{elapsed} / {total}"; elapsed: app.elapsed, total: app.total }, style: caption, emphasis: secondary, lines: 1)
+        Text(content: tr! { "zh-Hans" => "{elapsed} / {total}", "zh-Hant" => "{elapsed} / {total}", "en" => "{elapsed} / {total}"; elapsed: app.elapsed, total: app.total }, style: body, emphasis: secondary, lines: 1)
     }
 }
 
@@ -2571,47 +2694,59 @@ pub fn tv_progress(app: enji::Client) -> impl View {
 pub fn player_bar(app: enji::Client, #[session] draft: MainDraft) -> impl View {
     ui! {
         Row(gap: 24, padding_x: 20, padding_y: 10, align: center) {
-            Row(gap: 16, align: center) {
+            Row(gap: if window.large { 16 } else { 10 }, align: center) {
                 mode_button(app: app)
                 together_button(app: app)
-                IconButton(id: bar_previous, icon: "backward.fill", font_size: 17, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
+                IconButton(id: bar_previous, icon: "backward.fill", font_size: 19, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
                 if app.playing {
-                    IconButton(id: bar_pause, icon: "pause.fill", font_size: 26, prominence: plain, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }) => app.toggle()
+                    IconButton(id: bar_pause, icon: "pause.fill", font_size: 28, prominence: plain, label: tr! { "zh-Hans" => "暂停", "zh-Hant" => "暫停", "en" => "Pause" }) => app.toggle()
                 } else {
-                    IconButton(id: bar_play, icon: "play.fill", font_size: 26, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.toggle()
+                    IconButton(id: bar_play, icon: "play.fill", font_size: 28, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "播放", "zh-Hant" => "播放", "en" => "Play" }) => app.toggle()
                 }
-                IconButton(id: bar_next, icon: "forward.fill", font_size: 17, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
+                IconButton(id: bar_next, icon: "forward.fill", font_size: 19, prominence: plain, enabled: app.current_id != 0, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
                 PopoverButton(id: bar_queue, presented: draft.bar_queue_open, label: tr! { "zh-Hans" => "播放列表", "zh-Hant" => "播放佇列", "en" => "Queue" }, icon: "list.bullet", font_size: 16, prominence: plain) {
                     queue_list(app: app, width: 380.0)
                 }
             }
-            Row(gap: 12, align: center) {
+            Row(gap: 14, align: center) {
                 if let Some(song) = app.current {
                     Button(id: open_now, label: tr! { "zh-Hans" => "正在播放：{name}", "zh-Hant" => "正在播放：{name}", "en" => "Now playing: {name}"; name: song.name }, variant: card) {
-                        Stack(width: 44, height: 44) {
-                            cover_placeholder(side: 44.0)
-                            Image(source: song.cover, width: 44, height: 44, fit: cover, corner: 8)
+                        Stack(width: 60, height: 60) {
+                            bar_cover_placeholder()
+                            Image(source: song.cover, width: 60, height: 60, fit: cover, corner: 10)
                         }
                     } => draft.now.set(true)
                 } else {
-                    cover_placeholder(side: 44.0)
+                    bar_cover_placeholder()
                 }
-                Column(gap: 4) {
+                Column(gap: 2) {
                     Row(gap: 8, align: center) {
-                        if let Some(song) = app.current {
-                            Row(gap: 8, align: center) {
-                                Text(content: song.name, style: callout, bold: true, lines: 1, font_family: app.track_font)
-                                Text(content: song.artists, style: callout, emphasis: secondary, lines: 1, font_family: app.track_font)
-                                if app.preview {
-                                    Text(content: tr! { "zh-Hans" => "试听", "zh-Hant" => "試聽", "en" => "Preview" }, style: caption2, color: accent)
+                        // The name is measured first and keeps its width; the
+                        // artists, in a row that fills, get what is left.
+                        Row(gap: 8, align: center) {
+                            if let Some(song) = app.current {
+                                Text(content: song.name, style: headline, font_size: 16, bold: true, lines: 1, font_family: app.track_font)
+                                // No gap before the spacer, so the artists
+                                // end right where the row does.
+                                Row(gap: 0, align: center) {
+                                    // A medium window has no room for them.
+                                    if !window.medium {
+                                        Text(content: song.artists, font_size: 16, emphasis: secondary, lines: 1, font_family: app.track_font)
+                                    }
+                                    if app.preview {
+                                        Row(padding_x: 8) {
+                                            Text(content: tr! { "zh-Hans" => "试听", "zh-Hant" => "試聽", "en" => "Preview" }, style: caption, font_size: 13, color: accent)
+                                        }
+                                    }
+                                    Spacer
                                 }
+                            } else {
+                                Text(content: tr! { "zh-Hans" => "未在播放", "zh-Hant" => "尚未播放", "en" => "Not Playing" }, style: callout, emphasis: secondary, lines: 1)
+                                Spacer
                             }
-                        } else {
-                            Text(content: tr! { "zh-Hans" => "未在播放", "zh-Hant" => "尚未播放", "en" => "Not Playing" }, style: callout, emphasis: secondary, lines: 1)
                         }
-                        Spacer
                         if app.current_id != 0 {
-                            like_button(app: app)
+                            bar_like_button(app: app)
                         }
                         bar_time(app: app)
                     }
@@ -2621,20 +2756,47 @@ pub fn player_bar(app: enji::Client, #[session] draft: MainDraft) -> impl View {
             // A medium window, such as the unfolded iPhone Duo, leaves the
             // song too little room beside a volume: the system's own sets it.
             if !window.medium {
-                Row(gap: 6, width: if app.mini_window_supported { 228 } else { 200 }, align: center) {
+                Row(gap: 6, width: if window.large { if app.mini_window_supported { 228 } else { 200 } } else if app.mini_window_supported { 186 } else { 158 }, align: center) {
                     if app.volume < 1.0 {
                         IconButton(id: unmute, icon: "speaker.slash.fill", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "取消静音", "zh-Hant" => "取消靜音", "en" => "Unmute" }) => app.toggle_mute()
                     } else {
                         IconButton(id: mute, icon: "speaker.wave.2", font_size: 15, prominence: plain, label: tr! { "zh-Hans" => "静音", "zh-Hant" => "靜音", "en" => "Mute" }) => app.toggle_mute()
                     }
                     Slider(id: volume, label: tr! { "zh-Hans" => "音量", "zh-Hant" => "音量", "en" => "Volume" }, label_hidden: true, current: app.volume, continuous: true, min: 0, max: 100, step: 1) => app.set_volume(app.volume)
-                    Column(width: 36, align: trailing) {
-                        Text(content: tr! { "zh-Hans" => "{value}%", "zh-Hant" => "{value}%", "en" => "{value}%"; value: app.volume }, style: caption, emphasis: secondary, lines: 1)
+                    if window.large {
+                        Column(width: 36, align: trailing) {
+                            Text(content: tr! { "zh-Hans" => "{value}%", "zh-Hant" => "{value}%", "en" => "{value}%"; value: app.volume }, style: caption, emphasis: secondary, lines: 1)
+                        }
                     }
                     if app.mini_window_supported {
                         IconButton(id: bar_mini, icon: "pip.enter", font_size: 16, prominence: plain, label: tr! { "zh-Hans" => "Mini 窗口", "zh-Hant" => "迷你視窗", "en" => "Mini Window" }) => app.toggle_mini_window()
                     }
                 }
+            }
+        }
+    }
+}
+
+/// The bar's like button: a larger icon in a box no taller than its text row.
+#[component]
+pub fn bar_like_button(app: enji::Client) -> impl View {
+    ui! {
+        if app.login == Login::In && app.current_id > 0 {
+            if app.current_liked {
+                IconButton(id: unlike, icon: "heart.fill", height: 28, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "取消喜欢", "zh-Hant" => "取消喜歡", "en" => "Unlike" }, nudge: app.current_liked) => app.toggle_like()
+            } else {
+                IconButton(id: like, icon: "heart", height: 28, font_size: 20, prominence: plain, label: tr! { "zh-Hans" => "喜欢", "zh-Hant" => "喜歡", "en" => "Like" }) => app.toggle_like()
+            }
+        }
+    }
+}
+
+#[component]
+pub fn bar_cover_placeholder() -> impl View {
+    ui! {
+        Stack(variant: bar_placeholder, width: 60, height: 60) {
+            Stack(variant: quiet) {
+                Label(title: tr! { "zh-Hans" => "未在播放", "zh-Hant" => "尚未播放", "en" => "Not Playing" }, icon: "music.note", display: icon, font_size: 22)
             }
         }
     }
@@ -5172,7 +5334,7 @@ pub fn optional_settings(app: enji::Client) -> impl View {
                                 Spacer
                                 Switch(id: together, label: tr! { "zh-Hans" => "一起听", "zh-Hant" => "一起聽", "en" => "Listen Together" }, label_hidden: true, checked: app.together, style: switch) => app.set_together(app.together)
                             }
-                            if !window.tv {
+                            if !window.tv && app.annual_report_supported {
                                 Column(padding_x: 16) { Divider }
                                 Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
                                     Column(width: 22, align: center) {

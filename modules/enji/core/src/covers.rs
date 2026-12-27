@@ -21,12 +21,13 @@ fn dir() -> PathBuf {
     crate::store::dir().join("song-covers")
 }
 
-fn path_of(url: &str) -> PathBuf {
+pub(crate) fn path_of(url: &str) -> PathBuf {
     let name: String = Sha1::digest(url.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect();
     dir().join(format!("{name}.jpg"))
 }
 
-/// `song` with each cover fetched already read from this device.
+/// `song` with each cover fetched already read from this device, to show
+/// now: the address it returns does not outlive the cache.
 pub fn localized(mut song: Song) -> Song {
     for picture in [&mut song.cover, &mut song.artwork] {
         let path = path_of(&picture.url);
@@ -34,7 +35,58 @@ pub fn localized(mut song: Song) -> Song {
             picture.url = crate::local::file_url(&path);
         }
     }
+    drop_missing(&mut song);
     song
+}
+
+/// The file in this cache that `url` reads, whether it is still there or not.
+fn cached_file(url: &str) -> Option<PathBuf> {
+    if !url.starts_with("file:") {
+        return None;
+    }
+    bern::files::file_path(url).filter(|path| path.parent() == Some(dir().as_path()))
+}
+
+/// Whether `url` is a path into this cache.
+pub fn is_cached(url: &str) -> bool {
+    cached_file(url).is_some()
+}
+
+/// Whether a saved song of NetEase holds a path into this cache in place of a
+/// cover's web address, as earlier versions wrote it.
+pub fn stale(song: &Song) -> bool {
+    song.id > 0 && (is_cached(&song.cover.url) || is_cached(&song.artwork.url))
+}
+
+/// No cover, rather than a path into the cache whose file is gone.
+pub fn drop_missing(song: &mut Song) {
+    for picture in [&mut song.cover, &mut song.artwork] {
+        if cached_file(&picture.url).is_some_and(|path| !path.is_file()) {
+            picture.url.clear();
+        }
+    }
+}
+
+/// Put the web addresses of `web` where `song` holds paths into this cache;
+/// whether any was.
+pub fn heal(song: &mut Song, web: &Song) -> bool {
+    let mut healed = false;
+    for (picture, web) in [(&mut song.cover, &web.cover), (&mut song.artwork, &web.artwork)] {
+        if web.url.starts_with("http") && is_cached(&picture.url) {
+            *picture = web.clone();
+            healed = true;
+        }
+    }
+    healed
+}
+
+/// Give `song` back the addresses `kept` has where it reads from this cache.
+pub fn unlocalize(song: &mut Song, kept: &Song) {
+    for (picture, kept) in [(&mut song.cover, &kept.cover), (&mut song.artwork, &kept.artwork)] {
+        if is_cached(&picture.url) && !is_cached(&kept.url) {
+            *picture = kept.clone();
+        }
+    }
 }
 
 /// The covers being fetched now.
@@ -102,6 +154,44 @@ fn tidy() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bern::media::MediaSource;
+
+    fn song(id: i64, cover: &str, artwork: &str) -> Song {
+        let value = serde_json::json!({ "id": id, "cover": cover, "artwork": artwork });
+        enji_kit::convert::song_from_json(&value, 0)
+    }
+
+    /// A path into the cache; the file is not made.
+    fn saved(url: &str) -> String {
+        crate::local::file_url(&path_of(url))
+    }
+
+    #[test]
+    fn paths_into_the_cache_are_told_from_local_songs_covers() {
+        let path = saved("https://p1.music.126.net/a.jpg");
+        assert!(is_cached(&path));
+        assert!(stale(&song(5, &path, "")));
+        assert!(stale(&song(5, "", &path)));
+        assert!(!stale(&song(-5, &path, &path)), "a local song is never healed");
+        let local = crate::local::file_url(&crate::store::dir().join("covers").join("a.jpg"));
+        for url in [local.as_str(), "https://p1.music.126.net/a.jpg", ""] {
+            assert!(!is_cached(url), "{url}");
+        }
+        let mut shown = song(5, &path, &local);
+        drop_missing(&mut shown);
+        assert_eq!((shown.cover.url.as_str(), shown.artwork.url.as_str()), ("", local.as_str()));
+    }
+
+    #[test]
+    fn healing_replaces_both_addresses() {
+        let web = song(5, "https://p1.music.126.net/b.jpg?param=200y200", "https://p1.music.126.net/b.jpg?param=800y800");
+        let mut old = song(5, &saved("https://p1.music.126.net/a.jpg"), &saved("https://p1.music.126.net/c.jpg"));
+        assert!(heal(&mut old, &web));
+        assert_eq!((&old.cover.url, &old.artwork.url), (&web.cover.url, &web.artwork.url));
+        assert!(!heal(&mut old, &web));
+        old.cover = MediaSource::new("file:///C:/Music/cover.jpg");
+        assert!(!heal(&mut old, &web));
+    }
 
     #[test]
     fn each_cover_has_a_file_of_its_own() {

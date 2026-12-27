@@ -2,6 +2,57 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 首頁、帳號頁、播放列與標題列
+
+首頁（電腦版）改成與 Mac 版相同的設計，手機、電視與手錶不變：
+
+- 「為你推薦」四張等寬卡片：每日推薦、私人漫遊、心動模式、第一個推薦歌單。未登入時改顯示登入卡片。
+- 每日推薦卡片開啟今天的歌曲清單，卡片上的按鈕直接播放。日期在每天早上 6 點與跨日時更新。
+- 「最近播放」橫列顯示最近 20 首，按標題開啟播放記錄；下方是其餘推薦歌單，沒有內容時可以重試。
+
+帳號頁：
+
+- 返回鍵有自己的底色與外框，不再和下方的內容混在一起。
+- 勳章改成會換行的格狀並附名稱，先列 12 枚，可以顯示全部（最多 60 枚）。
+- 各欄標題對齊；「全部／本週」看得出選了哪一個。
+- 年度聽歌報告需要把登入資料寫成檔案，Windows 改用 DPAPI 後無法開啟，所以在 Windows 隱藏入口與設定開關。
+
+播放列放大封面、歌名、歌手、時間與控制鈕。視窗寬度低於 1440 時不顯示音量數字，把空間留給歌名；低於 1024 時不顯示歌手。
+
+操作：
+
+- 標題列顯示 okoPlayer，不再顯示「播放控制」選單。快捷鍵照舊。
+- 再按一次側邊欄目前的頁面，會關閉開在上面的帳號頁、歌單或每日推薦清單。
+- 主視窗最小高度由 700 改為 720，縮到最小時不再變成手機版面。
+
+封面：
+
+- 播放佇列與播放記錄改存封面的網路網址，清除快取後封面不再空白。以前存下的快取路徑會自動換回網址。
+- Discord 狀態也改用網路網址，已經快取的封面不再消失。
+
+協定新增，全部加在最後：
+
+| 協定 | 種類 | 依序 |
+|---|---|---|
+| `enji` | `State` 欄位 | `annual_report_supported`、`page_visits` |
+| `enji` | 指令 | `play_heart` |
+| `recommend` | `State` 欄位 | `month`、`day`、`weekday`、`lead`、`more`、`has_picks`、`has_more` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/recommend/ui/src/lib.rs` | 電腦版首頁與每日推薦清單 |
+| `modules/recommend/protocol/src/lib.rs`、`modules/recommend/core/src/lib.rs` | 日期、第一個推薦歌單與其餘歌單、每日更新 |
+| `modules/enji/ui/src/lib.rs` | 帳號頁、勳章、播放列、最近播放的封面 |
+| `modules/enji/protocol/src/lib.rs`、`modules/enji/core/src/lib.rs`、`modules/enji/core/src/state_sync.rs` | 新欄位與指令 |
+| `modules/enji/core/src/net.rs` | 從首頁開始心動模式、修復封面、計算選擇頁面的次數 |
+| `modules/enji/core/src/covers.rs` | 只在顯示時使用快取的封面，找出並換掉失效的路徑 |
+| `modules/enji/core/src/resume.rs` | 封面修復後重新儲存播放佇列 |
+| `modules/enji/kit/src/texts.rs` | 新增訊息的譯文 |
+| `shell/ui/src/lib.rs` | 卡片與返回鍵的樣式、最小高度 |
+| `patches/bern-window-title.patch` | 標題列顯示視窗標題，不顯示選單 |
+| `patches/bern-sidebar-again.patch` | 再按一次目前的頁面時通知程式 |
+| `locales/zh-Hant.json` | 補上繁體中文譯文 |
+
 ## 2026-12-27 清除快取與測試的修正
 
 - 清除快取或自動依上限清理時，不再刪除正在播放歌曲的串流暫存檔，該檔案的大小也不計入快取大小。

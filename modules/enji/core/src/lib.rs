@@ -876,6 +876,9 @@ impl enji::Commands for EnjiEngine {
     fn reset_global_shortcuts(&mut self) -> Result<(), CommandError> {
         self.submit(Job::ResetGlobalShortcuts)
     }
+    fn play_heart(&mut self) -> Result<(), CommandError> {
+        self.submit(Job::PlayHeart)
+    }
 }
 
 impl enji::Queries for EnjiEngine {

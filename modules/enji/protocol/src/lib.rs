@@ -1278,6 +1278,11 @@ pub mod enji {
         /// without one.
         #[content]
         pub now_title: String,
+        /// NetEase's annual reports can open here: they need the login handed
+        /// on in a file.
+        pub annual_report_supported: bool,
+        /// Counts each choice of a page, the same one again included.
+        pub page_visits: i64,
     }
 
     #[commands]
@@ -1579,6 +1584,8 @@ pub mod enji {
         fn reset_global_shortcut(&mut self, action: GlobalKeyAction) -> Result<(), CommandError>;
         /// Restore every global shortcut to its default.
         fn reset_global_shortcuts(&mut self) -> Result<(), CommandError>;
+        /// Play the liked songs in heart mode.
+        fn play_heart(&mut self) -> Result<(), CommandError>;
     }
 
     #[queries]

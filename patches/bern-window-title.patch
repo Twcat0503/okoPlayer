@@ -1,0 +1,113 @@
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_core.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_core.inl
+index 91adf5b..0000b69 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_core.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_core.inl
+@@ -341,6 +341,11 @@ struct PageSurfaceRegistry {
+     }
+ };
+ 
++/// Whether windows show the application's `MenuBar`. Not here: the title bar
++/// keeps the window's title, and `window.menu_bar` reads false, so the app
++/// mounts the menu's shortcuts itself.
++inline constexpr bool kWindowMenuBar = false;
++
+ struct Ctx {
+     Win* win = nullptr;
+     std::string comp;
+@@ -2318,8 +2323,9 @@ inline Value Ctx::WindowFlag(std::string_view name) const {
+     if (name == "tv") return Value::Bool(false);
+     // Windows desktops do not report Android's low-RAM flag.
+     if (name == "low_ram") return Value::Bool(false);
+-    // A Windows PC has a keyboard and a native window menu bar.
+-    if (name == "keyboard" || name == "menu_bar") return Value::Bool(true);
++    // A Windows PC has a keyboard.
++    if (name == "keyboard") return Value::Bool(true);
++    if (name == "menu_bar") return Value::Bool(kWindowMenuBar);
+     return Value::Bool(win->size.Get() == name);
+ }
+ inline Value Ctx::Player(std::string_view player, std::string_view field) const {
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
+index c78054b..f85f451 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
+@@ -6289,7 +6289,7 @@ inline std::string Open(std::string const& kindId, std::string const& key = {},
+     controls::Grid root;
+     win->root = root;
+     auto host = controls::Grid();
+-    bool hasMenuBar = app->menuBar.has_value() && def.id == app->catalog.primary && !def.dialog && !def.utility && !def.settings;
++    bool hasMenuBar = kWindowMenuBar && app->menuBar.has_value() && def.id == app->catalog.primary && !def.dialog && !def.utility && !def.settings;
+     if (def.borderless) hasMenuBar = false;
+ #if BERN_WINUI
+ #if BERN_PARALLEL_ENGINE
+diff --git a/crates/bern-compiler/src/tests.rs b/crates/bern-compiler/src/tests.rs
+index d026e6d..405e6ae 100644
+--- a/crates/bern-compiler/src/tests.rs
++++ b/crates/bern-compiler/src/tests.rs
+@@ -5338,12 +5338,12 @@ fn the_menu_bar_lowers_into_the_window_catalog_with_the_primary_windows_drafts()
+     ))
+     .unwrap()
+     .app;
+-    for desktop in ["macos", "windows", "linux"] {
++    for desktop in ["macos", "linux"] {
+         let rendered = page(&probe.on_platform(desktop));
+         assert!(rendered.contains("\"Text\""), "{desktop}: {rendered}");
+         assert!(!rendered.contains("menu_bar"), "{desktop}: {rendered}");
+     }
+-    for no_bar in ["android", "tvos", "watchos"] {
++    for no_bar in ["windows", "android", "tvos", "watchos"] {
+         let rendered = page(&probe.on_platform(no_bar));
+         assert!(!rendered.contains("\"Text\""), "{no_bar}: {rendered}");
+         assert!(!rendered.contains("menu_bar"), "{no_bar}: {rendered}");
+diff --git a/crates/bern-ir/src/corners.rs b/crates/bern-ir/src/corners.rs
+index c1e9640..f136412 100644
+--- a/crates/bern-ir/src/corners.rs
++++ b/crates/bern-ir/src/corners.rs
+@@ -14,14 +14,15 @@ impl Application {
+     /// `browser`, …).
+     ///
+     /// `window.menu_bar` is folded at compile time for platforms where the
+-    /// presence of a native menu bar is fixed (`macos`, `windows`, `linux`
+-    /// → `true`; `tvos`, `watchos`, `android` → `false`). On `ios` and
++    /// presence of a native menu bar is fixed (`macos`, `linux` → `true`;
++    /// `windows`, `tvos`, `watchos`, `android` → `false`). On `ios` and
+     /// `browser` it is left unfolded so runtime layout decides (`true` on
+     /// iPadOS and desktop-width browsers with a declared `MenuBar`; `false`
+     /// on iPhone and narrow browser viewports).
+     pub fn on_platform(&self, platform: &str) -> Application {
+         let mut app = match platform {
+-            "macos" | "windows" | "linux" => self.with_menu_bar(true),
++            // Windows shows no `MenuBar`: see `kWindowMenuBar` in the runtime.
++            "macos" | "linux" => self.with_menu_bar(true),
+             "ios" | "browser" => self.clone(),
+             _ => self.with_menu_bar(false),
+         };
+diff --git a/crates/bern-backend-winui3/tests/generate.rs b/crates/bern-backend-winui3/tests/generate.rs
+index 88f88fe..0301fb7 100644
+--- a/crates/bern-backend-winui3/tests/generate.rs
++++ b/crates/bern-backend-winui3/tests/generate.rs
+@@ -4199,14 +4199,14 @@ platform = "windows"
+         ".boundShortcut =",
+         "m.Divider();",
+         "m.Sub(",
+-        // `window.menu_bar` folded to true on Windows.
+-        "B::Text(p, c, {.content =",
+     ] {
+         assert!(
+             generated.contains(expected),
+             "WinUI 3 MenuBar lacks `{expected}`:\n{generated}"
+         );
+     }
++    // `window.menu_bar` folded to false on Windows.
++    assert!(!generated.contains("B::Text(p, c,"), "{generated}");
+     assert!(
+         !generated.contains("WindowFlag(\"menu_bar\")"),
+         "{generated}"
+@@ -4226,7 +4226,7 @@ platform = "windows"
+         (windows_inl, "controls::MenuFlyoutSeparator()"),
+         (
+             windows_inl,
+-            "bool hasMenuBar = app->menuBar.has_value() && def.id == app->catalog.primary && !def.dialog && !def.utility && !def.settings;",
++            "bool hasMenuBar = kWindowMenuBar && app->menuBar.has_value() && def.id == app->catalog.primary && !def.dialog && !def.utility && !def.settings;",
+         ),
+         (windows_inl, "MenuBarArea::Mount(*win, win->menuBar);"),
+         (winui_cpp, "bern::winui::MenuBar()"),
