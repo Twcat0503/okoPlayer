@@ -1224,7 +1224,7 @@ pub mod enji {
         pub mini_lyric_size: f64,
         /// Lyric opacity mapped from `desktop_style.opacity` (`0.35..=1.0`).
         pub mini_lyric_opacity: f64,
-        /// Current lyric line with fallback `lyric_now -> title -> "Enji Music"`.
+        /// Current lyric line with fallback `lyric_now -> title -> "okoPlayer"`.
         #[content]
         pub mini_lyric_text: String,
         /// Target scroll duration (seconds) for an overflowing Mini lyric line,

@@ -733,7 +733,7 @@ fn state_from_settings(saved: &Value) -> State {
         mini_lyric_effect_name: String::new(),
         mini_lyric_size: 12.79,
         mini_lyric_opacity: 1.0,
-        mini_lyric_text: "Enji Music".into(),
+        mini_lyric_text: "okoPlayer".into(),
         mini_lyric_duration: 8.0,
         mini_lyric_key: String::new(),
         mini_queue: Vec::new(),
@@ -778,7 +778,7 @@ fn sync_mini_lyric_text(s: &mut State) {
     } else if let Some(title) = s.current.as_ref().map(|c| c.name.trim()).filter(|t| !t.is_empty()) {
         title
     } else {
-        "Enji Music"
+        "okoPlayer"
     };
     if s.mini_lyric_text != next_text {
         s.mini_lyric_text.clear();
@@ -9828,9 +9828,9 @@ mod mini_window_tests {
         assert_eq!(defaults.mini_backdrop, "acrylic");
         assert_eq!(defaults.mini_appearance, "system");
         assert_eq!(defaults.mini_lyric_effect_name, "shadow");
-        assert_eq!(defaults.mini_lyric_text, "Enji Music");
+        assert_eq!(defaults.mini_lyric_text, "okoPlayer");
         assert!((defaults.mini_lyric_duration - 8.0).abs() < 1e-6);
-        assert_eq!(defaults.mini_lyric_key, "0:-1:Enji Music");
+        assert_eq!(defaults.mini_lyric_key, "0:-1:okoPlayer");
 
         let mut custom = state_from_settings(&json!({
             "theme": "Dark",
@@ -9902,7 +9902,7 @@ mod mini_window_tests {
         assert!((s.mini_lyric_size - 15.5).abs() < 1e-6);
         assert!((s.mini_lyric_opacity - 1.0).abs() < 1e-6);
 
-        // Fallback chain: lyric_now -> title -> "Enji Music".
+        // Fallback chain: lyric_now -> title -> "okoPlayer".
         let make_song = |index: i64, name: &str| Song {
             id: index + 1,
             index,
