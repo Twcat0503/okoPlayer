@@ -1076,7 +1076,6 @@
 "watch_settings_list.0.else.0.10.label" = "編碼與位元率";
 "watch_settings_list.0.else.0.11.label" = "播放次數";
 "watch_settings_list.0.else.0.12.if0.0.label" = "同步聽歌記錄";
-"watch_settings_list.0.else.0.12.if0.1.label" = "海外 IP 播放";
 "watch_settings_list.0.else.0.13.label" = "外掛";
 "watch_settings_list.0.else.0.14.label" = "執行日誌";
 "watch_settings_list.0.else.0.15.label" = "外觀";

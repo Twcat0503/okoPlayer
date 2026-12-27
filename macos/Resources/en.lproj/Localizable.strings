@@ -1076,7 +1076,6 @@
 "watch_settings_list.0.else.0.10.label" = "Codec and Bitrate";
 "watch_settings_list.0.else.0.11.label" = "Play Counts";
 "watch_settings_list.0.else.0.12.if0.0.label" = "Sync Listening";
-"watch_settings_list.0.else.0.12.if0.1.label" = "Overseas IP Playback";
 "watch_settings_list.0.else.0.13.label" = "Plugins";
 "watch_settings_list.0.else.0.14.label" = "Runtime Logs";
 "watch_settings_list.0.else.0.15.label" = "Appearance";
