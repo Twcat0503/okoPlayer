@@ -76,7 +76,7 @@ Both platforms need Git and [rustup](https://rustup.rs/). `rust-toolchain.toml` 
 
 ### Windows
 
-You also need the Visual Studio C++ build tools, and Windows App Runtime 2 to run the app. It is currently tested on Windows 11.
+You also need the Visual Studio C++ build tools. The app uses WinUI 3 from Windows App Runtime 2; without it, the app falls back to the XAML built into Windows, which has not been tested yet. It is currently tested on Windows 11.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
@@ -147,7 +147,7 @@ These are in Traditional Chinese.
 
 okoPlayer's code is under the [MIT License](LICENSE), which keeps the copyright notice of Enji's author, MCDFSteve.
 
-The cherry blossom icon is by [Okowa0814](https://github.com/Okowa0814). It belongs to its author and is **not covered by the MIT License**.
+The cherry blossom icon is by [Okowa0814](https://github.com/Okowa0814) and is used with permission. It belongs to its author and is **not covered by the MIT License**.
 
 The third-party components of the Windows app and their full licences are in [`docs/licenses/windows.txt`](docs/licenses/windows.txt).
 

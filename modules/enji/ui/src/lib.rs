@@ -6254,7 +6254,7 @@ pub fn runtime_logs_settings(app: enji::Client, #[session] draft: MainDraft) -> 
                                     icon: "square.and.arrow.up",
                                     shape: capsule,
                                     save: draft.log_export_path,
-                                    suggested_name: tr! { "zh-Hans" => "enji-runtime.log", "zh-Hant" => "enji-runtime.log", "en" => "enji-runtime.log" },
+                                    suggested_name: tr! { "zh-Hans" => "okoplayer-runtime.log", "zh-Hant" => "okoplayer-runtime.log", "en" => "okoplayer-runtime.log" },
                                     files: ".log .txt"
                                 ) => app.export_runtime_logs(draft.log_export_path, app.runtime_log_level, draft.log_keyword, 500)
                             }
@@ -6307,7 +6307,7 @@ pub fn runtime_logs_settings(app: enji::Client, #[session] draft: MainDraft) -> 
                                 icon: "square.and.arrow.up",
                                 shape: capsule,
                                 save: draft.log_export_path,
-                                suggested_name: tr! { "zh-Hans" => "enji-runtime.log", "zh-Hant" => "enji-runtime.log", "en" => "enji-runtime.log" },
+                                suggested_name: tr! { "zh-Hans" => "okoplayer-runtime.log", "zh-Hant" => "okoplayer-runtime.log", "en" => "okoplayer-runtime.log" },
                                 files: ".log .txt"
                             ) => app.export_runtime_logs(draft.log_export_path, app.runtime_log_level, draft.log_keyword, 500)
                         }

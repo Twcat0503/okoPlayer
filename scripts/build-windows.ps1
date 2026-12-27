@@ -5,6 +5,10 @@
 # script makes stays under target/.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
+#
+# With -Package it makes the installer and the portable zip in target\bern\dist.
+
+param([switch]$Package)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -42,10 +46,20 @@ foreach ($patch in Get-ChildItem (Join-Path $root 'patches') -Filter *.patch) {
     if ($LASTEXITCODE -ne 0) { Invoke-Native git @('-C', $source, 'apply', $patch.FullName) }
 }
 
+$rustFlags = $env:CARGO_ENCODED_RUSTFLAGS
+$linkFlags = $env:_LINK_
 Push-Location $root
 try {
     Invoke-Native cargo @('build', '--release', '--locked', '--manifest-path', (Join-Path $source 'Cargo.toml'), '-p', 'bern-cli', '--target-dir', $tool)
-    Invoke-Native (Join-Path $tool 'release\bern.exe') @('build', '--target', 'windows', '--release')
+    # Panic messages and debug records name source files by their full path,
+    # which would put the builder's user name into the programs.
+    $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
+    $env:CARGO_ENCODED_RUSTFLAGS = @("--remap-path-prefix=$cargoHome=cargo", "--remap-path-prefix=$root=okoPlayer") -join [char]0x1f
+    $env:_LINK_ = '/PDBALTPATH:%_PDB%'
+    $command = if ($Package) { @('package', '--target', 'windows') } else { @('build', '--target', 'windows', '--release') }
+    Invoke-Native (Join-Path $tool 'release\bern.exe') $command
 } finally {
+    $env:CARGO_ENCODED_RUSTFLAGS = $rustFlags
+    $env:_LINK_ = $linkFlags
     Pop-Location
 }

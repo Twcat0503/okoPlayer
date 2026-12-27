@@ -76,7 +76,7 @@ okoPlayer 是在電腦上聽網易雲音樂的原生播放器，不內嵌網頁�
 
 ### Windows
 
-另外需要 Visual Studio 的 C++ 建置工具，執行程式需要 Windows App Runtime 2。目前在 Windows 11 測試。
+另外需要 Visual Studio 的 C++ 建置工具。程式使用 Windows App Runtime 2 的 WinUI 3；系統沒有安裝時會改用 Windows 內建的 XAML 介面，這個情況還沒有測試過。目前在 Windows 11 測試。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
@@ -145,7 +145,7 @@ okoplayer state enji.playing
 
 okoPlayer 的程式碼採用 [MIT 授權](LICENSE)，保留 Enji 作者 MCDFSteve 的著作權聲明。
 
-櫻花圖示由 [Okowa0814](https://github.com/Okowa0814) 設計，權利屬於原作者，**不在 MIT 授權的範圍內**。
+櫻花圖示由 [Okowa0814](https://github.com/Okowa0814) 設計，經原作者同意使用。圖示的權利屬於原作者，**不在 MIT 授權的範圍內**。
 
 Windows 版使用的第三方元件與授權全文列在 [`docs/licenses/windows.txt`](docs/licenses/windows.txt)。
 
