@@ -93,6 +93,7 @@ Windows 與 macOS 的版面、大小和行為相同，控制項用各自系統�
 - 歌詞由 `crates/oko-float` 在自己的執行緒上繪製，包含霧、歌詞、控制與細枝。macOS 由 `macos/Sources/Floating/` 另外實作。
 - 樣式卡片是 Bern 的 WinUI 視窗，宣告 `backdrop: "mist"` 就會站在同一種霧上。Bern 沒有這個選項，由 `patches/bern-window-mist.patch` 加入。小視窗與播放佇列是同樣的做法。
 - 小視窗的大小由 `crates/oko-float/src/win/mini.rs` 決定。Bern 告知哪一邊被拖了多遠，視窗直接換成最接近的大小。
+- 系統沒有 Windows App Runtime 2 時，Bern 改用 XAML Islands，視窗同樣站在霧上，但只能拖曳左右兩邊換大小。
 
 也試過只用一個視窗，把霧直接設成 `SystemBackdrop`。畫面相同，但 40px 的柔邊會擋住後面的程式，歌詞也不能共用，所以不採用。
 

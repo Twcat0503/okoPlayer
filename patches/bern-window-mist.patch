@@ -1,5 +1,5 @@
 diff --git a/crates/bern-backend-winui3/templates/cpp/bern_base.h b/crates/bern-backend-winui3/templates/cpp/bern_base.h
-index d87c1dc..c634b5c 100644
+index 852765b..56520ea 100644
 --- a/crates/bern-backend-winui3/templates/cpp/bern_base.h
 +++ b/crates/bern-backend-winui3/templates/cpp/bern_base.h
 @@ -113,6 +113,13 @@ void bern_platform_install(void* context, int32_t (*request)(void*, uint8_t cons
@@ -17,7 +17,7 @@ index d87c1dc..c634b5c 100644
  /// kind `[[app.opens]]` declares.
  void bern_files_opened(uint8_t const* url, size_t len);
 diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
-index 99a8078..c78054b 100644
+index 455e0cf..eed4448 100644
 --- a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
 +++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
 @@ -702,11 +702,41 @@ inline void HideOrphanIslandsWindows();
@@ -62,7 +62,35 @@ index 99a8078..c78054b 100644
      if (win.backdropMode == "acrylic" || win.backdropMode == "material") {
          // Attach the themed DesktopAcrylicController once per window; only
          // update its theme/tint on dark/light switches and never detach via
-@@ -841,6 +871,10 @@ inline void SavePersistedFrame(Win const& win) {
+@@ -751,6 +781,18 @@ inline void ApplyBackdrop(Win& win) {
+     }
+ #else
+     if (!win.hwnd) return;
++    if (win.backdropMode == "mist") {
++        // The mist is a window of its own, right below this one.
++        if (oko_float_stand(reinterpret_cast<intptr_t>(win.hwnd), reinterpret_cast<uint8_t const*>(win.Def().id.data()), win.Def().id.size())) {
++            Win10Backdrop::EnableXamlTransparency();
++            if (win.root) {
++                win.root.Style(nullptr);
++                win.root.Background(media::SolidColorBrush(winrt::Windows::UI::Colors::Transparent()));
++            }
++            return;
++        }
++        win.backdropMode = "acrylic";
++    }
+     if (win.backdropMode == "acrylic" || win.backdropMode == "material") {
+         win.acrylicActive = true;
+         Win10Backdrop::EnableXamlTransparency();
+@@ -825,6 +867,8 @@ inline void SavePersistedFrame(Win const& win) {
+ #if BERN_WINUI && BERN_FIRST_FRAME
+     if (win.initialOpenFailed) return;
+ #endif
++    // A mist gives its window a size before the window has its place.
++    if (win.initialPlacement) return;
+     if (!win.Def().persistFrame || !win.hwnd || win.owner || win.attachedHost) return;
+     if (IsIconic(win.hwnd) || win.changingFullscreen || win.fullscreen.Peek() || win.maximizeOnFullscreenRestore) return;
+     RECT wr{};
+@@ -841,6 +885,10 @@ inline void SavePersistedFrame(Win const& win) {
          RegSetValueExW(key, L"X", 0, REG_DWORD, reinterpret_cast<BYTE const*>(&dx), sizeof(dx));
          RegSetValueExW(key, L"Y", 0, REG_DWORD, reinterpret_cast<BYTE const*>(&dy), sizeof(dy));
          RegSetValueExW(key, L"Width", 0, REG_DWORD, reinterpret_cast<BYTE const*>(&dw), sizeof(dw));
@@ -73,7 +101,7 @@ index 99a8078..c78054b 100644
          RegCloseKey(key);
      }
  }
-@@ -861,6 +895,11 @@ inline bool RestorePersistedFrame(Win& win, double& widthDip, double heightDip)
+@@ -861,6 +909,11 @@ inline bool RestorePersistedFrame(Win& win, double& widthDip, double heightDip)
      if (def.minWidth) savedW = (std::max)(savedW, *def.minWidth);
      if (def.maxWidth) savedW = (std::min)(savedW, *def.maxWidth);
      widthDip = savedW;
@@ -85,7 +113,7 @@ index 99a8078..c78054b 100644
      double scale = win.Scale();
      int pxW = (std::max)(1, static_cast<int>(std::lround(savedW * scale)));
      int pxH = (std::max)(1, static_cast<int>(std::lround(heightDip * scale)));
-@@ -1341,6 +1380,7 @@ inline void ApplyBorderlessResize(Win& win, POINT now) {
+@@ -1341,6 +1394,7 @@ inline void ApplyBorderlessResize(Win& win, POINT now) {
      int nx = static_cast<int>(r0.left), ny = static_cast<int>(r0.top), nw = startW, nh = startH;
      int dx = static_cast<int>(now.x - win.bgDragOrigin.x);
      int dy = static_cast<int>(now.y - win.bgDragOrigin.y);
@@ -93,7 +121,31 @@ index 99a8078..c78054b 100644
      if (win.bgResizeEdge == HTRIGHT) {
          nw = (std::clamp)(startW + dx, minW, maxW);
      } else if (win.bgResizeEdge == HTLEFT) {
-@@ -6304,7 +6344,9 @@ inline std::string Open(std::string const& kindId, std::string const& key = {},
+@@ -1726,6 +1780,23 @@ inline LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARA
+     auto win = OfHwnd(hwnd);
+     if (win) {
+         switch (message) {
++        case WM_ENTERSIZEMOVE:
++            // Edges are dragged in the system's own loop here: note where it began.
++            if (win->backdropMode == "mist" && !win->bgDragActive) {
++                GetWindowRect(hwnd, &win->bgResizeStartRect);
++                GetCursorPos(&win->bgDragOrigin);
++            }
++            break;
++        case WM_SIZING:
++            if (win->backdropMode == "mist") {
++                POINT now{};
++                if (GetCursorPos(&now) && oko_float_resize(reinterpret_cast<intptr_t>(hwnd), static_cast<int32_t>(wparam) + (HTLEFT - WMSZ_LEFT), &win->bgResizeStartRect,
++                        now.x - win->bgDragOrigin.x, now.y - win->bgDragOrigin.y)) {
++                    GetWindowRect(hwnd, reinterpret_cast<RECT*>(lparam));
++                    return TRUE;
++                }
++            }
++            break;
+         case WM_WINDOWPOSCHANGING:
+             if (lparam) ClampBelowOverlay(*win, reinterpret_cast<WINDOWPOS*>(lparam));
+             break;
+@@ -6304,7 +6375,9 @@ inline std::string Open(std::string const& kindId, std::string const& key = {},
          }
          if (auto current = weakWin.lock()) DetachTitleBarActiveGuard(*current);
      });
