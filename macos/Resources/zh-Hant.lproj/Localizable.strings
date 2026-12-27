@@ -1039,7 +1039,7 @@
 "runtime_logs_settings.0.0.0.if0.0.0.content" = "執行日誌";
 "runtime_logs_settings.0.0.0.if0.0.1.0.if0.0.label" = "複製";
 "runtime_logs_settings.0.0.0.if0.0.1.0.if0.1.label" = "匯出";
-"runtime_logs_settings.0.0.0.if0.0.1.0.if0.1.suggested_name" = "enji-runtime.log";
+"runtime_logs_settings.0.0.0.if0.0.1.0.if0.1.suggested_name" = "okoplayer-runtime.log";
 "runtime_logs_settings.0.0.0.if0.0.1.1.label" = "清空";
 "runtime_logs_settings.0.0.0.if0.1.label" = "篩選日誌";
 "runtime_logs_settings.0.0.0.if0.1.prompt" = "搜尋模組或內容";
@@ -1048,7 +1048,7 @@
 "runtime_logs_settings.0.0.0.else.0.0.content" = "執行日誌";
 "runtime_logs_settings.0.0.0.else.0.2.if0.0.label" = "複製";
 "runtime_logs_settings.0.0.0.else.0.2.if0.1.label" = "匯出";
-"runtime_logs_settings.0.0.0.else.0.2.if0.1.suggested_name" = "enji-runtime.log";
+"runtime_logs_settings.0.0.0.else.0.2.if0.1.suggested_name" = "okoplayer-runtime.log";
 "runtime_logs_settings.0.0.0.else.0.3.label" = "清空";
 "runtime_logs_settings.0.0.0.else.1.0.label" = "級別";
 "runtime_logs_settings.0.0.0.else.1.1.label" = "篩選日誌";

@@ -1039,7 +1039,7 @@
 "runtime_logs_settings.0.0.0.if0.0.0.content" = "Runtime Logs";
 "runtime_logs_settings.0.0.0.if0.0.1.0.if0.0.label" = "Copy";
 "runtime_logs_settings.0.0.0.if0.0.1.0.if0.1.label" = "Export";
-"runtime_logs_settings.0.0.0.if0.0.1.0.if0.1.suggested_name" = "enji-runtime.log";
+"runtime_logs_settings.0.0.0.if0.0.1.0.if0.1.suggested_name" = "okoplayer-runtime.log";
 "runtime_logs_settings.0.0.0.if0.0.1.1.label" = "Clear";
 "runtime_logs_settings.0.0.0.if0.1.label" = "Filter Logs";
 "runtime_logs_settings.0.0.0.if0.1.prompt" = "Filter target or message";
@@ -1048,7 +1048,7 @@
 "runtime_logs_settings.0.0.0.else.0.0.content" = "Runtime Logs";
 "runtime_logs_settings.0.0.0.else.0.2.if0.0.label" = "Copy";
 "runtime_logs_settings.0.0.0.else.0.2.if0.1.label" = "Export";
-"runtime_logs_settings.0.0.0.else.0.2.if0.1.suggested_name" = "enji-runtime.log";
+"runtime_logs_settings.0.0.0.else.0.2.if0.1.suggested_name" = "okoplayer-runtime.log";
 "runtime_logs_settings.0.0.0.else.0.3.label" = "Clear";
 "runtime_logs_settings.0.0.0.else.1.0.label" = "Level";
 "runtime_logs_settings.0.0.0.else.1.1.label" = "Filter Logs";
