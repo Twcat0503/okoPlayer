@@ -8767,10 +8767,18 @@ fn medals_of(medals: &Value) -> Vec<Medal> {
             Some(Medal {
                 id: index as i64,
                 name: medal["medalName"].as_str().unwrap_or("").to_string(),
-                picture: MediaSource::new(secure(picture)),
+                picture: MediaSource::new(medal_picture(picture)),
             })
         })
         .collect()
+}
+
+/// A medal's picture at the size the page shows it. Some are 3000 pixels and
+/// several megabytes, and hold up every cover behind them. Where they are kept,
+/// NetEase ignores the `param` of [`convert::cover`].
+fn medal_picture(url: &str) -> String {
+    let url = secure(url);
+    if url.contains('?') { url } else { format!("{url}?imageView=1&thumbnail=192x192") }
 }
 
 /// Send `logs` as the web player does: whether NetEase took them.
@@ -9092,7 +9100,8 @@ mod tests {
         ] } });
         let found = medals_of(&medals);
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].picture.url, "https://p.net/a.png");
+        assert_eq!(found[0].picture.url, "https://p.net/a.png?imageView=1&thumbnail=192x192");
+        assert_eq!(super::medal_picture("https://p.net/a.png?b=1"), "https://p.net/a.png?b=1");
         assert_eq!(secure("https://p.net/a.png"), "https://p.net/a.png");
     }
 
