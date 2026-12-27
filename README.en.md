@@ -24,7 +24,7 @@ okoPlayer plays NetEase Cloud Music on your computer as a native app, with no em
 | macOS | 1.0.0 | SwiftUI |
 | Linux | Not developed yet | — |
 
-Installers will be on the [Releases](https://github.com/Twcat0503/okoPlayer-native/releases) page, and you can also build from source.
+Installers will be on the [Releases](https://github.com/Twcat0503/okoPlayer/releases) page, and you can also build from source.
 
 ## Screenshots
 

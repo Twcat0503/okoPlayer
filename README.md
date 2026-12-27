@@ -24,7 +24,7 @@ okoPlayer 是在電腦上聽網易雲音樂的原生播放器，不內嵌網頁�
 | macOS | 1.0.0 | SwiftUI |
 | Linux | 尚未開發 | — |
 
-安裝檔會放在 [Releases](https://github.com/Twcat0503/okoPlayer-native/releases)，也可以從原始碼建置。
+安裝檔會放在 [Releases](https://github.com/Twcat0503/okoPlayer/releases)，也可以從原始碼建置。
 
 ## 畫面
 
