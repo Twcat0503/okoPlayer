@@ -29,6 +29,20 @@ pub mod recommend {
         #[keyed(id)]
         pub picks: Vec<Playlist>,
         pub loading: bool,
+        /// Today at this device: month 1-12, day 1-31.
+        pub month: i64,
+        pub day: i64,
+        /// 0 is Sunday, 6 Saturday.
+        pub weekday: i64,
+        /// The first recommended playlist while signed in, shown large.
+        pub lead: Option<Playlist>,
+        /// The recommended playlists without `lead`.
+        #[keyed(id)]
+        pub more: Vec<Playlist>,
+        /// `picks` has something in it.
+        pub has_picks: bool,
+        /// `more` has something in it.
+        pub has_more: bool,
     }
 
     #[commands]

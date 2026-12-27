@@ -139,10 +139,12 @@ private struct GeneralSettingsTab: View {
                         get: { engine.module_enji_together },
                         set: { engine.enjiSetTogether($0, from: window) }
                     ))
-                    Toggle(tr("optional_settings.0.0.1.0.1.if0.4.if0.1.1.content"), isOn: Binding(
-                        get: { engine.module_enji_annualReport },
-                        set: { engine.enjiSetAnnualReport($0, from: window) }
-                    ))
+                    if engine.module_enji_annualReportSupported {
+                        Toggle(tr("optional_settings.0.0.1.0.1.if0.4.if0.1.1.content"), isOn: Binding(
+                            get: { engine.module_enji_annualReport },
+                            set: { engine.enjiSetAnnualReport($0, from: window) }
+                        ))
+                    }
                     Toggle(tr("optional_settings.0.0.1.0.1.if0.6.1.content"), isOn: Binding(
                         get: { engine.module_enji_commentsEnabled },
                         set: { engine.enjiSetCommentsEnabled($0, from: window) }

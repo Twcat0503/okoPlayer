@@ -2,6 +2,101 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 測試不再碰使用者的檔案
+
+- `cargo test` 以前會寫進使用者真正的資料夾，蓋掉播放佇列、播放記錄與設定。現在測試的檔案一律放在系統暫存資料夾的 `okoplayer-tests\<行程編號>`，登入資料照舊只留在記憶體。
+- 圖片快取、備用的串流暫存資料夾與下載資料夾，在測試裡也換到同一個位置。
+- 新增會用到 `enji-kit` 的模組時，要在它的 `[dev-dependencies]` 開啟 `test-data`，否則單獨測試該模組仍會寫到真正的資料夾。
+- 修正搜尋的一個測試：和更新本機歌曲的測試同時執行時，偶爾會失敗。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/Cargo.toml`、`src/lib.rs` | 測試專用的 `test-data` 功能 |
+| `modules/enji/kit/src/store.rs` | 測試使用的資料夾 |
+| `modules/enji/kit/src/cache.rs` | 備用串流資料夾與圖片快取的位置 |
+| `modules/enji/core/src/audio.rs`、`downloads.rs` | 改用共用的位置，並檢查測試不會離開暫存資料夾 |
+| `modules/*/core/Cargo.toml`、`shell/core/Cargo.toml` | 測試時開啟 `test-data` |
+| `modules/search/core/src/lib.rs` | 修正不穩定的測試 |
+
+## 2026-12-27 系統匣圖示
+
+- 櫻花中間的播放三角形往左移，和 macOS 版的新圖示相同。
+
+| 檔案 | 用途 |
+|---|---|
+| `assets/tray.svg` | 系統匣與選單列的單色圖示，兩個平台共用 |
+
+## 2026-12-27 首頁、帳號頁、播放列與標題列
+
+首頁（電腦版）改成與 Mac 版相同的設計，手機、電視與手錶不變：
+
+- 「為你推薦」四張等寬卡片：每日推薦、私人漫遊、心動模式、第一個推薦歌單。未登入時改顯示登入卡片。
+- 每日推薦卡片開啟今天的歌曲清單，卡片上的按鈕直接播放。日期在每天早上 6 點與跨日時更新。
+- 「最近播放」橫列顯示最近 20 首，按標題開啟播放記錄；下方是其餘推薦歌單，沒有內容時可以重試。
+
+帳號頁：
+
+- 返回鍵有自己的底色與外框，不再和下方的內容混在一起。
+- 勳章改成會換行的格狀並附名稱，先列 12 枚，可以顯示全部（最多 60 枚）。
+- 各欄標題對齊；「全部／本週」看得出選了哪一個。
+- 年度聽歌報告需要把登入資料寫成檔案，Windows 改用 DPAPI 後無法開啟，所以在 Windows 隱藏入口與設定開關。
+
+播放列放大封面、歌名、歌手、時間與控制鈕。視窗寬度低於 1440 時不顯示音量數字，把空間留給歌名；低於 1024 時不顯示歌手。
+
+操作：
+
+- 標題列顯示 okoPlayer，不再顯示「播放控制」選單。快捷鍵照舊。
+- 再按一次側邊欄目前的頁面，會關閉開在上面的帳號頁、歌單或每日推薦清單。
+- 主視窗最小高度由 700 改為 720，縮到最小時不再變成手機版面。
+
+封面：
+
+- 播放佇列與播放記錄改存封面的網路網址，清除快取後封面不再空白。以前存下的快取路徑會自動換回網址。
+- Discord 狀態也改用網路網址，已經快取的封面不再消失。
+
+協定新增，全部加在最後：
+
+| 協定 | 種類 | 依序 |
+|---|---|---|
+| `enji` | `State` 欄位 | `annual_report_supported`、`page_visits` |
+| `enji` | 指令 | `play_heart` |
+| `recommend` | `State` 欄位 | `month`、`day`、`weekday`、`lead`、`more`、`has_picks`、`has_more` |
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/recommend/ui/src/lib.rs` | 電腦版首頁與每日推薦清單 |
+| `modules/recommend/protocol/src/lib.rs`、`modules/recommend/core/src/lib.rs` | 日期、第一個推薦歌單與其餘歌單、每日更新 |
+| `modules/enji/ui/src/lib.rs` | 帳號頁、勳章、播放列、最近播放的封面 |
+| `modules/enji/protocol/src/lib.rs`、`modules/enji/core/src/lib.rs`、`modules/enji/core/src/state_sync.rs` | 新欄位與指令 |
+| `modules/enji/core/src/net.rs` | 從首頁開始心動模式、修復封面、計算選擇頁面的次數 |
+| `modules/enji/core/src/covers.rs` | 只在顯示時使用快取的封面，找出並換掉失效的路徑 |
+| `modules/enji/core/src/resume.rs` | 封面修復後重新儲存播放佇列 |
+| `modules/enji/kit/src/texts.rs` | 新增訊息的譯文 |
+| `shell/ui/src/lib.rs` | 卡片與返回鍵的樣式、最小高度 |
+| `patches/bern-window-title.patch` | 標題列顯示視窗標題，不顯示選單 |
+| `patches/bern-sidebar-again.patch` | 再按一次目前的頁面時通知程式 |
+| `locales/zh-Hant.json` | 補上繁體中文譯文 |
+
+## 2026-12-27 清除快取與測試的修正
+
+- 清除快取或自動依上限清理時，不再刪除正在播放歌曲的串流暫存檔，該檔案的大小也不計入快取大小。
+- Discord 的測試不再寫入使用者的設定檔。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/src/cache.rs` | 略過本次執行使用中的串流暫存檔，統一暫存檔命名 |
+| `modules/enji/core/src/audio.rs` | 改用共用的暫存檔名稱，新增測試 |
+| `modules/discord/core/src/lib.rs` | 測試不再寫入設定檔 |
+
+## 2026-12-27 登出按鈕的位置
+
+- 側邊欄頭像旁的登出按鈕容易誤觸，已移除。
+- 現在只能按頭像開啟帳號頁，在頁面最下方登出。介面為各平台共用，所以所有平台都適用。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/ui/src/lib.rs` | 移除側邊欄的登出按鈕 |
+
 ## 2026-12-27 Discord 內建 Application ID 與連線改進
 
 - Discord 狀態改用內建的 okoPlayer Application ID（開啟開關即可使用，不再需要手動填寫）。

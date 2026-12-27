@@ -440,6 +440,8 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         lyrics_translated,
         lyrics_ruby,
         now_title,
+        annual_report_supported,
+        page_visits,
     } = dst;
 
     // `#[stream]` fields live exclusively in `enji_kit::live` and are synced
@@ -780,6 +782,8 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
     sync_copy(lyrics_translated, src.lyrics_translated, F::LYRICS_TRANSLATED, dirty);
     sync_copy(lyrics_ruby, src.lyrics_ruby, F::LYRICS_RUBY, dirty);
     sync_eq(now_title, &src.now_title, F::NOW_TITLE, dirty);
+    sync_copy(annual_report_supported, src.annual_report_supported, F::ANNUAL_REPORT_SUPPORTED, dirty);
+    sync_copy(page_visits, src.page_visits, F::PAGE_VISITS, dirty);
 
     if !check_vecs {
         return;

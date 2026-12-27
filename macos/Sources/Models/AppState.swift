@@ -440,6 +440,10 @@ final class BernEngine {
     private(set) var module_enji_lyricsRuby: Bool = false
     /// The song that is on and who sings it, for the status area; empty without one.
     private(set) var module_enji_nowTitle: String = ""
+    /// NetEase's annual reports can open here: they need the login handed on in a file.
+    private(set) var module_enji_annualReportSupported: Bool = false
+    /// Counts each choice of a page, the same one again included.
+    private(set) var module_enji_pageVisits: Int64 = Int64(0)
     /// NetEase is on, so the page has something to show.
     private(set) var module_recommend_available: Bool = false
     /// The part of the day the page greets in.
@@ -450,6 +454,19 @@ final class BernEngine {
     /// The playlists NetEase recommends.
     private(set) var module_recommend_picks: [App_Playlist] = []
     private(set) var module_recommend_loading: Bool = false
+    /// Today at this device: month 1-12, day 1-31.
+    private(set) var module_recommend_month: Int64 = Int64(0)
+    private(set) var module_recommend_day: Int64 = Int64(0)
+    /// 0 is Sunday, 6 Saturday.
+    private(set) var module_recommend_weekday: Int64 = Int64(0)
+    /// The first recommended playlist while signed in, shown large.
+    private(set) var module_recommend_lead: Optional<App_Playlist> = nil
+    /// The recommended playlists without `lead`.
+    private(set) var module_recommend_more: [App_Playlist] = []
+    /// `picks` has something in it.
+    private(set) var module_recommend_hasPicks: Bool = false
+    /// `more` has something in it.
+    private(set) var module_recommend_hasMore: Bool = false
     /// NetEase is on, so the page has something to show.
     private(set) var module_charts_available: Bool = false
     /// The charts, each with how often it is updated.
@@ -810,62 +827,71 @@ final class BernEngine {
             case 275: module_enji_lyricsTranslated = try Bool(bern: &reader)
             case 276: module_enji_lyricsRuby = try Bool(bern: &reader)
             case 277: module_enji_nowTitle = try String(bern: &reader)
-            case 278: module_recommend_available = try Bool(bern: &reader)
-            case 279: module_recommend_dayPart = try App_DayPart(bern: &reader)
-            case 280: module_recommend_daily = try reader.keyedList(module_recommend_daily) { try App_Song(bern: &$0) }
-            case 281: module_recommend_hasDaily = try Bool(bern: &reader)
-            case 282: module_recommend_picks = try reader.keyedList(module_recommend_picks) { try App_Playlist(bern: &$0) }
-            case 283: module_recommend_loading = try Bool(bern: &reader)
-            case 284: module_charts_available = try Bool(bern: &reader)
-            case 285: module_charts_charts = try reader.keyedList(module_charts_charts) { try App_Playlist(bern: &$0) }
-            case 286: module_charts_loading = try Bool(bern: &reader)
-            case 287: module_search_netease = try Bool(bern: &reader)
-            case 288: module_search_kind = try App_SearchKind(bern: &reader)
-            case 289: module_search_searched = try String(bern: &reader)
-            case 290: module_search_searchTick = try Int64(bern: &reader)
-            case 291: module_search_resultsScrollKey = try String(bern: &reader)
-            case 292: module_search_searching = try Bool(bern: &reader)
-            case 293: module_search_results = try reader.keyedList(module_search_results) { try App_Song(bern: &$0) }
-            case 294: module_search_albumResults = try reader.keyedList(module_search_albumResults) { try App_Album(bern: &$0) }
-            case 295: module_search_artistResults = try reader.keyedList(module_search_artistResults) { try App_Artist(bern: &$0) }
-            case 296: module_search_playlistResults = try reader.keyedList(module_search_playlistResults) { try App_Playlist(bern: &$0) }
-            case 297: module_search_userResults = try reader.keyedList(module_search_userResults) { try App_User(bern: &$0) }
-            case 298: module_search_localResults = try reader.keyedList(module_search_localResults) { try App_Song(bern: &$0) }
-            case 299: module_search_hasLocalResults = try Bool(bern: &reader)
-            case 300: module_search_noResults = try Bool(bern: &reader)
-            case 301: module_search_recent = try reader.keyedList(module_search_recent) { try App_SearchWord(bern: &$0) }
-            case 302: module_search_hasRecent = try Bool(bern: &reader)
-            case 303: module_search_hot = try reader.keyedList(module_search_hot) { try App_SearchWord(bern: &$0) }
-            case 304: module_search_hasHot = try Bool(bern: &reader)
-            case 305: module_search_loading = try Bool(bern: &reader)
-            case 306: module_search_searchFailed = try Bool(bern: &reader)
-            case 307: module_oko_similar = try reader.keyedList(module_oko_similar) { try App_Song(bern: &$0) }
-            case 308: module_oko_similarLoading = try Bool(bern: &reader)
-            case 309: module_oko_similarFailed = try Bool(bern: &reader)
-            case 310: module_oko_downloadNaming = try App_DownloadNaming(bern: &reader)
-            case 311: module_oko_downloadFolders = try App_DownloadFolders(bern: &reader)
-            case 312: module_oko_downloadQuality = try App_DownloadQuality(bern: &reader)
-            case 313: module_oko_outputSupported = try Bool(bern: &reader)
-            case 314: module_oko_outputs = try reader.keyedList(module_oko_outputs) { try App_SoundOutput(bern: &$0) }
-            case 315: module_oko_output = try String(bern: &reader)
-            case 316: module_oko_outputMissing = try Bool(bern: &reader)
-            case 317: module_oko_mistSupported = try Bool(bern: &reader)
-            case 318: module_oko_lyricSecondLine = try App_LyricSecondLine(bern: &reader)
-            case 319: module_oko_lyricByWord = try Bool(bern: &reader)
-            case 320: module_oko_lyricBreaks = try Bool(bern: &reader)
-            case 321: module_oko_lyricDensity = try Double(bern: &reader)
-            case 322: module_oko_lyricOwnLook = try Bool(bern: &reader)
-            case 323: module_oko_miniSize = try App_MiniSize(bern: &reader)
-            case 324: module_oko_cacheLimit = try App_CacheLimit(bern: &reader)
-            case 325: module_oko_cacheSize = try String(bern: &reader)
-            case 326: module_oko_cacheClearing = try Bool(bern: &reader)
-            case 327: module_discord_enabled = try Bool(bern: &reader)
-            case 328: module_discord_appId = try String(bern: &reader)
-            case 329: module_discord_idInvalid = try Bool(bern: &reader)
-            case 330: module_discord_link = try App_LinkStatus(bern: &reader)
-            case 331: module_modules_recommend = try Bool(bern: &reader)
-            case 332: module_modules_charts = try Bool(bern: &reader)
-            case 333: module_modules_search = try Bool(bern: &reader)
+            case 278: module_enji_annualReportSupported = try Bool(bern: &reader)
+            case 279: module_enji_pageVisits = try Int64(bern: &reader)
+            case 280: module_recommend_available = try Bool(bern: &reader)
+            case 281: module_recommend_dayPart = try App_DayPart(bern: &reader)
+            case 282: module_recommend_daily = try reader.keyedList(module_recommend_daily) { try App_Song(bern: &$0) }
+            case 283: module_recommend_hasDaily = try Bool(bern: &reader)
+            case 284: module_recommend_picks = try reader.keyedList(module_recommend_picks) { try App_Playlist(bern: &$0) }
+            case 285: module_recommend_loading = try Bool(bern: &reader)
+            case 286: module_recommend_month = try Int64(bern: &reader)
+            case 287: module_recommend_day = try Int64(bern: &reader)
+            case 288: module_recommend_weekday = try Int64(bern: &reader)
+            case 289: module_recommend_lead = try Optional<App_Playlist>(bern: &reader)
+            case 290: module_recommend_more = try reader.keyedList(module_recommend_more) { try App_Playlist(bern: &$0) }
+            case 291: module_recommend_hasPicks = try Bool(bern: &reader)
+            case 292: module_recommend_hasMore = try Bool(bern: &reader)
+            case 293: module_charts_available = try Bool(bern: &reader)
+            case 294: module_charts_charts = try reader.keyedList(module_charts_charts) { try App_Playlist(bern: &$0) }
+            case 295: module_charts_loading = try Bool(bern: &reader)
+            case 296: module_search_netease = try Bool(bern: &reader)
+            case 297: module_search_kind = try App_SearchKind(bern: &reader)
+            case 298: module_search_searched = try String(bern: &reader)
+            case 299: module_search_searchTick = try Int64(bern: &reader)
+            case 300: module_search_resultsScrollKey = try String(bern: &reader)
+            case 301: module_search_searching = try Bool(bern: &reader)
+            case 302: module_search_results = try reader.keyedList(module_search_results) { try App_Song(bern: &$0) }
+            case 303: module_search_albumResults = try reader.keyedList(module_search_albumResults) { try App_Album(bern: &$0) }
+            case 304: module_search_artistResults = try reader.keyedList(module_search_artistResults) { try App_Artist(bern: &$0) }
+            case 305: module_search_playlistResults = try reader.keyedList(module_search_playlistResults) { try App_Playlist(bern: &$0) }
+            case 306: module_search_userResults = try reader.keyedList(module_search_userResults) { try App_User(bern: &$0) }
+            case 307: module_search_localResults = try reader.keyedList(module_search_localResults) { try App_Song(bern: &$0) }
+            case 308: module_search_hasLocalResults = try Bool(bern: &reader)
+            case 309: module_search_noResults = try Bool(bern: &reader)
+            case 310: module_search_recent = try reader.keyedList(module_search_recent) { try App_SearchWord(bern: &$0) }
+            case 311: module_search_hasRecent = try Bool(bern: &reader)
+            case 312: module_search_hot = try reader.keyedList(module_search_hot) { try App_SearchWord(bern: &$0) }
+            case 313: module_search_hasHot = try Bool(bern: &reader)
+            case 314: module_search_loading = try Bool(bern: &reader)
+            case 315: module_search_searchFailed = try Bool(bern: &reader)
+            case 316: module_oko_similar = try reader.keyedList(module_oko_similar) { try App_Song(bern: &$0) }
+            case 317: module_oko_similarLoading = try Bool(bern: &reader)
+            case 318: module_oko_similarFailed = try Bool(bern: &reader)
+            case 319: module_oko_downloadNaming = try App_DownloadNaming(bern: &reader)
+            case 320: module_oko_downloadFolders = try App_DownloadFolders(bern: &reader)
+            case 321: module_oko_downloadQuality = try App_DownloadQuality(bern: &reader)
+            case 322: module_oko_outputSupported = try Bool(bern: &reader)
+            case 323: module_oko_outputs = try reader.keyedList(module_oko_outputs) { try App_SoundOutput(bern: &$0) }
+            case 324: module_oko_output = try String(bern: &reader)
+            case 325: module_oko_outputMissing = try Bool(bern: &reader)
+            case 326: module_oko_mistSupported = try Bool(bern: &reader)
+            case 327: module_oko_lyricSecondLine = try App_LyricSecondLine(bern: &reader)
+            case 328: module_oko_lyricByWord = try Bool(bern: &reader)
+            case 329: module_oko_lyricBreaks = try Bool(bern: &reader)
+            case 330: module_oko_lyricDensity = try Double(bern: &reader)
+            case 331: module_oko_lyricOwnLook = try Bool(bern: &reader)
+            case 332: module_oko_miniSize = try App_MiniSize(bern: &reader)
+            case 333: module_oko_cacheLimit = try App_CacheLimit(bern: &reader)
+            case 334: module_oko_cacheSize = try String(bern: &reader)
+            case 335: module_oko_cacheClearing = try Bool(bern: &reader)
+            case 336: module_discord_enabled = try Bool(bern: &reader)
+            case 337: module_discord_appId = try String(bern: &reader)
+            case 338: module_discord_idInvalid = try Bool(bern: &reader)
+            case 339: module_discord_link = try App_LinkStatus(bern: &reader)
+            case 340: module_modules_recommend = try Bool(bern: &reader)
+            case 341: module_modules_charts = try Bool(bern: &reader)
+            case 342: module_modules_search = try Bool(bern: &reader)
             default: throw BernDecodeError(message: "unknown state field \(field)")
         }
     }
@@ -1907,9 +1933,14 @@ final class BernEngine {
         BernHost.shared.dispatch(172, window: window?.id, encode: { _ in }, completion: completion)
     }
 
+    /// Play the liked songs in heart mode.
+    func enjiPlayHeart(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(173, window: window?.id, encode: { _ in }, completion: completion)
+    }
+
     /// Read buffered runtime logs filtered by minimum level and keyword.
     func enjiRuntimeLogs(_ level: App_RuntimeLogLevel, _ keyword: String, _ limit: Int64, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(173, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(174, window: window?.id, encode: { writer in
             level.encode(bern: &writer)
             keyword.encode(bern: &writer)
             limit.encode(bern: &writer)
@@ -1918,215 +1949,215 @@ final class BernEngine {
 
     /// Load today's songs and the recommended playlists again.
     func recommendRefresh(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(174, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(175, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// NetEase was switched on or off.
     func recommendNeteaseChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(175, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(176, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// An account signed in or out.
     func recommendAccountChanged(_ signedIn: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(176, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(177, window: window?.id, encode: { writer in
             signedIn.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Load the charts on first page activation if not already loaded.
     func chartsEnsureLoaded(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(177, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(178, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Load the charts again.
     func chartsRefresh(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(178, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(179, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// NetEase was switched on or off.
     func chartsNeteaseChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(179, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(180, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Load trending search words on first activation of the search surface.
     func searchEnsureHot(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(180, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(181, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Search songs by name, singer or album: the local music, and NetEase while it is on.
     func searchSearch(_ text: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(181, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(182, window: window?.id, encode: { writer in
             text.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Look for songs, albums, singers or playlists on NetEase.
     func searchSetKind(_ kind: App_SearchKind, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(182, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(183, window: window?.id, encode: { writer in
             kind.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Forget what was searched before.
     func searchClearRecent(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(183, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(184, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// NetEase was switched on or off.
     func searchNeteaseChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(184, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(185, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// The list of what is searched most was switched on or off.
     func searchHotSearchChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(185, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(186, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Retry the failed category of the submitted search.
     func searchRetry(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(186, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(187, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Load songs similar to `seeds`, the ids of NetEase songs.
     func okoLoadSimilar(_ seeds: [Int64], from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(187, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(188, window: window?.id, encode: { writer in
             seeds.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// What files downloaded from now on are called.
     func okoSetDownloadNaming(_ naming: App_DownloadNaming, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(188, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(189, window: window?.id, encode: { writer in
             naming.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// The folders files downloaded from now on are sorted into.
     func okoSetDownloadFolders(_ folders: App_DownloadFolders, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(189, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(190, window: window?.id, encode: { writer in
             folders.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// NetEase was switched on or off.
     func okoNeteaseChanged(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(190, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(191, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// An account signed in or out.
     func okoAccountChanged(_ signedIn: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(191, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(192, window: window?.id, encode: { writer in
             signedIn.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// The quality songs downloaded from now on are fetched in.
     func okoSetDownloadQuality(_ quality: App_DownloadQuality, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(192, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(193, window: window?.id, encode: { writer in
             quality.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Play on the output of this `id`, or on the system's default.
     func okoSetOutput(_ id: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(193, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(194, window: window?.id, encode: { writer in
             id.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// List the outputs, and again whenever they change.
     func okoLoadOutputs(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(194, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(195, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func okoSetLyricSecondLine(_ line: App_LyricSecondLine, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(195, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(196, window: window?.id, encode: { writer in
             line.encode(bern: &writer)
         }, completion: completion)
     }
 
     func okoSetLyricByWord(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(196, window: window?.id, encode: { writer in
-            on.encode(bern: &writer)
-        }, completion: completion)
-    }
-
-    func okoSetLyricBreaks(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
         BernHost.shared.dispatch(197, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
-    func okoSetLyricDensity(_ percent: Double, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+    func okoSetLyricBreaks(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
         BernHost.shared.dispatch(198, window: window?.id, encode: { writer in
+            on.encode(bern: &writer)
+        }, completion: completion)
+    }
+
+    func okoSetLyricDensity(_ percent: Double, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
+        BernHost.shared.dispatch(199, window: window?.id, encode: { writer in
             percent.encode(bern: &writer)
         }, completion: completion)
     }
 
     func okoSetLyricOwnLook(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(199, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(200, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// The sung line of the desktop lyrics in points, and the second one along with it.
     func okoSetFloatingSize(_ points: Double, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(200, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(201, window: window?.id, encode: { writer in
             points.encode(bern: &writer)
         }, completion: completion)
     }
 
     func okoSetMiniSize(_ size: App_MiniSize, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(201, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(202, window: window?.id, encode: { writer in
             size.encode(bern: &writer)
         }, completion: completion)
     }
 
     func okoLoadCache(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(202, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(203, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func okoSetCacheLimit(_ limit: App_CacheLimit, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(203, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(204, window: window?.id, encode: { writer in
             limit.encode(bern: &writer)
         }, completion: completion)
     }
 
     func okoClearCache(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(204, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(205, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     func discordSetEnabled(_ on: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(205, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(206, window: window?.id, encode: { writer in
             on.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Use this Application ID from now on; empty for none.
     func discordSetAppId(_ id: String, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(206, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(207, window: window?.id, encode: { writer in
             id.encode(bern: &writer)
         }, completion: completion)
     }
 
     /// Open Discord's page where an application is made.
     func discordOpenDeveloperPage(from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(207, window: window?.id, encode: { _ in }, completion: completion)
+        BernHost.shared.dispatch(208, window: window?.id, encode: { _ in }, completion: completion)
     }
 
     /// Switch an optional module on or off. Switching one on switches on the modules it depends on; switching one off switches off the modules depending on it. Returns the ids of every module switched.
     func modulesSetEnabled(_ id: String, _ enabled: Bool, from window: BernWindowContext?, completion: (@MainActor (BernCommandFailure?) -> Void)? = nil) {
-        BernHost.shared.dispatch(208, window: window?.id, encode: { writer in
+        BernHost.shared.dispatch(209, window: window?.id, encode: { writer in
             id.encode(bern: &writer)
             enabled.encode(bern: &writer)
         }, completion: completion)

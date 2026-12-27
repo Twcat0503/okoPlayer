@@ -99,6 +99,78 @@ style! {
         shadow: shadow(10, y: 3, opacity: 0.14),
     }
 
+    // On Windows the way back floats over scrolled content, so it is a solid
+    // circle with an edge. No shadow: the runtime's would stretch over the
+    // whole page that the button lies on.
+    #[target(windows)]
+    IconButton.round {
+        background: color(light: "#FFFFFF", dark: "#3A3A3F"),
+        foreground: icon.primary,
+        corner: 18,
+        border: border(control.border, width: 1),
+        hover: background(color(light: "#E9E9EC", dark: "#4A4A50")),
+        pressed: scale(0.92, press),
+        settle: snappy,
+    }
+
+    // The account page's section titles, on one line across its columns
+    // whether or not a picker stands beside one.
+    Row.account_head { padding_x: 16 }
+    #[target(macos, linux)]
+    Row.account_head { padding_x: 16, height: 32 }
+    // As tall as WinUI's SelectorBar, so its selection mark is not cut off.
+    #[target(windows)]
+    Row.account_head { padding_x: 16, height: 48 }
+
+    // The home page's tall cards, in the same colors in light and dark.
+    Stack.daily_card {
+        background: color(light: "#D12A5F", dark: "#D12A5F"),
+        foreground: color(light: "#FFFFFF", dark: "#FFFFFF"),
+        corner: 14,
+    }
+    Stack.daily_band { background: color(light: "#8A143D", dark: "#8A143D") }
+    Stack.fm_card {
+        background: color(light: "#1C3361", dark: "#1C3361"),
+        foreground: color(light: "#FFFFFF", dark: "#FFFFFF"),
+        corner: 14,
+    }
+    Stack.heart_card {
+        background: color(light: "#FAD1DE", dark: "#FAD1DE"),
+        foreground: color(light: "#D12A5F", dark: "#D12A5F"),
+        corner: 14,
+    }
+    Stack.heart_band { background: color(light: "#8A1F45", dark: "#8A1F45") }
+    Stack.lead_card {
+        background: color(light: "#245778", dark: "#245778"),
+        foreground: color(light: "#FFFFFF", dark: "#FFFFFF"),
+        corner: 14,
+    }
+    Stack.shade { background: color(light: "#000000", dark: "#000000") }
+    Stack.white_ink { foreground: color(light: "#FFFFFF", dark: "#FFFFFF") }
+    Button.feature {
+        corner: 14,
+        hover: scale(1.03, snappy),
+        pressed: scale(0.97, press),
+        disabled: opacity(0.5),
+        settle: jelly,
+    }
+    // Stays put, as the play button lies over it.
+    Button.feature_still {
+        corner: 14,
+        hover: opacity(0.92),
+        pressed: opacity(0.85),
+        settle: snappy,
+    }
+    IconButton.daily_play {
+        background: color(light: "#FFFFFF", dark: "#FFFFFF"),
+        foreground: color(light: "#D12A5F", dark: "#D12A5F"),
+        corner: 18,
+        hover: background(color(light: "#FDE8EF", dark: "#FDE8EF")),
+        pressed: scale(0.92, press),
+        disabled: opacity(0.5),
+        settle: snappy,
+    }
+
     // The playing page's close button, at the top trailing corner. On iOS
     // and Android tablets the full-bleed playing sheet reaches under the
     // status bar and top multitasking/menu chrome, so the controls sit clearly
@@ -142,6 +214,10 @@ style! {
     Stack.placeholder {
         background: fill.subtle,
         corner: 8,
+    }
+    Stack.bar_placeholder {
+        background: fill.subtle,
+        corner: 10,
     }
     // The account's picture behind who it is, and its level on it.
     Stack.hero {
@@ -321,7 +397,7 @@ pub fn app(
                 CommandItem(id: tray_previous, label: tr! { "zh-Hans" => "上一首", "zh-Hant" => "上一首", "en" => "Previous" }) => app.previous_song()
                 CommandItem(id: tray_next, label: tr! { "zh-Hans" => "下一首", "zh-Hant" => "下一首", "en" => "Next" }) => app.next_song()
             }
-            Window(id: main, title: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" }, initial: open, chrome: unified, width: 1200, height: 780, min_width: 960, min_height: 700) {
+            Window(id: main, title: tr! { "zh-Hans" => "okoPlayer", "zh-Hant" => "okoPlayer", "en" => "okoPlayer" }, initial: open, chrome: unified, width: 1200, height: 780, min_width: 960, min_height: 720) {
                 main_window(app: app)
             }
             Window(id: desktop_lyrics_settings, title: tr! { "zh-Hans" => "桌面歌词", "zh-Hant" => "桌面歌詞", "en" => "Desktop Lyrics" }, initial: closed, role: utility, overlay: "lyrics", width: 340, height: 520) {

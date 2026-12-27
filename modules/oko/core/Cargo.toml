@@ -14,3 +14,7 @@ enji-kit.workspace = true
 oko-protocol = { path = "../protocol" }
 ncm-api-rs.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+# The tests never touch the user's files or sign-in data.
+enji-kit = { workspace = true, features = ["test-data"] }

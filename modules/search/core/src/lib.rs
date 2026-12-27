@@ -521,6 +521,8 @@ mod tests {
         let mut engine = SearchEngine { started: true, ..Default::default() };
         engine.state.netease = true;
         engine.state.searched = "demo".into();
+        // A song that is really there: another test may have it dressed again.
+        engine.state.local_results = vec![convert::song_from_json(&json!({ "id": 7, "name": "demo" }), 0)];
         engine.state.has_local_results = true;
         let old = engine.ask;
         engine.forget_results();

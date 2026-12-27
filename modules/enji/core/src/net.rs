@@ -249,6 +249,11 @@ pub enum Job {
     ConfirmDeleteDownload,
     CancelDeleteDownload,
     PlayPlaylist(i64),
+    PlayHeart,
+    /// What a heart-mode start waited for could not be read.
+    HeartDropped,
+    /// The web addresses of covers that were saved as paths into the cache.
+    CoversHealed { asked: Vec<i64>, found: Vec<Song> },
     /// The songs a module lists under a source.
     SetSongs(Source, Vec<Song>),
     /// A module's failure, said to the person.
@@ -755,6 +760,8 @@ fn state_from_settings(saved: &Value) -> State {
         lyrics_translated: false,
         lyrics_ruby: false,
         now_title: String::new(),
+        annual_report_supported: enji_kit::credentials::kept_in_files(),
+        page_visits: 0,
     };
     let mut state = state;
     state.keys_changed = state.keys != state.default_keys;
@@ -1482,6 +1489,11 @@ struct Worker {
     room_song_ended: Option<Instant>,
     /// A playlist to play once its songs arrive.
     play_opened: Option<i64>,
+    /// The liked songs, or the list of playlists that names them, are being
+    /// read to play them in heart mode.
+    heart_wanted: bool,
+    /// Songs whose covers' web addresses are being asked for.
+    healing: HashSet<i64>,
     /// The songs the modules list: today's songs, songs similar to others,
     /// what a search found in NetEase and in the local music.
     daily: Vec<Song>,
@@ -1813,6 +1825,8 @@ pub async fn run(
         room_pending: None,
         room_song_ended: None,
         play_opened: None,
+        heart_wanted: false,
+        healing: HashSet::new(),
         daily: Vec::new(),
         similar: Vec::new(),
         results: Vec::new(),
@@ -2194,6 +2208,7 @@ impl Worker {
             },
             Job::AccountExpired => {
                 self.uid = 0;
+                self.forget_heart();
                 self.heart_pending = None;
                 if self.in_heart_mode() {
                     self.set_mode(PlayMode::RepeatAll);
@@ -2207,6 +2222,15 @@ impl Worker {
                 self.publish_accounts();
             }
             Job::PlaylistsRefreshed => {
+                if self.heart_wanted && self.play_opened.is_none() {
+                    match self.shared.read(|s| s.liked_list.clone()) {
+                        Some(list) => self.heart_list(list),
+                        None => {
+                            self.heart_wanted = false;
+                            self.shared.fail("没有找到喜欢的音乐歌单");
+                        }
+                    }
+                }
                 if self.in_heart_mode() {
                     if let Some(seed) = self.heart_pending.take() {
                         if self.heart_pid() > 0 {
@@ -2376,6 +2400,7 @@ impl Worker {
             }
             Job::PlayQueued(index) => {
                 if index < self.queue.len() {
+                    self.forget_play_intent();
                     self.failures = 0;
                     self.start(index);
                 }
@@ -2383,6 +2408,7 @@ impl Worker {
             // Roaming has no modes: it goes on from song to song.
             Job::NextMode if self.in_fm() => {}
             Job::NextMode => {
+                self.forget_heart();
                 let heart = self.can_heart();
                 let mode = self.shared.read(|s| match s.mode {
                     PlayMode::RepeatAll => PlayMode::RepeatOne,
@@ -2393,6 +2419,9 @@ impl Worker {
                 self.set_mode(mode);
             }
             Job::SetHeartMode(on) => {
+                if !on {
+                    self.forget_heart();
+                }
                 self.shared.update(|s| {
                     s.heart_mode = on;
                     save_settings(s);
@@ -2672,6 +2701,7 @@ impl Worker {
             }
             Job::PageChanged(library) => {
                 self.on_library_page = library;
+                self.shared.update(|s| s.page_visits += 1);
                 if library {
                     self.ensure_playlists();
                 }
@@ -3226,7 +3256,7 @@ impl Worker {
                 }
             }
             Job::DownloadCurrent => {
-                if let Some(song) = self.shared.read(|s| s.current.clone()) {
+                if let Some(song) = self.playing_song() {
                     self.download(song);
                 }
             }
@@ -3811,22 +3841,16 @@ impl Worker {
             }),
             Job::ConfirmDeleteDownload => self.delete_download(),
             Job::PlayPlaylist(id) => {
-                if self.base_is_default_library
-                    && self.details.base.first() != Some(&(Detail::Playlist, id))
-                {
-                    self.base_is_default_library = false;
-                    self.default_library_bg_failed = None;
-                    self.details.base.clear();
-                    let overlay_detail = self.details.overlay_detail();
-                    self.shared.update(|s| {
-                        s.detail = Detail::Page;
-                        s.overlay_detail = overlay_detail;
-                        s.detail_default_library = false;
-                    });
-                }
-                self.play_opened = Some(id);
-                self.open(id, None);
+                self.heart_wanted = false;
+                self.open_to_play(id);
             }
+            Job::PlayHeart => self.play_heart(),
+            Job::HeartDropped => {
+                if self.play_opened.is_none() && std::mem::take(&mut self.heart_wanted) {
+                    self.shared.fail("连不上网易云音乐，检查一下网络");
+                }
+            }
+            Job::CoversHealed { asked, found } => self.covers_healed(asked, found),
             Job::Fail(message) => self.shared.fail(message),
             Job::SetSleepTimer(minutes) => self.set_sleep_timer(minutes),
             Job::SetSleepTimerCustom(text) => self.set_sleep_timer_custom(text),
@@ -3866,8 +3890,12 @@ impl Worker {
                 let top = self.shared.read(|s| s.opened_songs.first().cloned());
                 crate::covers::prefetch(self.http(), &top.into_iter().collect::<Vec<_>>());
                 if self.play_opened == Some(id) {
-                    self.play_opened = None;
-                    let _ = self.jobs.send(Job::Play(Source::Playlist, 0));
+                    if self.heart_wanted {
+                        self.start_heart_list(id);
+                    } else {
+                        self.play_opened = None;
+                        let _ = self.jobs.send(Job::Play(Source::Playlist, 0));
+                    }
                 }
             }
             Job::PlaylistCached { id, generation, entry } => {
@@ -3954,6 +3982,9 @@ impl Worker {
             Job::PlaylistFailed { id, generation, message } => {
                 if generation != self.open_generation {
                     return;
+                }
+                if self.play_opened == Some(id) {
+                    self.forget_play_intent();
                 }
                 self.open_task = None;
                 self.open_incomplete = None;
@@ -4404,15 +4435,45 @@ impl Worker {
     }
 
     fn list_of(&self, source: &Source) -> Vec<Song> {
-        self.from_list(source, |songs| songs.cloned().collect())
+        let mut songs: Vec<Song> = self.from_list(source, |songs| songs.cloned().collect());
+        if *source == Source::History {
+            songs.iter_mut().for_each(|song| self.keep_saved_covers(song));
+        }
+        songs
     }
 
     fn song_at(&self, source: &Source, index: usize) -> Option<Song> {
-        self.from_list(source, |songs| songs.nth(index).cloned())
+        let mut song = self.from_list(source, |songs| songs.nth(index).cloned())?;
+        if *source == Source::History {
+            self.keep_saved_covers(&mut song);
+        }
+        Some(song)
+    }
+
+    /// The history shows no cover where a saved path leads nowhere; a song
+    /// taken from it keeps the path, by which it is still healed.
+    fn keep_saved_covers(&self, song: &mut Song) {
+        if (song.cover.url.is_empty() || song.artwork.url.is_empty())
+            && let Some(entry) = self.history.iter().find(|entry| entry.song.id == song.id)
+        {
+            song.cover = entry.song.cover.clone();
+            song.artwork = entry.song.artwork.clone();
+        }
+    }
+
+    /// The playing song with the web addresses of its covers, for what keeps
+    /// it or shows it elsewhere: `s.current` may read them from this device.
+    fn playing_song(&self) -> Option<Song> {
+        let mut song = self.shared.read(|s| s.current.clone())?;
+        if let Some(queued) = self.queue.get(self.at).filter(|queued| queued.id == song.id) {
+            crate::covers::unlocalize(&mut song, queued);
+        }
+        Some(song)
     }
 
     /// A new queue, `at` playing; Misuzu Music's `setQueue`.
     fn set_queue(&mut self, songs: Vec<Song>, at: usize) {
+        self.forget_play_intent();
         self.shared.update(|s| s.fm = false);
         self.fm_waiting = false;
         self.queue = songs;
@@ -4456,7 +4517,14 @@ impl Worker {
         } else {
             self.queue_covers_pending = !places.is_empty();
         }
-        let shown = places.iter().map(|&i| self.queue[i].clone()).collect();
+        let shown = places
+            .iter()
+            .map(|&i| {
+                let mut song = self.queue[i].clone();
+                crate::covers::drop_missing(&mut song);
+                song
+            })
+            .collect();
         let at = self.at as i64;
         let play_next_count = self.play_next_count as i64;
         self.shared.update(|s| {
@@ -4744,7 +4812,8 @@ impl Worker {
         let at = position.unwrap_or(self.position);
         // A song still loading counts: between two songs nothing stops.
         let on = playing || buffering && !self.paused;
-        enji_kit::playing::tell(on.then(|| enji_kit::playing::Playing::at(&song, at)));
+        // Discord fetches the cover itself, so it needs the web address.
+        enji_kit::playing::tell(on.then(|| enji_kit::playing::Playing::at(&self.playing_song().unwrap_or_else(|| song.clone()), at)));
         let artwork = self.now_artwork.as_ref().filter(|(token, _)| *token == self.token).map(|(_, bytes)| bytes.clone());
         bern::now_playing::update(Some(&bern::now_playing::NowPlaying {
             title: song.name,
@@ -5273,6 +5342,70 @@ impl Worker {
             .filter(|entry| entry.song.id != 0)
             .collect();
         self.publish_history();
+        self.heal_covers(self.history.iter().filter(|entry| crate::covers::stale(&entry.song)).map(|entry| entry.song.id).collect());
+    }
+
+    /// Ask NetEase for the covers of `ids`, whose saved paths point into the
+    /// cache, all at once. Without an answer the next load asks again.
+    fn heal_covers(&mut self, mut ids: Vec<i64>) {
+        ids.retain(|&id| !self.healing.contains(&id));
+        ids.sort_unstable();
+        ids.dedup();
+        if ids.is_empty() || !self.shared.read(|s| s.netease) {
+            return;
+        }
+        self.healing.extend(&ids);
+        let (client, jobs) = (enji_kit::client(), self.jobs.clone());
+        enji_kit::runtime().spawn(async move {
+            let found = songs_of(&client, &ids).await;
+            let _ = jobs.send(Job::CoversHealed { asked: ids, found });
+        });
+    }
+
+    fn covers_healed(&mut self, asked: Vec<i64>, found: Vec<Song>) {
+        for id in asked {
+            self.healing.remove(&id);
+        }
+        let found: HashMap<i64, Song> = found.into_iter().map(|song| (song.id, song)).collect();
+        if found.is_empty() {
+            return;
+        }
+        let heal = |song: &mut Song| found.get(&song.id).is_some_and(|web| crate::covers::heal(song, web));
+        let mut in_history = false;
+        for entry in &mut self.history {
+            in_history |= heal(&mut entry.song);
+        }
+        let mut in_queue = false;
+        for song in &mut self.queue {
+            in_queue |= heal(song);
+        }
+        if let Some((queue, _)) = &mut self.before_heart {
+            for song in queue {
+                heal(song);
+            }
+        }
+        // Shown from a path whose file is gone, it has no cover at all.
+        let current = self.shared.read(|s| s.current.clone()).and_then(|mut song| {
+            let web = found.get(&song.id)?;
+            let mut changed = crate::covers::heal(&mut song, web);
+            for (picture, web) in [(&mut song.cover, &web.cover), (&mut song.artwork, &web.artwork)] {
+                if picture.url.is_empty() && !web.url.is_empty() {
+                    *picture = web.clone();
+                    changed = true;
+                }
+            }
+            changed.then(|| crate::covers::localized(song))
+        });
+        if let Some(song) = current {
+            self.shared.update(|s| s.current = Some(song));
+        }
+        if in_history {
+            self.save_history();
+        }
+        if in_queue {
+            self.resume.outdated();
+            self.queue_edited();
+        }
     }
 
     fn save_history(&self) {
@@ -5293,11 +5426,10 @@ impl Worker {
             .iter()
             .filter(|entry| netease || !entry.song.file.is_empty())
             .enumerate()
-            .map(|(i, entry)| Played {
-                key: i as i64,
-                song: Song { index: i as i64, rank: i as i64 + 1, ..entry.song.clone() },
-                when: when(entry.at),
-                plays: entry.plays,
+            .map(|(i, entry)| {
+                let mut song = Song { index: i as i64, rank: i as i64 + 1, ..entry.song.clone() };
+                crate::covers::drop_missing(&mut song);
+                Played { key: i as i64, song, when: when(entry.at), plays: entry.plays }
             })
             .collect();
         self.shared.update(|s| {
@@ -5580,7 +5712,7 @@ impl Worker {
                 birthday,
                 province,
                 city,
-                years: listen_years(&body(years), &reports),
+                years: listen_years(&body(years), &reports, enji_kit::credentials::kept_in_files()),
                 top_all: top_songs(&body(all)["allData"]),
                 top_week: top_songs(&body(week)["weekData"]),
                 medal_count: medals["data"]["medalNum"].as_i64().unwrap_or(0),
@@ -5974,7 +6106,10 @@ impl Worker {
                     });
                     let _ = jobs.send(Job::PlaylistsRefreshed);
                 }
-                Err(_) => shared.fail("连不上网易云音乐，检查一下网络"),
+                Err(_) => {
+                    shared.fail("连不上网易云音乐，检查一下网络");
+                    let _ = jobs.send(Job::HeartDropped);
+                }
             }
         });
     }
@@ -6042,6 +6177,7 @@ impl Worker {
         }
         self.opened_track_ids.clear();
         self.pending_playlist_locate = None;
+        self.forget_play_intent();
     }
 
     fn clear_opened_locate_state(&mut self) {
@@ -6157,7 +6293,13 @@ impl Worker {
     }
 
     fn open_playlist(&mut self, id: i64, known: Option<Playlist>, as_default_library: bool) {
+        // Opening the list that is waited for again keeps it waited for, and
+        // so does opening any while only the account's playlists are.
+        let waited = (self.play_opened, self.heart_wanted);
         self.cancel_open();
+        if waited.0.is_none_or(|wanted| wanted == id) {
+            (self.play_opened, self.heart_wanted) = waited;
+        }
         self.last_playlist_locate = None;
         let generation = self.open_generation;
         self.open_incomplete = Some(id);
@@ -6938,6 +7080,8 @@ impl Worker {
                         Err(e) => shared.fail(format!("登录已过期，重新登录；无法移除保存的登录信息：{e}")),
                     }
                     let _ = jobs.send(Job::AccountExpired);
+                } else {
+                    let _ = jobs.send(Job::HeartDropped);
                 }
                 return;
             }
@@ -6990,6 +7134,7 @@ impl Worker {
         self.sync_opened_current();
         self.show_left(left.position, false);
         self.publish_queue();
+        self.heal_covers(self.queue.iter().filter(|song| crate::covers::stale(song)).map(|song| song.id).collect());
         let lyrics_visible = self.shared.read(|s| s.desktop_lyrics);
         if lyrics_visible {
             self.left_lyrics_pending = false;
@@ -7035,10 +7180,12 @@ impl Worker {
         // Ensure local library copies are indexed before resolving playback so
         // downloaded tracks play from their local files even after a lazy start.
         self.ensure_library(false);
-        // Its covers from this device when they were fetched ahead.
-        let mut song = crate::covers::localized(self.queue[index].clone());
+        let mut song = self.queue[index].clone();
         enji_kit::copies::dress(&mut song);
         self.queue[index] = song.clone();
+        // Its covers from this device when they were fetched ahead, to show
+        // only: the queue and what is saved keep their web addresses.
+        let song = crate::covers::localized(song);
         if song.id > 0 {
             self.ensure_online();
         }
@@ -7436,6 +7583,7 @@ impl Worker {
         if self.uid == 0 {
             return self.shared.fail("登录后才能使用私人漫游");
         }
+        self.forget_play_intent();
         self.fm_starting = true;
         self.ask_fm();
     }
@@ -7514,6 +7662,102 @@ impl Worker {
                 .or_else(|| s.mine.first())
                 .map_or(0, |list| list.id)
         })
+    }
+
+    /// Nothing still loading starts to play, or changes the mode.
+    fn forget_play_intent(&mut self) {
+        self.play_opened = None;
+        self.heart_wanted = false;
+    }
+
+    /// Only a heart-mode start is given up: its mode was chosen otherwise.
+    fn forget_heart(&mut self) {
+        if std::mem::take(&mut self.heart_wanted) {
+            self.play_opened = None;
+        }
+    }
+
+    /// Open the list `id` and play it from the top once its songs are here.
+    fn open_to_play(&mut self, id: i64) {
+        if self.base_is_default_library && self.details.base.first() != Some(&(Detail::Playlist, id)) {
+            self.base_is_default_library = false;
+            self.default_library_bg_failed = None;
+            self.details.base.clear();
+            let overlay_detail = self.details.overlay_detail();
+            self.shared.update(|s| {
+                s.detail = Detail::Page;
+                s.overlay_detail = overlay_detail;
+                s.detail_default_library = false;
+            });
+        }
+        self.open(id, None);
+        self.play_opened = Some(id);
+    }
+
+    /// The liked songs in heart mode, which is turned on in the settings.
+    fn play_heart(&mut self) {
+        let (netease, signed_in, listed, list) =
+            self.shared.read(|s| (s.netease, s.login == Login::In, !s.mine.is_empty(), s.liked_list.clone()));
+        if !netease {
+            return self.shared.fail("网易云音乐已在设置中关闭");
+        }
+        if !signed_in {
+            return self.shared.fail("登录后才能开启心动模式");
+        }
+        self.forget_play_intent();
+        self.fm_starting = false;
+        self.shared.update(|s| {
+            if !s.heart_mode {
+                s.heart_mode = true;
+                save_settings(s);
+            }
+        });
+        if let Some(list) = list {
+            return self.heart_list(list);
+        }
+        let synced = self.uid > 0 && !self.account_sync_pending;
+        if synced && listed {
+            return self.shared.fail("没有找到喜欢的音乐歌单");
+        }
+        // The account's playlists are read first.
+        self.heart_wanted = true;
+        self.playlists_requested = true;
+        if synced {
+            self.playlists_pending = false;
+            self.refresh();
+        } else {
+            self.ensure_online();
+        }
+    }
+
+    fn heart_list(&mut self, list: Playlist) {
+        let under_way = self.shared.read(|s| !s.fm && (s.playing || s.buffering))
+            && self.queue_list == list.id
+            && self.queue.get(self.at).is_some_and(|song| song.id > 0);
+        if under_way {
+            self.heart_wanted = false;
+            return self.set_mode(PlayMode::Heart);
+        }
+        self.open_to_play(list.id);
+        self.heart_wanted = true;
+    }
+
+    /// The liked songs are here: play them, then go on in heart mode.
+    fn start_heart_list(&mut self, id: i64) {
+        let songs = self.shared.read(|s| {
+            s.opened.as_ref().filter(|list| list.id == id).map(|_| s.opened_songs.clone()).unwrap_or_default()
+        });
+        if songs.is_empty() {
+            self.forget_play_intent();
+            return self.shared.fail("心动模式暂时没有可播放的歌曲");
+        }
+        self.failures = 0;
+        self.queue_list = id;
+        self.set_queue(songs, 0);
+        self.start(0);
+        // Picked anew for this list, not the one heart mode was on before.
+        self.before_heart = None;
+        self.set_mode(PlayMode::Heart);
     }
 
     /// Play on as `mode` has it from the playing song.
@@ -8721,7 +8965,7 @@ async fn report_years(http: &reqwest::Client) -> Vec<i64> {
 
 /// How many songs the account page ranks, and medals it shows.
 const TOP_SONGS: usize = 8;
-const MEDALS: usize = 16;
+const MEDALS: usize = 60;
 
 /// What the account page shows, read together.
 pub struct AccountRead {
@@ -8788,8 +9032,10 @@ fn secure(url: &str) -> String {
     url.strip_prefix("http://").map_or_else(|| url.to_string(), |rest| format!("https://{rest}"))
 }
 
-/// The years of `listen_data_year_report`, and any with only a report.
-fn listen_years(report: &Value, reports: &[i64]) -> Vec<ListenYear> {
+/// The years of `listen_data_year_report`, and any with only a report,
+/// where reports can be opened.
+fn listen_years(report: &Value, reports: &[i64], openable: bool) -> Vec<ListenYear> {
+    let reports = if openable { reports } else { &[] };
     let items = report["data"]["yearItems"].as_array().cloned().unwrap_or_default();
     let seconds = |year: i64| {
         items.iter().find(|item| item["year"].as_i64() == Some(year)).and_then(|item| item["playDuration"].as_i64()).unwrap_or(0)
@@ -9195,15 +9441,20 @@ mod tests {
             { "year": 2024, "playDuration": 7200 },
             { "year": 2025, "playDuration": 3600 },
         ] } });
-        let years = listen_years(&report, &[2026, 2025]);
+        let years = listen_years(&report, &[2026, 2025], true);
         let names: Vec<&str> = years.iter().map(|year| year.name.as_str()).collect();
         assert_eq!(names, ["2026", "2025", "2024"]);
         assert_eq!(years[1].hours, "1");
         assert_eq!(years[1].share, 0.5);
         assert_eq!(years[2].share, 1.0);
         assert_eq!(years.iter().map(|year| year.has_report).collect::<Vec<_>>(), [true, true, false]);
+        // Where reports cannot open, none is offered and 2026, known only
+        // from the report list, is left out.
+        let listed = listen_years(&report, &[2026, 2025], false);
+        assert!(listed.iter().all(|year| !year.has_report && year.year != 2026));
+        assert_eq!(listed.len(), years.len() - 1);
         // Nothing read at all is no years, not a fault.
-        assert!(listen_years(&Value::Null, &[]).is_empty());
+        assert!(listen_years(&Value::Null, &[], true).is_empty());
     }
 
     #[test]
@@ -10068,6 +10319,8 @@ mod seek_sync_tests {
             room_pending: None,
             room_song_ended: None,
             play_opened: None,
+            heart_wanted: false,
+            healing: HashSet::new(),
             daily: Vec::new(),
             similar: Vec::new(),
             results: Vec::new(),
@@ -10386,6 +10639,32 @@ mod seek_sync_tests {
     }
 
     #[test]
+    fn every_choice_of_a_page_is_counted() {
+        let _live = LiveResetGuard::lock();
+        let _rt = enji_kit::runtime().enter();
+        let (mut worker, _probe, _rx) = make_worker(0, 200.0, Vec::new(), true, 0.0, None);
+        let visits = |worker: &Worker| worker.shared.read(|s| s.page_visits);
+        let before = visits(&worker);
+        worker.handle(Job::PageChanged(false));
+        worker.handle(Job::PageChanged(false));
+        assert_eq!(visits(&worker), before + 2);
+
+        // Choosing the library while its default playlist is kept counts too.
+        worker.uid = 7;
+        worker.shared.update(|s| {
+            s.netease = true;
+            s.login = Login::In;
+            s.default_playlist = 101;
+        });
+        worker.ensure_background_default_library();
+        worker.handle(Job::PageChanged(true));
+        worker.handle(Job::PageChanged(true));
+        assert!(worker.base_is_default_library);
+        assert_eq!(visits(&worker), before + 4);
+        worker.cancel_open();
+    }
+
+    #[test]
     fn saved_albums_refresh_guards_account_and_updates_state() {
         let _live = LiveResetGuard::lock();
         let (mut worker, _probe, _rx) = make_worker(0, 200.0, Vec::new(), true, 0.0, None);
@@ -10435,5 +10714,147 @@ mod seek_sync_tests {
             albums: vec![sample],
         });
         assert!(worker.shared.read(|s| !s.has_collected_albums && s.collected_albums.is_empty()));
+    }
+
+    fn netease_song(id: i64, cover: &str, artwork: &str) -> Song {
+        convert::song_from_json(&serde_json::json!({ "id": id, "name": "n", "cover": cover, "artwork": artwork }), 0)
+    }
+
+    fn liked(id: i64) -> Playlist {
+        Playlist { id, name: "liked".into(), cover: MediaSource::new(""), detail: String::new(), owned: true, liked: true }
+    }
+
+    #[test]
+    fn a_cached_cover_is_shown_but_never_kept() {
+        let _live = LiveResetGuard::lock();
+        let _rt = enji_kit::runtime().enter();
+        let url = format!("https://p1.music.126.net/kept-{}.jpg", std::process::id());
+        let file = crate::covers::path_of(&url);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, b"cover").unwrap();
+        let (mut worker, _probe, _rx) = make_worker(0, 200.0, Vec::new(), true, 0.0, None);
+        worker.queue = vec![netease_song(42, &url, &url)];
+        worker.start(0);
+        let shown = worker.shared.read(|s| s.current.clone().unwrap());
+        assert!(shown.cover.url.starts_with("file:") && shown.artwork.url.starts_with("file:"));
+        assert_eq!(worker.queue[0].cover.url, url);
+        assert_eq!(worker.shared.read(|s| s.queue[0].artwork.url.clone()), url);
+        // As once the song's audio is ready.
+        worker.record(worker.queue[0].clone());
+        assert_eq!(worker.history[0].song.cover.url, url);
+        assert_eq!(worker.playing_song().unwrap().artwork.url, url, "downloads and Discord take the web address");
+        std::fs::remove_file(file).unwrap();
+    }
+
+    #[test]
+    fn saved_cache_paths_are_healed_in_history_queue_and_current_song() {
+        let _live = LiveResetGuard::lock();
+        let _rt = enji_kit::runtime().enter();
+        let gone = |name: &str| local::file_url(&crate::covers::path_of(name));
+        let (old_cover, old_artwork) = (gone("gone-cover"), gone("gone-artwork"));
+        let (mut worker, _probe, _rx) = make_worker(0, 200.0, Vec::new(), true, 0.0, None);
+        let old = netease_song(42, &old_cover, &old_artwork);
+        worker.queue = vec![old.clone()];
+        worker.history = vec![Entry { song: old.clone(), at: 1, plays: 1 }];
+        // With NetEase off nothing is asked.
+        worker.heal_covers(vec![42]);
+        assert!(worker.healing.is_empty());
+        worker.shared.update(|s| s.netease = true);
+        worker.publish_queue();
+        worker.publish_history();
+        worker.shared.update(|s| s.current = Some(crate::covers::localized(old.clone())));
+        // A missing file shows as no cover; what is kept still says which it was.
+        assert_eq!(worker.shared.read(|s| (s.history[0].song.cover.url.clone(), s.queue[0].cover.url.clone())), (String::new(), String::new()));
+        assert_eq!(worker.list_of(&Source::History)[0].cover.url, old_cover);
+        // An answer that failed changes nothing.
+        worker.handle(Job::CoversHealed { asked: vec![42], found: Vec::new() });
+        assert_eq!(worker.history[0].song.cover.url, old_cover);
+
+        let (cover, artwork) = ("https://p1.music.126.net/n.jpg?param=200y200", "https://p1.music.126.net/n.jpg?param=800y800");
+        worker.handle(Job::CoversHealed { asked: vec![42], found: vec![netease_song(42, cover, artwork)] });
+        for song in [&worker.history[0].song, &worker.queue[0]] {
+            assert_eq!((song.cover.url.as_str(), song.artwork.url.as_str()), (cover, artwork));
+        }
+        worker.shared.read(|s| {
+            for song in [&s.history[0].song, &s.queue[0], s.current.as_ref().unwrap()] {
+                assert_eq!((song.cover.url.as_str(), song.artwork.url.as_str()), (cover, artwork));
+            }
+        });
+    }
+
+    #[test]
+    fn heart_mode_from_home_needs_an_account_and_keeps_the_list_under_way() {
+        let _live = LiveResetGuard::lock();
+        let _rt = enji_kit::runtime().enter();
+        let (mut worker, _probe, _rx) = make_worker(42, 200.0, Vec::new(), false, 0.0, None);
+        worker.shared.update(|s| s.netease = true);
+        worker.handle(Job::PlayHeart);
+        assert!(worker.shared.read(|s| s.has_error && !s.heart_mode && s.mode != PlayMode::Heart));
+
+        worker.shared.update(|s| {
+            s.has_error = false;
+            s.login = Login::In;
+            s.liked_list = Some(liked(9));
+        });
+        worker.queue_list = 9;
+        // No request for NetEase's picks in a test.
+        worker.heart_asking = true;
+        worker.handle(Job::PlayHeart);
+        assert!(worker.shared.read(|s| s.heart_mode && s.mode == PlayMode::Heart && !s.has_error));
+        assert_eq!(worker.queue[0].id, 42);
+        assert!(worker.before_heart.is_some() && worker.play_opened.is_none());
+    }
+
+    #[test]
+    fn heart_mode_waits_for_the_liked_songs_and_is_given_up_for_anything_else() {
+        let _live = LiveResetGuard::lock();
+        let _rt = enji_kit::runtime().enter();
+        let waiting = |worker: &mut Worker| {
+            worker.play_opened = Some(9);
+            worker.heart_wanted = true;
+            worker.shared.update(|s| {
+                s.mode = PlayMode::RepeatAll;
+                s.opened = Some(liked(9));
+                s.opened_songs = vec![netease_song(1, "", ""), netease_song(2, "", "")];
+            });
+        };
+        let (mut worker, _probe, _rx) = make_worker(42, 200.0, Vec::new(), true, 0.0, None);
+        worker.heart_asking = true;
+        waiting(&mut worker);
+        worker.shared.update(|s| s.fm = true);
+        worker.handle(Job::Opened(9));
+        assert_eq!(worker.queue.iter().map(|song| song.id).collect::<Vec<_>>(), [1, 2]);
+        assert_eq!(worker.shared.read(|s| (s.current_id, s.mode == PlayMode::Heart, s.fm)), (1, true, false));
+        assert_eq!(worker.before_heart.as_ref().map(|(queue, list)| (queue.len(), *list)), Some((2, 9)));
+        assert!(!worker.heart_wanted && worker.play_opened.is_none());
+
+        // Something else was started first.
+        waiting(&mut worker);
+        worker.daily = vec![netease_song(7, "", "")];
+        worker.handle(Job::Play(Source::Daily, 0));
+        worker.handle(Job::Opened(9));
+        assert_eq!(worker.queue[0].id, 7);
+        assert!(worker.shared.read(|s| s.mode != PlayMode::Heart));
+
+        // The page it loads in was closed.
+        waiting(&mut worker);
+        worker.handle(Job::Close);
+        worker.handle(Job::Opened(9));
+        assert_eq!(worker.queue[0].id, 7);
+        assert!(!worker.heart_wanted);
+
+        // The list could not be read, then is opened by hand.
+        waiting(&mut worker);
+        let generation = worker.open_generation;
+        worker.handle(Job::PlaylistFailed { id: 9, generation, message: "offline".into() });
+        worker.handle(Job::Opened(9));
+        assert_eq!(worker.queue[0].id, 7);
+        assert!(!worker.heart_wanted);
+
+        // The account's playlists come without liked songs.
+        worker.heart_wanted = true;
+        worker.shared.update(|s| s.has_error = false);
+        worker.handle(Job::PlaylistsRefreshed);
+        assert!(!worker.heart_wanted && worker.shared.read(|s| s.has_error));
     }
 }

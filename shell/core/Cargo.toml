@@ -12,3 +12,7 @@ bern.workspace = true
 enji-shell-protocol = { path = "../protocol" }
 enji-kit.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+# The tests never touch the user's files or sign-in data.
+enji-kit = { workspace = true, features = ["test-data"] }

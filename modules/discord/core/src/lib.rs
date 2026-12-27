@@ -35,23 +35,21 @@ fn is_app_id(id: &str) -> bool {
 
 impl Default for DiscordEngine {
     fn default() -> Self {
-        let saved = store::read(FILE);
+        Self::with(store::read(FILE)["enabled"].as_bool().unwrap_or(false))
+    }
+}
+
+impl DiscordEngine {
+    fn with(enabled: bool) -> Self {
         Self {
-            state: State {
-                enabled: saved["enabled"].as_bool().unwrap_or(false),
-                app_id: String::new(),
-                id_invalid: false,
-                link: LinkStatus::Off,
-            },
+            state: State { enabled, app_id: String::new(), id_invalid: false, link: LinkStatus::Off },
             inbox: Arc::default(),
             run: 0,
             started: false,
             quiet: false,
         }
     }
-}
 
-impl DiscordEngine {
     fn save(&self) {
         store::write(FILE, &json!({ "enabled": self.state.enabled }));
     }
@@ -138,11 +136,12 @@ mod tests {
 
     #[test]
     fn enabling_uses_the_builtin_client_id_without_user_input() {
-        use discord::Commands as _;
-        let mut engine = DiscordEngine::default();
-        engine.set_enabled(true).unwrap();
+        let mut engine = DiscordEngine::with(false);
+        engine.state.enabled = true;
+        engine.apply();
         assert_eq!(engine.state.link, LinkStatus::Ready);
-        engine.set_enabled(false).unwrap();
+        engine.state.enabled = false;
+        engine.apply();
         assert_eq!(engine.state.link, LinkStatus::Off);
     }
 }

@@ -17,6 +17,10 @@ pub mod profile;
 pub mod store;
 pub mod texts;
 
+// The tests have folders of their own, so nothing asks the system for its.
+#[cfg(any(test, feature = "test-data"))]
+use dirs as _;
+
 use enji_protocol::enji::Song;
 use ncm_api_rs::{ApiClient, CryptoType, Query, RequestOption, create_client};
 use std::{

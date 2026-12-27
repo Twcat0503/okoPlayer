@@ -1,0 +1,74 @@
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_base.h b/crates/bern-backend-winui3/templates/cpp/bern_base.h
+index c634b5c..56520ea 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_base.h
++++ b/crates/bern-backend-winui3/templates/cpp/bern_base.h
+@@ -529,6 +529,13 @@ public:
+     /// Read without recording a dependency.
+     T const& Peek() const { return state->value; }
+ 
++    /// Whether the running effect has read this cell.
++    bool ReadByObserver() const {
++        for (auto const& reader : state->readers)
++            if (auto locked = reader.lock(); locked && locked.get() == Reactive::observer) return true;
++        return false;
++    }
++
+     /// Change the value; readers re-run when it differs.
+     void Set(T next) {
+         if (state->value == next) return;
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_core.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_core.inl
+index dcde9d8..91adf5b 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_core.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_core.inl
+@@ -1953,6 +1953,11 @@ struct Win {
+     std::string id;
+     std::string key;
+     std::unordered_map<int, std::vector<Cell<Value>>> cells;
++    /// The field of the selection last chosen again, and how often one was:
++    /// `Watch` of that field runs anew though its value stays.
++    std::optional<Field> chosenField;
++    bern::Version chosenAgain;
++    void ChooseAgain(Field field) { chosenField = field; chosenAgain.Bump(); }
+     /// Persisted scroll offsets along the scroll axis for `ScrollView(restore_key:)`.
+     BoundedScrollOffsets scrollOffsets;
+     HWND hwnd = nullptr;
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_scene.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_scene.inl
+index 6e15eb3..6ca2b9b 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_scene.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_scene.inl
+@@ -1612,6 +1612,17 @@ inline void Watch(Parent const&, Ctx const& ctx, WatchProps props) {
+         *last = std::move(now);
+         Reactive::Untrack([&] { props.action(ctx); });
+     });
++    if (!ctx.win) return;
++    // Apart from the effect above: choosing again must not end what the
++    // other watches' actions left in theirs.
++    auto seen = std::make_shared<int64_t>(ctx.win->chosenAgain.Peek());
++    Reactive::Run([ctx, props, seen] {
++        ctx.win->chosenAgain.Track();
++        if (ctx.win->chosenAgain.Peek() == *seen) return;
++        *seen = ctx.win->chosenAgain.Peek();
++        props.value(ctx);
++        if (ctx.win->CellOf(*ctx.win->chosenField).ReadByObserver()) Reactive::Untrack([&] { props.action(ctx); });
++    });
+ }
+ 
+ // ---------------------------------------------------------------------------
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_structure.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_structure.inl
+index d108e96..e4b0c80 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_structure.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_structure.inl
+@@ -1666,7 +1666,12 @@ inline void SplitView(Parent const& p, Ctx const& ctx, SplitViewProps props, Bui
+         auto registry = weak.lock();
+         if (!registry || registry->updating) return;
+         auto current = registry->Selected(ctx.Peek(selection));
+-        if (current && current->item == args.InvokedItemContainer()) return;
++        if (current && current->item == args.InvokedItemContainer()) {
++            // Nothing changes, so `Watch` of the selection is told: the app
++            // may show something over the page, to be left again.
++            if (ctx.win) ctx.win->ChooseAgain(selection);
++            return;
++        }
+         registry->Rest(true);
+         // Should the selection stay, nothing raises SelectionChanged.
+         std::weak_ptr<SidebarRegistry> later = registry;
