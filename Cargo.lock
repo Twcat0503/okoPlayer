@@ -524,7 +524,7 @@ dependencies = [
 
 [[package]]
 name = "charts-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "charts-protocol",
@@ -536,7 +536,7 @@ dependencies = [
 
 [[package]]
 name = "charts-protocol"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-protocol",
@@ -544,7 +544,7 @@ dependencies = [
 
 [[package]]
 name = "charts-ui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "charts-protocol",
@@ -888,7 +888,7 @@ dependencies = [
 
 [[package]]
 name = "discord-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "discord-protocol",
@@ -899,14 +899,14 @@ dependencies = [
 
 [[package]]
 name = "discord-protocol"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
 ]
 
 [[package]]
 name = "discord-ui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "discord-protocol",
@@ -993,7 +993,7 @@ checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
 
 [[package]]
 name = "enji-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "block2",
@@ -1030,7 +1030,7 @@ dependencies = [
 
 [[package]]
 name = "enji-kit"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "dirs",
@@ -1055,14 +1055,14 @@ dependencies = [
 
 [[package]]
 name = "enji-protocol"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
 ]
 
 [[package]]
 name = "enji-shell"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-kit",
@@ -1072,14 +1072,14 @@ dependencies = [
 
 [[package]]
 name = "enji-shell-protocol"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
 ]
 
 [[package]]
 name = "enji-shell-ui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-protocol",
@@ -1089,7 +1089,7 @@ dependencies = [
 
 [[package]]
 name = "enji-ui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-protocol",
@@ -2245,7 +2245,7 @@ dependencies = [
 
 [[package]]
 name = "oko-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-kit",
@@ -2257,7 +2257,7 @@ dependencies = [
 
 [[package]]
 name = "oko-float"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "serde_json",
@@ -2268,7 +2268,7 @@ dependencies = [
 
 [[package]]
 name = "oko-protocol"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-protocol",
@@ -2276,7 +2276,7 @@ dependencies = [
 
 [[package]]
 name = "oko-ui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-protocol",
@@ -2638,7 +2638,7 @@ dependencies = [
 
 [[package]]
 name = "recommend-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "chrono",
@@ -2651,7 +2651,7 @@ dependencies = [
 
 [[package]]
 name = "recommend-protocol"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-protocol",
@@ -2659,7 +2659,7 @@ dependencies = [
 
 [[package]]
 name = "recommend-ui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-protocol",
@@ -2888,7 +2888,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "search-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-kit",
@@ -2900,7 +2900,7 @@ dependencies = [
 
 [[package]]
 name = "search-protocol"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-protocol",
@@ -2908,7 +2908,7 @@ dependencies = [
 
 [[package]]
 name = "search-ui"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "bern",
  "enji-protocol",

@@ -2,6 +2,17 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 發布 1.1.0
+
+- Windows 與 macOS 的版本號都改成 1.1.0。
+- 發布說明改寫成 1.1.0 的內容，並說明 1.0.0 要手動安裝一次，之後才能在程式內更新。
+
+| 檔案 | 用途 |
+|---|---|
+| `Bern.toml`、`Cargo.toml`、`Cargo.lock` | Windows 版與共用核心的版本號 |
+| `macos/Config/okoPlayer.xcconfig`、`macos/rust/glue/` | macOS 版的版本號 |
+| `.github/release-notes.md` | 1.1.0 的發布說明 |
+
 ## 2026-12-27 程式內更新，並移除海外 IP（macOS）
 
 - 設定的「關於」可以檢查更新，並開關「自動檢查更新」。更新視窗顯示版本說明、下載進度與錯誤訊息。
