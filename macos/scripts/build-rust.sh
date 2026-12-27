@@ -25,6 +25,15 @@ CARGO_PROFILE_ARGS=""
 if [ "$CONFIG" = "Release" ]; then
     PROFILE="release"
     CARGO_PROFILE_ARGS="--release"
+    # Panic messages name their source files; keep the builder's folders out of
+    # the app. The separator is the one cargo asks for, so paths may hold spaces.
+    SEP="$(printf '\037')"
+    CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+    CARGO_ENCODED_RUSTFLAGS="$CARGO_ENCODED_RUSTFLAGS$SEP--remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup"
+    for repo in "$(cd "$SRCROOT/.." && pwd)" "$(cd "$SRCROOT/.." && pwd -P)"; do
+        CARGO_ENCODED_RUSTFLAGS="$CARGO_ENCODED_RUSTFLAGS$SEP--remap-path-prefix=$repo=/okoPlayer"
+    done
+    export CARGO_ENCODED_RUSTFLAGS
 fi
 
 rust_target_for() {

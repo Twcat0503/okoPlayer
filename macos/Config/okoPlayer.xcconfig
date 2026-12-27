@@ -28,5 +28,11 @@ OTHER_LDFLAGS = $(inherited) -Wl,-no_warn_duplicate_libraries $(BUILT_PRODUCTS_D
 
 CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = -
+// Release builds must not let other programs debug the app.
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS[config=Release] = NO
+// Nor carry debug symbols, which list the builder's folders. They stay in the dSYM.
+DEPLOYMENT_POSTPROCESSING[config=Release] = YES
+STRIP_INSTALLED_PRODUCT[config=Release] = YES
+STRIP_STYLE[config=Release] = debugging
 
 #include? "Signing.local.xcconfig"
