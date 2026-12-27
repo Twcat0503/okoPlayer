@@ -2,7 +2,7 @@
 // Signing.local.xcconfig, which git ignores.
 PRODUCT_NAME = okoPlayer
 PRODUCT_BUNDLE_IDENTIFIER = io.github.twcat0503.okoplayer
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 1.0.0
 CURRENT_PROJECT_VERSION = 1
 
 SDKROOT = macosx

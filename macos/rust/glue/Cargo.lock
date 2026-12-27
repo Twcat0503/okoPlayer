@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "bern-glue-enji"
-version = "0.7.5"
+version = "1.0.0"
 dependencies = [
  "bern",
  "bern-ffi",

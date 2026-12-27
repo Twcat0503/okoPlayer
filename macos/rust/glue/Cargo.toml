@@ -67,7 +67,7 @@ path = "src/lib.rs"
 edition = "2024"
 name = "bern-glue-enji"
 publish = false
-version = "0.7.5"
+version = "1.0.0"
 
 [profile.dev.package."*"]
 opt-level = 3
