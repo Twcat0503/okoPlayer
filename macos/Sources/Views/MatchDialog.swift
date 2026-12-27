@@ -14,7 +14,7 @@ struct AppView_match_dialog: View {
 
     var body: some View {
         BernModal(id: "0", width: 460.0, height: nil) {
-            SwiftUI.VStack(alignment: .leading, spacing: 14.0) {
+            SwiftUI.VStack(alignment: .leading, spacing: 16.0) {
                 SwiftUI.VStack(alignment: .leading, spacing: 4.0) {
                     SwiftUI.Text(verbatim: BernText.string("match_dialog.0.0.0.0.content"))
                     .bernFont(style: "title3")
@@ -188,7 +188,7 @@ struct AppView_match_dialog: View {
                     }
                 }
                 .frame(width: nil, height: 360.0, alignment: .topLeading)
-                BernRow(alignment: .center, spacing: 10.0) {
+                BernRow(alignment: .center, spacing: 12.0) {
                     SwiftUI.Button(action: {
                         bernEngine.enjiUnmatch(from: bernWindow); session_MainDraft.matchWords = ""; bernEndEditing()
                     }) {
@@ -207,7 +207,7 @@ struct AppView_match_dialog: View {
                     .bernControl("match_dialog.cancel_matching", role: "button", label: BernText.string("match_dialog.0.0.3.2.label"), enabled: true, actions: BernControlActions(activate: { bernEngine.enjiCancelMatching(from: bernWindow); session_MainDraft.matchWords = ""; bernEndEditing() }))
                 }
             }
-            .padding(22.0)
+            .padding(24.0)
             BernKeyShortcut(shortcut: SwiftUI.KeyboardShortcut(.escape, modifiers: []), enabled: true) { bernEngine.enjiCancelMatching(from: bernWindow) }
         } presentation: { modal in
             AnyView(modal

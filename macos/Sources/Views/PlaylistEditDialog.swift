@@ -18,7 +18,7 @@ struct AppView_playlist_edit_dialog: View {
                 .bernFont(style: "title3")
                 .bold(true)
                 if let list = bernEngine.module_enji_opened {
-                    BernRow(alignment: .center, spacing: 14.0) {
+                    BernRow(alignment: .center, spacing: 16.0) {
                         BernImage(url: (list.cover).url, label: nil, width: 72.0, height: 72.0, fit: .cover, aspect: nil, oneSize: true)
                         .clipShape(SwiftUI.RoundedRectangle(cornerRadius: 10.0, style: .continuous))
                         SwiftUI.Group {
@@ -82,7 +82,7 @@ struct AppView_playlist_edit_dialog: View {
                     .modifier(BernComposerFocus())
                     .bernControl("playlist_edit_dialog.edit_playlist_desc", role: "text_input", label: BernText.string("playlist_edit_dialog.0.0.3.1.label"), actions: BernControlActions(edit: { session_MainDraft.editPlaylistDesc = $0 }, value: { session_MainDraft.editPlaylistDesc }))
                 }
-                BernRow(alignment: .center, spacing: 10.0) {
+                BernRow(alignment: .center, spacing: 12.0) {
                     SwiftUI.Spacer(minLength: 0)
                     .layoutValue(key: BernRowSpacer.self, value: true)
                     SwiftUI.Button(action: {
@@ -108,7 +108,7 @@ struct AppView_playlist_edit_dialog: View {
                     BernWatch(value: bernEngine.module_enji_playlistEditOpen) { session_MainDraft.editPlaylistName = list.name }
                 }
             }
-            .padding(22.0)
+            .padding(24.0)
             .onChange(of: bernEngine.module_enji_playlistEditOpen, initial: true) { session_MainDraft.editPlaylistDesc = bernEngine.module_enji_openedDescription }
             BernKeyShortcut(shortcut: SwiftUI.KeyboardShortcut(.escape, modifiers: []), enabled: true) { bernEngine.enjiCancelEditPlaylist(from: bernWindow) }
         } presentation: { modal in

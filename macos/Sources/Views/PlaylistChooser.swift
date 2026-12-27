@@ -13,7 +13,7 @@ struct AppView_playlist_chooser: View {
 
     var body: some View {
         BernModal(id: "0.else.0", width: 380.0, height: nil) {
-            SwiftUI.VStack(alignment: .leading, spacing: 14.0) {
+            SwiftUI.VStack(alignment: .leading, spacing: 16.0) {
                 SwiftUI.VStack(alignment: .leading, spacing: 4.0) {
                     SwiftUI.Text(verbatim: BernText.string("playlist_chooser.0.else.0.0.0.0.content"))
                     .bernFont(style: "title3")
@@ -77,7 +77,7 @@ struct AppView_playlist_chooser: View {
                     .bernControl("playlist_chooser.cancel_choosing", role: "button", label: BernText.string("playlist_chooser.0.else.0.0.2.1.label"), enabled: true, actions: BernControlActions(activate: { bernEngine.enjiCancelChoosing(from: bernWindow) }))
                 }
             }
-            .padding(22.0)
+            .padding(24.0)
             BernKeyShortcut(shortcut: SwiftUI.KeyboardShortcut(.escape, modifiers: []), enabled: true) { bernEngine.enjiCancelChoosing(from: bernWindow) }
         } presentation: { modal in
             AnyView(modal

@@ -21,7 +21,7 @@ struct AppView_delete_download_dialog: View {
                     .bernFont(style: "subheadline")
                     .foregroundStyle(.secondary)
                 }
-                BernRow(alignment: .center, spacing: 10.0) {
+                BernRow(alignment: .center, spacing: 12.0) {
                     SwiftUI.Spacer(minLength: 0)
                     .layoutValue(key: BernRowSpacer.self, value: true)
                     SwiftUI.Button(action: {
@@ -40,7 +40,7 @@ struct AppView_delete_download_dialog: View {
                     .bernControl("delete_download_dialog.confirm_delete_download", role: "button", label: BernText.string("delete_download_dialog.0.else.0.0.1.2.label"), enabled: true, actions: BernControlActions(activate: { bernEngine.enjiConfirmDeleteDownload(from: bernWindow) }))
                 }
             }
-            .padding(22.0)
+            .padding(24.0)
             BernKeyShortcut(shortcut: SwiftUI.KeyboardShortcut(.escape, modifiers: []), enabled: true) { bernEngine.enjiCancelDeleteDownload(from: bernWindow) }
         } presentation: { modal in
             AnyView(modal

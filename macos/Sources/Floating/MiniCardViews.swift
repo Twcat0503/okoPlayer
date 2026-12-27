@@ -205,7 +205,7 @@ private struct MiniLargeView: View {
                             engine.enjiEnsureLyrics(from: window)
                         }
                 } else {
-                    CoverView(url: artwork, side: 256, corner: 10)
+                    CoverView(url: artwork, side: 256, corner: 12)
                 }
             }
             .frame(width: 256, height: 256)
@@ -241,7 +241,7 @@ private struct MiniLargeView: View {
             )
             .overlay(alignment: .topLeading) {
                 if state.hovered {
-                    MiniCoverWindowButtons(size: 24, inset: 10)
+                    MiniCoverWindowButtons(size: 24, inset: 8)
                 }
             }
             .accessibilityAddTraits(.isButton)
@@ -260,7 +260,7 @@ private struct MiniLargeView: View {
                 }
             }
             .frame(height: 50, alignment: .center)
-            .padding(.top, 6)
+            .padding(.top, 8)
 
             MiniProgressRow(hovered: state.hovered, accent: state.accent)
                 .frame(height: 30)
@@ -418,7 +418,7 @@ private struct MiniCoverWindowButtons: View {
     let inset: CGFloat
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Button {
                 engine.enjiCloseMiniWindow(from: window)
             } label: {

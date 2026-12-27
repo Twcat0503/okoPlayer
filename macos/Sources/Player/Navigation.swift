@@ -5,11 +5,42 @@ import SwiftUI
 @Observable
 final class PlayerRoute {
     enum Screen {
-        case page, daily, downloads
+        case page, daily, downloads, allPicks, allSimilar
+    }
+
+    /// The full list behind one shelf of a detail page.
+    enum Shelf: String {
+        case artistSongs, artistAlbums, topSongs, created, collected, userSongs, userCreated, userCollected
+    }
+
+    enum SearchSegment: String, CaseIterable {
+        case all, songs, artists, albums, playlists, users, local
     }
 
     private var chosen = Screen.page
     private var home = App_Page.home
+    /// Kept by detail, so coming back from an album finds the list it was opened from.
+    private var shelves: [String: Shelf] = [:]
+
+    // The search page is rebuilt after a detail, so what it was showing lives here.
+    var searchSegment = SearchSegment.all
+    var searchSegmentTick: Int64 = 0
+
+    func shelf(for detail: String) -> Shelf? {
+        shelves[detail]
+    }
+
+    func show(_ shelf: Shelf, for detail: String) {
+        shelves[detail] = shelf
+    }
+
+    func closeShelf(for detail: String) {
+        shelves[detail] = nil
+    }
+
+    func forgetShelves() {
+        shelves = [:]
+    }
 
     /// The screen shown over `page`; a screen only belongs to the page it was opened on.
     func screen(on page: App_Page) -> Screen {
@@ -40,12 +71,33 @@ struct Navigator {
         route.screen(on: shell.page)
     }
 
+    /// The key of the opened detail, if it has shelves to open.
+    var detailKey: String? {
+        switch engine.module_enji_detail {
+        case .artist: engine.module_enji_artist.map { "artist-\($0.id)" }
+        case .account: "account"
+        case .user: engine.module_enji_user.map { "user-\($0.id)" }
+        case .page, .playlist, .album: nil
+        }
+    }
+
+    var shelf: PlayerRoute.Shelf? {
+        guard showsDetail, let detailKey else { return nil }
+        return route.shelf(for: detailKey)
+    }
+
+    func open(_ shelf: PlayerRoute.Shelf) {
+        guard let detailKey else { return }
+        route.show(shelf, for: detailKey)
+    }
+
     var canGoBack: Bool {
-        showsDetail || screen == .daily
+        showsDetail || screen == .daily || screen == .allPicks || screen == .allSimilar
     }
 
     func open(_ page: App_Page, screen: PlayerRoute.Screen = .page) {
         route.show(screen, on: page)
+        route.forgetShelves()
         if shell.page != page {
             // The page watcher tells the engine, which closes any detail.
             shell.page = page
@@ -58,13 +110,18 @@ struct Navigator {
         if showsDetail {
             if engine.module_enji_detail == .playlist, engine.module_enji_opened?.id == list.id { return }
             engine.enjiClosePlaylist(from: window)
+            route.forgetShelves()
         }
         engine.enjiShowPlaylist(list, from: window)
     }
 
     func back() {
         if showsDetail {
-            engine.enjiBack(from: window)
+            if shelf != nil, let detailKey {
+                route.closeShelf(for: detailKey)
+            } else {
+                engine.enjiBack(from: window)
+            }
         } else {
             route.show(.page, on: shell.page)
         }

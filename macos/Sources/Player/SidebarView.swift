@@ -7,6 +7,8 @@ private enum SidebarItem: Hashable {
 }
 
 struct SidebarView: View {
+    static let collectedExpandedKey = "oko.sidebar.collectedExpanded"
+
     @Environment(BernEngine.self) private var engine
     @Environment(BernWindowContext.self) private var window
     @Environment(App_ShellDraft.self) private var shell
@@ -16,74 +18,83 @@ struct SidebarView: View {
         Navigator(engine: engine, window: window, shell: shell, route: route)
     }
 
+    @Environment(\.openSettings) private var openSettings
+    @AppStorage(SidebarView.collectedExpandedKey) private var collectedExpanded = true
+
     var body: some View {
-        List(selection: Binding(get: { selection }, set: { if let item = $0 { select(item) } })) {
-            Section {
-                if engine.module_modules_search {
-                    row(tr("desktop_shell.0.0.1.Pages.2.if0.0.label"), "magnifyingglass", .search)
-                }
-                if engine.module_modules_recommend, engine.module_recommend_available {
-                    row(tr("oko.home"), "house", .home)
-                }
-                if engine.module_modules_charts, engine.module_charts_available {
-                    row(tr("desktop_shell.0.0.1.Pages.1.if0.0.if0.0.label"), "chart.bar", .charts)
-                }
-                if engine.module_enji_netease {
-                    fmRow
-                }
-            }
-            Section(tr("oko.section.library")) {
-                if engine.module_enji_netease, let liked = engine.module_enji_likedList {
-                    row(tr("oko.liked"), "heart", .playlist(liked.id))
-                        .contextMenu { playButton(liked.id) }
-                }
-                row(tr("oko.recent"), "clock", .history)
-                row(tr("oko.downloads"), "arrow.down.to.line", .downloads)
-                row(tr("desktop_shell.0.0.2.label"), "folder", .local)
-            }
-            if engine.module_enji_netease, engine.module_enji_login == .in {
+        // The list ends where the account row starts, so that no row shows through it.
+        VStack(spacing: 0) {
+            List(selection: Binding(get: { selection }, set: { if let item = $0 { select(item) } })) {
                 Section {
-                    ForEach(engine.module_enji_created, id: \.id) { list in
-                        playlistRow(list)
+                    if engine.module_modules_search {
+                        row(tr("desktop_shell.0.0.1.Pages.2.if0.0.label"), "magnifyingglass", .search)
                     }
-                } header: {
-                    HStack {
-                        Text(verbatim: tr("oko.section.created"))
-                        Spacer()
-                        IconButton(title: tr("library_page.0.0.1.2.if0.0.label"), systemImage: "plus", size: 11) {
-                            engine.enjiBeginNaming(from: window)
-                        }
+                    if engine.module_modules_recommend, engine.module_recommend_available {
+                        row(tr("oko.home"), "house", .home)
                     }
-                    .contextMenu { newPlaylistButton }
+                    if engine.module_modules_charts, engine.module_charts_available {
+                        row(tr("desktop_shell.0.0.1.Pages.1.if0.0.if0.0.label"), "chart.bar", .charts)
+                    }
+                    if engine.module_enji_netease {
+                        fmRow
+                    }
                 }
-                if engine.module_enji_hasCollected {
-                    Section(tr("oko.section.collected")) {
-                        ForEach(engine.module_enji_collected, id: \.id) { list in
+                Section(tr("oko.section.library")) {
+                    if engine.module_enji_netease, let liked = engine.module_enji_likedList {
+                        row(tr("oko.liked"), "heart", .playlist(liked.id))
+                            .contextMenu { playButton(liked.id) }
+                    }
+                    row(tr("oko.recent"), "clock", .history)
+                    row(tr("oko.downloads"), "arrow.down.to.line", .downloads)
+                    row(tr("desktop_shell.0.0.2.label"), "folder", .local)
+                }
+                if engine.module_enji_netease, engine.module_enji_login == .in {
+                    Section {
+                        ForEach(engine.module_enji_created, id: \.id) { list in
                             playlistRow(list)
                         }
+                    } header: {
+                        HStack {
+                            Text(verbatim: tr("oko.section.created"))
+                            Spacer()
+                            IconButton(title: tr("library_page.0.0.1.2.if0.0.label"), systemImage: "plus", size: 11) {
+                                engine.enjiBeginNaming(from: window)
+                            }
+                            // In line with the account menu below.
+                            .padding(.trailing, OkoLayout.Space.xs)
+                        }
+                        .contextMenu { newPlaylistButton }
                     }
-                }
-                if engine.module_enji_hasCollectedAlbums {
-                    Section(tr("oko.section.albums")) {
-                        ForEach(engine.module_enji_collectedAlbums, id: \.id) { album in
-                            coverRow(album.name, album.cover.url)
-                                .tag(SidebarItem.album(album.id))
+                    if engine.module_enji_hasCollected {
+                        Section(isExpanded: $collectedExpanded) {
+                            ForEach(engine.module_enji_collected, id: \.id) { list in
+                                playlistRow(list)
+                            }
+                        } header: {
+                            Text(verbatim: tr("oko.section.collected"))
+                        }
+                    }
+                    if engine.module_enji_hasCollectedAlbums {
+                        Section(tr("oko.section.albums")) {
+                            ForEach(engine.module_enji_collectedAlbums, id: \.id) { album in
+                                coverRow(album.name, album.cover.url)
+                                    .tag(SidebarItem.album(album.id))
+                            }
                         }
                     }
                 }
             }
-        }
-        .listStyle(.sidebar)
-        .tint(.okoAccent)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+            .listStyle(.sidebar)
+            .tint(.okoAccent)
+            Divider()
             if engine.module_enji_netease {
                 AccountRow()
             } else {
                 HStack {
                     Spacer()
-                    IconButton(title: tr("desktop_shell.0.0.5.label"), systemImage: "gearshape") { navigator.open(.settings) }
+                    IconButton(title: tr("desktop_shell.0.0.5.label"), systemImage: "gearshape") { openSettings() }
                 }
-                .padding(12)
+                .padding(OkoLayout.Space.sm)
             }
         }
         .onAppear { engine.enjiEnsurePlaylists(from: window) }
@@ -99,7 +110,7 @@ struct SidebarView: View {
             }
         }
         switch navigator.screen {
-        case .daily: return .home
+        case .daily, .allPicks, .allSimilar: return .home
         case .downloads: return .downloads
         case .page: break
         }
@@ -165,8 +176,8 @@ struct SidebarView: View {
     }
 
     private func coverRow(_ name: String, _ url: String) -> some View {
-        HStack(spacing: 8) {
-            CoverView(url: url, side: 20, corner: 4)
+        HStack(spacing: OkoLayout.Space.xs) {
+            CoverView(url: url, side: 20, corner: OkoLayout.Radius.xs)
             Text(verbatim: BernText.text(name)).lineLimit(1)
         }
     }
@@ -202,16 +213,14 @@ struct SidebarView: View {
 private struct AccountRow: View {
     @Environment(BernEngine.self) private var engine
     @Environment(BernWindowContext.self) private var window
-    @Environment(App_ShellDraft.self) private var shell
     @Environment(PlayerRoute.self) private var route
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: OkoLayout.Space.xs) {
             if engine.module_enji_login == .in {
-                Button {
-                    engine.enjiOpenAccount(from: window)
-                } label: {
-                    HStack(spacing: 8) {
+                Button(action: openAccount) {
+                    HStack(spacing: OkoLayout.Space.xs) {
                         CoverView(url: engine.module_enji_avatar.url, side: 28, corner: 14)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(verbatim: engine.module_enji_nickname).font(.callout.weight(.semibold))
@@ -225,7 +234,7 @@ private struct AccountRow: View {
                 .buttonStyle(.plain)
                 .help(tr("oko.account.page"))
                 Menu {
-                    Button(tr("oko.account.page"), systemImage: "person.crop.circle") { engine.enjiOpenAccount(from: window) }
+                    Button(tr("oko.account.page"), systemImage: "person.crop.circle", action: openAccount)
                     settingsButton
                     Divider()
                     Button(tr("account.0.if0.0.1.label"), systemImage: "rectangle.portrait.and.arrow.right") {
@@ -249,15 +258,21 @@ private struct AccountRow: View {
                 }
                 .buttonStyle(.glassProminent)
                 .tint(.okoFill)
-                settingsButton.labelStyle(.iconOnly).buttonStyle(.glass)
+                settingsButton.labelStyle(.iconOnly).okoGlassButton()
             }
         }
-        .padding(12)
+        .padding(OkoLayout.Space.sm)
+    }
+
+    /// The account page itself, also from one of its lists.
+    private func openAccount() {
+        route.closeShelf(for: "account")
+        engine.enjiOpenAccount(from: window)
     }
 
     private var settingsButton: some View {
         Button(tr("desktop_shell.0.0.5.label"), systemImage: "gearshape") {
-            Navigator(engine: engine, window: window, shell: shell, route: route).open(.settings)
+            openSettings()
         }
         .help(tr("desktop_shell.0.0.5.label"))
     }

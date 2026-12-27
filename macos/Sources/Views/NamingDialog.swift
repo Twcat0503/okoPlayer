@@ -24,7 +24,7 @@ struct AppView_naming_dialog: View {
                 .onSubmit { bernEngine.enjiCreatePlaylist(session_MainDraft.newName, from: bernWindow); session_MainDraft.newName = ""; bernEndEditing() }
                 .modifier(BernComposerFocus())
                 .bernControl("naming_dialog.new_name", role: "text_input", label: BernText.string("naming_dialog.0.else.0.0.1.label"), actions: BernControlActions(edit: { session_MainDraft.newName = $0 }, submit: { bernEngine.enjiCreatePlaylist(session_MainDraft.newName, from: bernWindow); session_MainDraft.newName = ""; bernEndEditing() }, value: { session_MainDraft.newName }))
-                BernRow(alignment: .center, spacing: 10.0) {
+                BernRow(alignment: .center, spacing: 12.0) {
                     SwiftUI.Spacer(minLength: 0)
                     .layoutValue(key: BernRowSpacer.self, value: true)
                     SwiftUI.Button(action: {
@@ -44,7 +44,7 @@ struct AppView_naming_dialog: View {
                     .bernControl("naming_dialog.create_playlist", role: "button", label: BernText.string("naming_dialog.0.else.0.0.2.2.label"), enabled: (session_MainDraft.newName) != (""), actions: BernControlActions(activate: { bernEngine.enjiCreatePlaylist(session_MainDraft.newName, from: bernWindow); session_MainDraft.newName = ""; bernEndEditing() }))
                 }
             }
-            .padding(22.0)
+            .padding(24.0)
             BernKeyShortcut(shortcut: SwiftUI.KeyboardShortcut(.escape, modifiers: []), enabled: true) { bernEngine.enjiCancelNaming(from: bernWindow) }
         } presentation: { modal in
             AnyView(modal

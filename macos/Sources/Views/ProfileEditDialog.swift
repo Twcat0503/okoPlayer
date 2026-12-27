@@ -118,7 +118,7 @@ struct AppView_profile_edit_dialog: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(.secondary)
                 }
-                BernRow(alignment: .center, spacing: 10.0) {
+                BernRow(alignment: .center, spacing: 12.0) {
                     SwiftUI.Spacer(minLength: 0)
                     .layoutValue(key: BernRowSpacer.self, value: true)
                     SwiftUI.Button(action: {
@@ -139,7 +139,7 @@ struct AppView_profile_edit_dialog: View {
                     .bernControl("profile_edit_dialog.save_profile", role: "button", label: BernText.string("profile_edit_dialog.0.0.5.2.label"), enabled: ((session_MainDraft.editNickname) != ("")) && (!(bernEngine.module_enji_accountBusy)), actions: BernControlActions(activate: { bernEngine.enjiUpdateProfile(session_MainDraft.editNickname, session_MainDraft.editSignature, session_MainDraft.editGender, from: bernWindow) }))
                 }
             }
-            .padding(22.0)
+            .padding(24.0)
             .onChange(of: bernEngine.module_enji_profileEditOpen, initial: true) { session_MainDraft.editNickname = bernEngine.module_enji_nickname }
             .onChange(of: bernEngine.module_enji_profileEditOpen, initial: true) { session_MainDraft.editGender = bernEngine.module_enji_profileGender }
             if let profile = bernEngine.module_enji_profile {

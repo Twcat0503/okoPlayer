@@ -5,54 +5,41 @@ struct PlaylistView: View {
     let list: App_Playlist
     @Environment(BernEngine.self) private var engine
     @Environment(BernWindowContext.self) private var window
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var width: CGFloat = 1024
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    header
-                    VStack(spacing: 0) {
-                        TrackHeader()
-                        if engine.module_enji_openedLoading, engine.module_enji_openedSongs.isEmpty {
-                            ProgressView(tr("bern.query.loading"))
-                                .padding(32)
-                        } else if engine.module_enji_openedSongs.isEmpty {
-                            ContentUnavailableView(tr("oko.list.empty"), systemImage: "music.note.list")
-                                .padding(32)
-                        } else {
-                            rows
-                        }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-            }
-            .bernScrollRestoreContent()
-            .bernScrollRestore(engine.module_enji_openedScrollKey, axis: .vertical, hasPosition: false)
-            .onChange(of: engine.module_enji_openedLocateTick) {
-                withAnimation(reduceMotion ? nil : .smooth) {
-                    proxy.scrollTo(engine.module_enji_openedLocateIndex, anchor: UnitPoint(x: 0.5, y: 0.35))
-                }
-            }
-        }
-    }
+        VStack(alignment: .leading, spacing: OkoLayout.Space.sm) {
+            header
+                .padding(.horizontal, OkoLayout.horizontalMargin(for: width))
+                .padding(.top, OkoLayout.pageTop)
 
-    private var rows: some View {
-        let removable = engine.module_enji_openedOwned
-        let liked = engine.module_enji_likedList?.id == list.id
-        return LazyVStack(spacing: 2) {
-            ForEach(engine.module_enji_openedSongs, id: \.index) { song in
-                TrackRow(song: song, source: .playlist, removable: removable, allLiked: liked)
-            }
-            if engine.module_enji_openedMore {
-                ProgressView(BernText.format("playlist_page.0.0.else.0.4.if0.0.1.label", [
-                    "done": BernText.arg(engine.module_enji_openedLoaded),
-                    "total": BernText.arg(engine.module_enji_openedTotal),
-                ]))
-                .padding(.vertical, 12)
+            if engine.module_enji_openedLoading, engine.module_enji_openedSongs.isEmpty {
+                ProgressView(tr("bern.query.loading"))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if engine.module_enji_openedSongs.isEmpty {
+                ContentUnavailableView(tr("oko.list.empty"), systemImage: "music.note.list")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                SongTable(
+                    songs: engine.module_enji_openedSongs,
+                    source: .playlist,
+                    removable: engine.module_enji_openedOwned,
+                    allLiked: engine.module_enji_likedList?.id == list.id,
+                    scrollKey: engine.module_enji_openedScrollKey,
+                    locateIndex: engine.module_enji_openedLocateIndex,
+                    locateTick: engine.module_enji_openedLocateTick
+                )
+                if engine.module_enji_openedMore {
+                    ProgressView(BernText.format("playlist_page.0.0.else.0.4.if0.0.1.label", [
+                        "done": BernText.arg(engine.module_enji_openedLoaded),
+                        "total": BernText.arg(engine.module_enji_openedTotal),
+                    ]))
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, OkoLayout.Space.xs)
+                }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     private var header: some View {
@@ -102,38 +89,35 @@ struct PlaylistView: View {
 struct DailyPage: View {
     @Environment(BernEngine.self) private var engine
     @Environment(BernWindowContext.self) private var window
+    @State private var width: CGFloat = 1024
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                SongListHeader(
-                    cover: engine.module_recommend_daily.first?.cover.url ?? "",
-                    title: tr("oko.home.daily"),
-                    meta: Date.now.formatted(.dateTime.month().day().weekday(.wide).locale(appLocale)),
-                    description: tr("oko.home.dailyNote"),
-                    loading: !engine.module_recommend_hasDaily,
-                    play: { engine.enjiPlay(.daily, 0, from: window) },
-                    shuffle: { engine.enjiShuffle(.daily, from: window) }
-                )
-                VStack(spacing: 0) {
-                    TrackHeader()
-                    LazyVStack(spacing: 2) {
-                        ForEach(engine.module_recommend_daily, id: \.index) { song in
-                            TrackRow(song: song, source: .daily)
-                        }
-                    }
-                    if !engine.module_recommend_hasDaily {
-                        if engine.module_recommend_loading {
-                            ProgressView(tr("bern.query.loading")).padding(32)
-                        } else {
-                            ContentUnavailableView(tr("oko.list.empty"), systemImage: "music.note.list")
-                        }
-                    }
+        VStack(alignment: .leading, spacing: OkoLayout.Space.sm) {
+            SongListHeader(
+                cover: engine.module_recommend_daily.first?.cover.url ?? "",
+                title: tr("oko.home.daily"),
+                meta: Date.now.formatted(.dateTime.month().day().weekday(.wide).locale(appLocale)),
+                description: tr("oko.home.dailyNote"),
+                loading: !engine.module_recommend_hasDaily,
+                play: { engine.enjiPlay(.daily, 0, from: window) },
+                shuffle: { engine.enjiShuffle(.daily, from: window) }
+            )
+            .padding(.horizontal, OkoLayout.horizontalMargin(for: width))
+            .padding(.top, OkoLayout.pageTop)
+
+            if !engine.module_recommend_hasDaily {
+                if engine.module_recommend_loading {
+                    ProgressView(tr("bern.query.loading"))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ContentUnavailableView(tr("oko.list.empty"), systemImage: "music.note.list")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+            } else {
+                SongTable(songs: engine.module_recommend_daily, source: .daily, scrollKey: "daily")
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onAppear { engine.enjiEnsureOnline(from: window) }
     }
 }
@@ -150,30 +134,32 @@ struct SongListHeader<Owner: View, More: View>: View {
     @ViewBuilder var more: More
 
     var body: some View {
-        HStack(alignment: .center, spacing: 24) {
-            CoverView(url: cover, side: 180, corner: 12)
+        HStack(alignment: .center, spacing: OkoLayout.Space.lg) {
+            CoverView(url: cover, side: OkoLayout.heroCover, corner: OkoLayout.Radius.lg)
                 .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: OkoLayout.Space.xxs) {
                 Text(verbatim: title)
                     .font(.largeTitle.bold())
                     .lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
                 owner
-                Text(verbatim: meta).font(.callout).foregroundStyle(.secondary)
+                if !meta.isEmpty {
+                    Text(verbatim: meta).font(.callout).foregroundStyle(.secondary)
+                }
                 if !description.isEmpty {
                     Text(verbatim: description)
                         .font(.callout)
+                        .foregroundStyle(.secondary)
                         .lineLimit(2)
                         .help(description)
                 }
                 GlassEffectContainer {
-                    HStack(spacing: 10) {
+                    HStack(spacing: OkoLayout.Space.sm) {
                         Button(tr("oko.play"), systemImage: "play.fill", action: play)
                             .buttonStyle(.glassProminent)
                             .tint(.okoFill)
                         Button(tr("playlist_actions.0.1.label"), systemImage: "shuffle", action: shuffle)
-                            .buttonStyle(.glass)
-                            .foregroundStyle(Color.okoAccent)
+                            .okoGlassButton()
                         if More.self != EmptyView.self {
                             Menu {
                                 more
@@ -182,7 +168,7 @@ struct SongListHeader<Owner: View, More: View>: View {
                                     .labelStyle(.iconOnly)
                             }
                             .menuStyle(.button)
-                            .buttonStyle(.glass)
+                            .okoGlassButton()
                             .menuIndicator(.hidden)
                             .buttonBorderShape(.circle)
                             .fixedSize()
@@ -192,7 +178,7 @@ struct SongListHeader<Owner: View, More: View>: View {
                     .controlSize(.large)
                     .disabled(loading)
                 }
-                .padding(.top, 6)
+                .padding(.top, OkoLayout.Space.xs)
             }
             Spacer(minLength: 0)
         }

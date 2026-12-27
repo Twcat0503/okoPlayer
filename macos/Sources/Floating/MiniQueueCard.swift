@@ -288,7 +288,7 @@ private struct MiniQueueCardView: View {
         return Button {
             engine.enjiPlayQueued(song.index, from: window)
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 CoverView(url: song.cover.url, side: 32, corner: 6)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: BernText.text(song.name))
@@ -314,7 +314,7 @@ private struct MiniQueueCardView: View {
                         .lineLimit(1)
                 }
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 8)
             .frame(height: 40)
             .background(current ? Color.primary.opacity(0.10) : Color.clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(.rect)

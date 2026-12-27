@@ -11,37 +11,52 @@ struct NowPlayingView: View {
     @Environment(BernEngine.self) private var engine
     @Environment(BernWindowContext.self) private var window
     @Environment(App_MainDraft.self) private var main
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if DEBUG
+    @State private var showsQueue = OkoSample.flag("-okoQueue")
+    #else
     @State private var showsQueue = false
+    #endif
     @State private var showsSleepTimer = false
     @State private var sheet: Sheet?
 
     var body: some View {
         GeometryReader { bounds in
-            let side = min(360, max(220, bounds.size.height - 380))
-            HStack(spacing: 56) {
+            let side = min(360, max(300, bounds.size.height - 380))
+            HStack(spacing: OkoLayout.Space.xxxl) {
                 controls(side: side)
-                    .frame(width: max(side, 300))
-                Group {
+                    .frame(width: side)
+                ZStack {
                     if showsQueue {
                         QueueView()
-                            .padding(.vertical, 56)
+                            .padding(.vertical, OkoLayout.Space.xxxl)
                             .onAppear { engine.enjiEnsureQueueCovers(from: window) }
                     } else {
                         LyricsColumn()
                     }
                 }
                 .frame(maxWidth: 620, maxHeight: .infinity)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: showsQueue)
             }
-            .padding(.horizontal, 56)
+            .padding(.horizontal, OkoLayout.Space.xxxl)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background { NowBackdrop(url: engine.module_enji_current?.cover.url ?? "") }
-        .overlay(alignment: .topLeading) { closeButton }
         .overlay(alignment: .bottomTrailing) { columnSwitch }
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
         .background(BernAppearanceRegion(dark: true))
         .background { shortcuts }
+        .background {
+            TitlebarButtons(showsLyrics: !showsQueue, engine: engine, window: window) { main.now = false }
+        }
+        // Holds the toolbar's height, without which the traffic lights move up.
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         .sheet(item: $sheet, onDismiss: { engine.enjiShowPanel(.lyrics, from: window) }) { sheet in
             VStack(alignment: .trailing, spacing: 0) {
                 Button(tr("oko.done")) { self.sheet = nil }
@@ -55,18 +70,6 @@ struct NowPlayingView: View {
             .frame(width: 520, height: 600)
         }
         .accessibilityAddTraits(.isModal)
-    }
-
-    private var closeButton: some View {
-        Button(tr("now_playing.0.0.then.4.0.4.label"), systemImage: "chevron.down") { main.now = false }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
-            .keyboardShortcut(.cancelAction)
-            .help(tr("now_playing.0.0.then.4.0.4.label"))
-            .padding(.leading, 92)
-            .padding(.top, 14)
     }
 
     private var columnSwitch: some View {
@@ -83,13 +86,18 @@ struct NowPlayingView: View {
         .controlSize(.large)
         .fixedSize()
         .padding(4)
-        .glassEffect(.regular, in: .capsule)
-        .padding(20)
+        .glassEffect(.playingPage, in: .capsule)
+        .padding(OkoLayout.Space.lg)
     }
 
-    /// The lyric size keys only act while the playing page shows lyrics.
+    /// Escape, and the lyric size keys, which only act while the playing page shows lyrics.
     private var shortcuts: some View {
         ZStack {
+            // Escape, which a button in the title bar does not get.
+            Button(tr("now_playing.0.0.then.4.0.4.label")) { main.now = false }
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .accessibilityHidden(true)
             BernKeyShortcut(shortcut: BernShortcuts.keyboard(engine.module_enji_keys.lyricLarger), enabled: !showsQueue) {
                 engine.enjiStepLyricSize(true, from: window)
             }
@@ -103,20 +111,20 @@ struct NowPlayingView: View {
     }
 
     private func controls(side: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: OkoLayout.Space.md) {
             let song = engine.module_enji_current
             let artwork = song.map { $0.artwork.url.isEmpty ? $0.cover.url : $0.artwork.url } ?? ""
-            CoverView(url: artwork, side: side, corner: 14)
+            CoverView(url: artwork, side: side, corner: OkoLayout.Radius.lg)
                 .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
                 .frame(maxWidth: .infinity)
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: OkoLayout.Space.sm) {
+                VStack(alignment: .leading, spacing: OkoLayout.Space.xxxs) {
                     Text(verbatim: BernText.text(song?.name ?? "")).font(.title3.bold())
                     Text(verbatim: BernText.text(song?.artists ?? "")).foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
-                LikeControl(size: 17)
+                TogetherControl(size: 17)
                 moreMenu
             }
             VStack(spacing: 4) {
@@ -215,15 +223,136 @@ struct NowPlayingView: View {
         } label: {
             Label(tr("playlist_actions.0.6.if0.0.label"), systemImage: "ellipsis")
                 .labelStyle(.iconOnly)
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 32, height: 32)
+                .contentShape(.circle)
         }
         .menuStyle(.button)
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
+        .buttonStyle(.plain)
+        .glassEffect(.playingPage, in: .circle)
         .menuIndicator(.hidden)
         .fixedSize()
         .help(tr("playlist_actions.0.6.if0.0.label"))
         .popover(isPresented: $showsSleepTimer) {
             AppView_sleep_timer_popover()
+        }
+    }
+}
+
+private extension Glass {
+    /// Frosted and see-through, for the page's round controls; the faint
+    /// white keeps it from turning black over a dark cover.
+    static var playingPage: Glass { .regular.tint(.white.opacity(0.12)).interactive() }
+}
+
+/// The translation switch, for lyrics that have one, and the collapse button.
+private struct CornerButtons: View {
+    let showsLyrics: Bool
+    let close: () -> Void
+    @Environment(BernEngine.self) private var engine
+    @Environment(BernWindowContext.self) private var window
+
+    var body: some View {
+        HStack(spacing: OkoLayout.Space.xs) {
+            if showsLyrics, engine.module_enji_lyrics.contains(where: { !$0.translation.isEmpty }) {
+                let on = engine.module_enji_showTranslation
+                button(tr(on ? "oko.lyrics.hideTranslation" : "oko.lyrics.showTranslation")) {
+                    engine.enjiSetShowTranslation(!on, from: window)
+                } label: {
+                    Text(verbatim: tr("oko.lyrics.translationMark"))
+                        .font(.system(size: 16, weight: .semibold))
+                        .opacity(on ? 1 : 0.45)
+                }
+            }
+            button(tr("now_playing.0.0.then.4.0.4.label"), action: close) {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 17, weight: .semibold))
+            }
+        }
+        // At the title bar's foot, as far from the window's top as it allows, and
+        // above the lyrics and queue switch, their right edges in line.
+        .padding(.trailing, OkoLayout.Space.lg)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func button(_ title: String, action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
+        Button(action: action) {
+            label()
+                .frame(width: 36, height: 36)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.playingPage, in: .circle)
+        .accessibilityLabel(title)
+        .help(title)
+    }
+}
+
+/// Puts the corner buttons in the title bar, as a trailing accessory: in the page
+/// itself the title bar would take their clicks. The page's own toolbar items hide meanwhile.
+private struct TitlebarButtons: NSViewRepresentable {
+    let showsLyrics: Bool
+    let engine: BernEngine
+    let window: BernWindowContext
+    let close: () -> Void
+
+    func makeNSView(context: Context) -> Anchor { Anchor() }
+
+    func updateNSView(_ view: Anchor, context: Context) {
+        view.host.rootView = AnyView(
+            CornerButtons(showsLyrics: showsLyrics, close: close)
+                .environment(engine)
+                .environment(window)
+        )
+        view.hideToolbarItems()
+    }
+
+    static func dismantleNSView(_ view: Anchor, coordinator: ()) { view.remove() }
+
+    final class Anchor: NSView {
+        let host = NSHostingView(rootView: AnyView(EmptyView()))
+        private let accessory = NSTitlebarAccessoryViewController()
+        private var concealed: [NSToolbarItem] = []
+        private var observer: NSObjectProtocol?
+        private weak var owner: NSWindow?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window, owner == nil else { return }
+            owner = window
+            host.appearance = NSAppearance(named: .darkAqua)
+            host.frame = NSRect(x: 0, y: 0, width: 108, height: 52)
+            host.sizingOptions = []
+            accessory.view = host
+            accessory.layoutAttribute = .trailing
+            window.addTitlebarAccessoryViewController(accessory)
+            // Items that arrive later, such as a search field, hide too.
+            observer = NotificationCenter.default.addObserver(
+                forName: NSToolbar.willAddItemNotification, object: window.toolbar, queue: .main
+            ) { [weak self] _ in
+                DispatchQueue.main.async { self?.hideToolbarItems() }
+            }
+            DispatchQueue.main.async { [weak self] in self?.hideToolbarItems() }
+        }
+
+        func hideToolbarItems() {
+            guard accessory.parent != nil else { return }
+            for item in owner?.toolbar?.items ?? [] where !item.isHidden {
+                item.isHidden = true
+                concealed.append(item)
+            }
+        }
+
+        func remove() {
+            observer.map(NotificationCenter.default.removeObserver)
+            observer = nil
+            if accessory.parent != nil {
+                accessory.removeFromParent()
+            }
+            concealed.forEach { $0.isHidden = false }
+            concealed = []
+            owner = nil
         }
     }
 }

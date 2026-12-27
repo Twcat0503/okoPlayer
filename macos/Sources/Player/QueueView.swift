@@ -14,7 +14,7 @@ struct QueueView: View {
                 Spacer()
                 if engine.module_enji_playNextCount > 0 {
                     Button(tr("oko.clearPlayNext")) { engine.enjiClearPlayNext(from: window) }
-                        .buttonStyle(.glass)
+                        .okoGlassButton()
                         .controlSize(.small)
                 }
             }
@@ -36,9 +36,9 @@ struct QueueView: View {
         return Button {
             engine.enjiPlayQueued(song.index, from: window)
         } label: {
-            HStack(spacing: 10) {
-                CoverView(url: song.cover.url, side: 32, corner: 5)
-                VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: OkoLayout.Space.sm) {
+                CoverView(url: song.cover.url, side: 32, corner: OkoLayout.Radius.sm)
+                VStack(alignment: .leading, spacing: OkoLayout.Space.xxxs) {
                     Text(verbatim: BernText.text(song.name))
                         .fontWeight(current ? .semibold : .regular)
                         .foregroundStyle(current ? Color.okoAccent : .primary)
@@ -53,8 +53,8 @@ struct QueueView: View {
                 }
                 Text(verbatim: song.duration).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
+            .padding(.horizontal, OkoLayout.Space.xs)
+            .padding(.vertical, OkoLayout.Space.xxs)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

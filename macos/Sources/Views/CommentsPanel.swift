@@ -153,8 +153,8 @@ struct AppView_comments_panel: View {
                     .bernControl("comments_panel.more_comments", role: "button", label: BernText.string("comments_panel.0.0.2.if1.0.label"), enabled: true, actions: BernControlActions(activate: { bernEngine.enjiMoreComments(from: bernWindow) }))
                 }
             }
-            .padding(.horizontal, 14.0)
-            .padding(.vertical, 88.0)
+            .padding(.horizontal, 20.0)
+            .padding(.vertical, 16.0)
         }
         .scrollIndicators(.never)
     }

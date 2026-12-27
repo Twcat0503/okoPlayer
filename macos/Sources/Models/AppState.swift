@@ -2503,6 +2503,12 @@ extension App_ShellDraft {
     }
 }
 
+extension App_SearchDraft {
+    func showSample(query: String) {
+        bern_query = query
+    }
+}
+
 extension App_MainDraft {
     func showSample(now: Bool) {
         bern_now = now
@@ -2525,6 +2531,21 @@ extension BernEngine {
         }
 
         module_enji_appearance = OkoSample.appearance
+        module_enji_onClose = .background
+        if OkoSample.screen == "settings" {
+            module_enji_keys.playPause = "Space"
+            module_enji_defaultKeys.playPause = "Space"
+            module_enji_globalShortcutsSupported = true
+            module_enji_globalShortcutsEnabled = true
+            module_enji_globalKeysChanged = true
+            module_enji_fontsAvailable = true
+            module_enji_customFonts = [App_CustomFont(file: "a.ttf", family: "Menlo", families: ["Menlo"])]
+            module_enji_hasCustomFonts = true
+            module_enji_usbAvailable = true
+            module_enji_usbExclusive = true
+            module_oko_lyricOwnLook = true
+            module_enji_externalAiAvailable = true
+        }
         module_enji_netease = true
         module_enji_login = .in
         module_enji_nickname = "你的帳號"
@@ -2552,8 +2573,8 @@ extension BernEngine {
         module_enji_history = songs.enumerated().map { App_Played(key: Int64($0.offset), song: $0.element, when: "", plays: 1) }
         module_enji_hasHistory = true
 
-        module_enji_current = songs[0]
-        module_enji_currentId = songs[0].id
+        module_enji_current = songs[OkoSample.song % songs.count]
+        module_enji_currentId = songs[OkoSample.song % songs.count].id
         module_enji_currentLiked = true
         module_enji_queue = songs
         module_enji_queueAt = 0
@@ -2566,8 +2587,10 @@ extension BernEngine {
         module_enji_showFormat = true
 
         let words = ["路燈一盞一盞睡著", "潮水退到看不見的地方", "我把昨天摺成一艘船", "風一吹，就往你那邊偏", "海面亮了一下，又暗", "我還在練習怎麼靠岸", "等下一次漲潮", "再把名字還給你"]
+        let translations = ["Streetlights fall asleep one by one", "The tide goes out of sight", "I fold yesterday into a boat", "One breath of wind and it leans your way", "The sea lights up, then darkens", "I am still learning how to land", "When the tide comes in again", "I will give you back your name"]
+        module_enji_showTranslation = !UserDefaults.standard.bool(forKey: "okoNoTranslation")
         module_enji_lyrics = words.enumerated().map { index, text in
-            App_LyricLine(key: Int64(index), time: Double(index) * 12, text: text, translation: "", translated: false, current: index == 3, wordPath: "", ruby: "", blur: 0)
+            App_LyricLine(key: Int64(index), time: Double(index) * 12, text: text, translation: translations[index], translated: true, current: index == 3, wordPath: "", ruby: "", blur: 0)
         }
         module_enji_hasLyrics = true
         module_enji_line = 3
@@ -2593,6 +2616,113 @@ extension BernEngine {
             module_enji_openedOwner = "你的帳號"
             module_enji_openedMeta = "48 首・3 小時 12 分"
             module_enji_openedDescription = "專心的時候放的，人聲少一點。"
+        } else if OkoSample.screen == "album" {
+            let album = App_Album(id: 1, name: "夜間模式", cover: cover(1), detail: "2024 年 6 月 14 日・11 首", artistId: 1)
+            module_enji_detail = .album
+            module_enji_album = album
+            module_enji_albumArtist = "沈默"
+            module_enji_albumMeta = "2024 年 6 月 14 日・11 首・45 分"
+            module_enji_albumSongs = songs
+        } else if OkoSample.screen == "artist" {
+            let artist = App_Artist(id: 1, name: "沈默", picture: cover(1), detail: "32 首歌・6 張專輯")
+            module_enji_detail = .artist
+            module_enji_artist = artist
+            module_enji_artistSongs = songs
+            var sampleAlbums: [App_Album] = []
+            for i in 0..<6 {
+                sampleAlbums.append(App_Album(id: Int64(i + 1), name: albums[i % albums.count], cover: cover(i + 1), detail: "\(2025 - i) 年", artistId: 1))
+            }
+            module_enji_artistAlbums = sampleAlbums + sampleAlbums.prefix(2).map { album in
+                var older = album
+                older.id += 6
+                older.detail = "2018 年"
+                return older
+            }
+            module_enji_artistDescription = "獨立創作歌手，作品多在夜裡寫成。早期以木吉他與人聲為主，近年加入合成器與環境音，描寫城市裡睡不著的人。曾與多位樂手合作，並持續在小型展演空間巡迴。"
+        } else if OkoSample.screen == "account" {
+            module_enji_detail = .account
+            module_enji_profile = App_Profile(id: 1, signature: "把喜歡的歌留在夜裡。", level: 8, songs: "12,480", hours: "830", years: "6", follows: "42", fans: "128", events: "19", ownPlaylists: "14", savedPlaylists: "9", artists: "23", levelSongs: "12480", levelGoal: "20000", levelProgress: 0.62, vipBadge: App_MediaSource(url: ""), vipUntil: "2027-03-01")
+            module_enji_topSongs = songs
+            module_enji_hasTopSongs = true
+            module_enji_created += (0..<5).map { list(Int64(200 + $0), titles[$0], $0, owned: true) }
+            module_enji_annualReport = true
+            module_enji_hasListenYears = true
+            module_enji_listenYears = [
+                App_ListenYear(year: 2026, name: "2026 年", hours: "214", share: 1, hasReport: true),
+                App_ListenYear(year: 2025, name: "2025 年", hours: "176", share: 0.82, hasReport: true),
+                App_ListenYear(year: 2024, name: "2024 年", hours: "98", share: 0.46, hasReport: false),
+            ]
+            module_enji_hasMedals = true
+            module_enji_medalCount = 5
+            module_enji_medals = (0..<5).map { App_Medal(id: Int64($0 + 1), name: titles[$0], picture: cover($0)) }
+            module_enji_accounts = [
+                App_SavedAccount(uid: 1, nickname: "你的帳號", avatar: cover(3), active: true),
+                App_SavedAccount(uid: 2, nickname: "備用帳號", avatar: cover(5), active: false),
+            ]
+        } else if OkoSample.screen == "user" {
+            module_enji_detail = .user
+            module_enji_user = App_User(id: 7, nickname: "夜航電台", avatar: cover(2), signature: "下班路上聽的歌都放在這裡。")
+            module_enji_userLevel = 9
+            module_enji_userFollows = "87"
+            module_enji_userFolloweds = "1,204"
+            module_enji_userListenSongs = "18,302"
+            module_enji_userYears = "7"
+            module_enji_userCreatedPlaylists = (0..<8).map { list(Int64(300 + $0), titles[$0 + 1], $0 + 1, owned: false) }
+            module_enji_userHasCreatedPlaylists = true
+            module_enji_userSubscribedPlaylists = (0..<3).map { list(Int64(320 + $0), titles[$0 + 6], $0 + 3, owned: false) }
+            module_enji_userHasSubscribedPlaylists = true
+            module_enji_userTopSongs = songs
+            module_enji_userHasTopSongs = true
+        } else if OkoSample.screen == "results" {
+            module_search_netease = true
+            module_search_searched = "夜"
+            module_search_searchTick = 1
+            module_search_kind = switch OkoSample.segment {
+            case "albums": .albums
+            case "artists": .artists
+            case "playlists": .playlists
+            case "users": .users
+            default: .songs
+            }
+            module_search_results = songs
+            module_search_artistResults = (0..<8).map { App_Artist(id: Int64($0 + 1), name: singers[$0], picture: cover($0 + 1), detail: "") }
+            module_search_albumResults = (0..<8).map { App_Album(id: Int64($0 + 1), name: albums[$0], cover: cover($0 + 1), detail: singers[$0], artistId: 1) }
+            module_search_playlistResults = (0..<8).map { list(Int64(400 + $0), titles[$0 + 3], $0, owned: false) }
+            module_search_userResults = (0..<5).map { App_User(id: Int64($0 + 1), nickname: singers[$0 + 2], avatar: cover($0), signature: "") }
+            module_search_localResults = Array(songs.prefix(4))
+            module_search_hasLocalResults = true
+        } else if OkoSample.screen == "local" {
+            module_enji_local = songs.map { song in
+                var local = song
+                local.file = "/sample/\(song.id).flac"
+                local.unavailable = false
+                return local
+            }
+            module_enji_hasLocal = true
+            module_enji_localCount = Int64(songs.count)
+            module_enji_localMinutes = 45
+            module_enji_scanning = true
+            module_enji_scanDone = 128
+            module_enji_scanTotal = 512
+        } else if OkoSample.screen == "search" {
+            module_search_netease = true
+            module_enji_hotSearch = true
+            module_search_hasRecent = true
+            module_search_recent = [App_SearchWord(key: 1, rank: 1, word: "夜間模式", note: "", top: false), App_SearchWord(key: 2, rank: 2, word: "沈默", note: "", top: false), App_SearchWord(key: 3, rank: 3, word: "潮汐練習", note: "", top: false)]
+            module_search_hasHot = true
+            module_search_hot = titles.prefix(8).enumerated().map { idx, t in
+                App_SearchWord(key: Int64(idx + 1), rank: Int64(idx + 1), word: t, note: singers[idx], top: idx < 3)
+            }
+            module_search_results = songs
+        }
+        module_enji_desktopLyricsSupported = true
+        module_enji_miniWindowSupported = true
+        module_oko_outputSupported = true
+        module_discord_enabled = false
+        module_discord_link = .needsId
+        if OkoSample.screen.hasPrefix("sidebar") {
+            let names = ["雨天通勤時適合循環播放的慢板器樂與環境音樂精選合輯", "A very long playlist name for late night drives along the coast", "晨間咖啡", "讀書用"]
+            module_enji_collected = (0..<20).map { list(Int64(200 + $0), names[$0 % names.count], $0, owned: false) }
         }
     }
 

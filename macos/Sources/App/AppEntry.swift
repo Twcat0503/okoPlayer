@@ -23,7 +23,6 @@ enum BernMenuBarWindow {
 @MainActor
 struct BernMenuBar: Commands {
     var body: some Commands {
-        SwiftUI.CommandGroup(replacing: .appSettings) { SettingsCommand() }
         SwiftUI.CommandMenu(SwiftUI.Text(verbatim: BernText.string("app.0.0.0.label"))) { BernMenu0() }
     }
 }
@@ -116,34 +115,16 @@ struct BernMenu0: View {
     }
 }
 
-/// A settings request on its way to the main window, which may still have to open.
-@MainActor
-@Observable
-final class SettingsRequest {
-    static let shared = SettingsRequest()
-    var pending = false
-}
-
-/// Command-comma opens the settings page of the main window.
-struct SettingsCommand: View {
-    var body: some View {
-        SwiftUI.Button(tr("oko.menu.settings")) {
-            // A closed window's drafts take no writes: the window picks this up once it is attached.
-            SettingsRequest.shared.pending = true
-            BernStatusArea.open("main")
-        }
-        .keyboardShortcut(",", modifiers: .command)
-    }
-}
-
 // MARK: - Status item
 
 /// The menu of the `StatusItem` in the menu bar.
 struct BernStatusMenu: View {
     private var bernEngine: BernEngine { BernEngine.shared }
     private var bernWindow: BernWindowContext { BernMenuBarWindow.primary }
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
+        let idle = bernEngine.module_enji_currentId == 0
         SwiftUI.Button(BernText.format("bern.window.open", [BernText.string("app.0.2.title")])) { BernStatusArea.open("main") }
         SwiftUI.Divider()
         if bernEngine.module_enji_miniWindowSupported {
@@ -153,25 +134,33 @@ struct BernStatusMenu: View {
             }
             SwiftUI.Divider()
         }
-        let _ = BernMenuItems.register("status_item.tray_toggle", label: BernText.string("app.0.1.1.label"), enabled: true) { bernEngine.enjiToggle(from: bernWindow) }
+        let _ = BernMenuItems.register("status_item.tray_toggle", label: BernText.string("app.0.1.1.label"), enabled: !idle) { bernEngine.enjiToggle(from: bernWindow) }
         SwiftUI.Button(action: {
             bernEngine.enjiToggle(from: bernWindow)
         }) {
             SwiftUI.Text(verbatim: BernText.string("app.0.1.1.label"))
         }
-        let _ = BernMenuItems.register("status_item.tray_previous", label: BernText.string("app.0.1.2.label"), enabled: true) { bernEngine.enjiPreviousSong(from: bernWindow) }
+        .disabled(idle)
+        let _ = BernMenuItems.register("status_item.tray_previous", label: BernText.string("app.0.1.2.label"), enabled: !idle) { bernEngine.enjiPreviousSong(from: bernWindow) }
         SwiftUI.Button(action: {
             bernEngine.enjiPreviousSong(from: bernWindow)
         }) {
             SwiftUI.Text(verbatim: BernText.string("app.0.1.2.label"))
         }
-        let _ = BernMenuItems.register("status_item.tray_next", label: BernText.string("app.0.1.3.label"), enabled: true) { bernEngine.enjiNextSong(from: bernWindow) }
+        .disabled(idle)
+        let _ = BernMenuItems.register("status_item.tray_next", label: BernText.string("app.0.1.3.label"), enabled: !idle) { bernEngine.enjiNextSong(from: bernWindow) }
         SwiftUI.Button(action: {
             bernEngine.enjiNextSong(from: bernWindow)
         }) {
             SwiftUI.Text(verbatim: BernText.string("app.0.1.3.label"))
         }
+        .disabled(idle)
         SwiftUI.Divider()
+        SwiftUI.Button(tr("oko.menu.settings")) {
+            // With no window open the app is an accessory, which opens its window behind others.
+            NSApplication.shared.activate()
+            openSettings()
+        }
         SwiftUI.Button(BernText.string("bern.app.quit")) { NSApplication.shared.terminate(nil) }
     }
 }
@@ -202,7 +191,11 @@ struct BernApplication: App {
             // The values of the sample arguments are not files to open; taken
             // for files, AppKit would leave the main window closed.
             UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
+            OkoSample.prepareDefaults()
             BernEngine.shared.loadSample()
+            if OkoSample.screen == "settings" {
+                UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
+            }
             if OkoSample.screen == "lyrics" || OkoSample.screen == "style" || OkoSample.screen == "mini" {
                 // What the main window looks like, or that it is closed, is
                 // neither restored nor saved. The main window may not open at
@@ -237,6 +230,10 @@ struct BernApplication: App {
         .defaultSize(width: 1280.0, height: 832.0)
         .windowResizability(.contentMinSize)
         .commands { BernMenuBar() }
+        SwiftUI.Settings {
+            OkoSettingsView()
+                .environment(BernEngine.shared)
+        }
         SwiftUI.Window(SwiftUI.Text(verbatim: BernText.string("app.0.3.title")), id: "desktop_lyrics_settings") {
             BernWindow1()
                 .environment(BernEngine.shared)

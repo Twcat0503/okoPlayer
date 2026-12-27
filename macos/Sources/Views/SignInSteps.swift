@@ -55,17 +55,19 @@ struct AppView_sign_in_steps: View {
                     .foregroundStyle(.secondary)
                 }
             } else {
-                BernRow(alignment: .center, spacing: 18.0) {
-                    SwiftUI.Spacer(minLength: 0)
-                    .layoutValue(key: BernRowSpacer.self, value: true)
+                SwiftUI.HStack(spacing: 16.0) {
                     SwiftUI.Label(BernText.string("sign_in_steps.0.0.else.0.1.title"), systemImage: "iphone")
                     .bernFont(style: "caption")
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     SwiftUI.Label(BernText.string("sign_in_steps.0.0.else.0.2.title"), systemImage: "qrcode.viewfinder")
                     .bernFont(style: "caption")
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     SwiftUI.Label(BernText.string("sign_in_steps.0.0.else.0.3.title"), systemImage: "checkmark.circle")
                     .bernFont(style: "caption")
-                    SwiftUI.Spacer(minLength: 0)
-                    .layoutValue(key: BernRowSpacer.self, value: true)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 }
             }
         }

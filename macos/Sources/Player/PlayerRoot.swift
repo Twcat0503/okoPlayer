@@ -7,6 +7,9 @@ struct PlayerRoot: View {
     @Environment(App_ShellDraft.self) private var shell
     @Environment(App_MainDraft.self) private var main
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if DEBUG
+    @Environment(\.openSettings) private var openSettings
+    #endif
     @State private var route = PlayerRoute()
 
     var body: some View {
@@ -14,14 +17,14 @@ struct PlayerRoot: View {
             NavigationSplitView {
                 SidebarView()
                     .toolbar(removing: main.now ? .sidebarToggle : nil)
-                    .navigationSplitViewColumnWidth(min: 224, ideal: 228, max: 300)
+                    .navigationSplitViewColumnWidth(min: OkoLayout.sidebarMin, ideal: OkoLayout.sidebarIdeal, max: OkoLayout.sidebarMax)
             } detail: {
                 DetailRouter()
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         FloatingPlayerBar()
                             .frame(maxWidth: 800)
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 14)
+                            .padding(.horizontal, OkoLayout.Space.md)
+                            .padding(.bottom, OkoLayout.Space.md)
                             .frame(maxWidth: .infinity)
                     }
                     // The glass of the capsule is the only separation: no edge band under it.
@@ -31,6 +34,8 @@ struct PlayerRoot: View {
             .accessibilityHidden(main.now)
             if main.now {
                 NowPlayingView()
+                    // A cover that loads while the page slides in moves with it.
+                    .geometryGroup()
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                     .zIndex(1)
             }
@@ -39,14 +44,14 @@ struct PlayerRoot: View {
             ToastLayer()
                 .zIndex(3)
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.9), value: main.now)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.45, dampingFraction: 0.9), value: main.now)
         .toolbarBackgroundVisibility(main.now ? .hidden : .automatic, for: .windowToolbar)
         .background { EngineWatchers() }
         .environment(route)
         #if DEBUG
         .onAppear {
             if OkoSample.enabled {
-                OkoSample.show(shell: shell, main: main)
+                OkoSample.show(shell: shell, main: main, openSettings: openSettings)
             }
         }
         #endif
@@ -63,26 +68,12 @@ private struct EngineWatchers: View {
     var body: some View {
         ZStack {
             BernWatch(value: engine.module_enji_fmOpened) { main.now = engine.module_enji_fmOpened > 0 }
-            // After the line above: the settings win over a playing page it brings back.
-            BernWatch(value: settingsWanted) { showSettings() }
             BernWatch(value: shell.page) { engine.enjiPageChanged(shell.page == .library, from: window) }
             BernWatch(value: PageAvailability(engine: engine, page: shell.page)) { leaveMissingPage() }
             if main.barQueueOpen {
                 BernWatch(value: true) { engine.enjiEnsureQueueCovers(from: window) }
             }
         }
-    }
-
-    private var settingsWanted: Bool {
-        _ = BernHost.shared.windowRevision
-        return SettingsRequest.shared.pending && BernHost.shared.windows["main"] === window
-    }
-
-    private func showSettings() {
-        guard settingsWanted else { return }
-        SettingsRequest.shared.pending = false
-        main.now = false
-        shell.page = .settings
     }
 
     /// A page whose module is off, or that this interface has no screen for, gives way to one that exists.
@@ -154,7 +145,9 @@ private struct DialogLayer: View {
     }
 }
 
-private struct ToastLayer: View {
+/// The engine's notices and errors, at the foot of a window.
+struct ToastLayer: View {
+    var bottom = OkoLayout.playerBarClearance
     @Environment(BernEngine.self) private var engine
 
     var body: some View {
@@ -170,8 +163,8 @@ private struct ToastLayer: View {
                 toast(BernText.text(notice), nil, engine.module_enji_shortcutNoticeKey)
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 92)
+        .padding(.horizontal, OkoLayout.pageHorizontal)
+        .padding(.bottom, bottom)
         .allowsHitTesting(false)
     }
 

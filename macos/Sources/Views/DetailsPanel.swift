@@ -29,10 +29,10 @@ struct AppView_details_panel: View {
                     }
                     BernSkeleton(height: 11.0, fraction: 0.5, maxWidth: 160.0, shape: "capsule", baseOpacity: 0.06)
                 }
-                .padding(.horizontal, 14.0)
-                .padding(.vertical, 88.0)
+                .padding(.horizontal, 20.0)
+                .padding(.vertical, 16.0)
             } content: {
-                SwiftUI.VStack(alignment: .leading, spacing: 22.0) {
+                SwiftUI.VStack(alignment: .leading, spacing: 16.0) {
                     if let details = bernEngine.module_enji_details {
                         BernRow(alignment: .center, spacing: 16.0) {
                             BernImage(url: (details.albumCover).url, label: nil, width: 96.0, height: 96.0, fit: .cover, aspect: nil, oneSize: true)
@@ -71,8 +71,8 @@ struct AppView_details_panel: View {
                         }
                     }
                 }
-                .padding(.horizontal, 14.0)
-                .padding(.vertical, 88.0)
+                .padding(.horizontal, 20.0)
+                .padding(.vertical, 16.0)
             }
         }
         .scrollIndicators(.never)

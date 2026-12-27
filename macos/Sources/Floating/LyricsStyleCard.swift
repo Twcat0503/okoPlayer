@@ -263,7 +263,7 @@ private struct LyricsStyleCardView: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(verbatim: tr("oko.floating.size"))
                     Spacer()
@@ -285,7 +285,7 @@ private struct LyricsStyleCardView: View {
                 .accessibilityLabel(tr("oko.floating.size"))
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(verbatim: tr("oko.floating.density"))
                     Spacer()

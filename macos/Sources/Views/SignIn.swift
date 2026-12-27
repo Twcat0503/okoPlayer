@@ -27,19 +27,14 @@ struct AppView_sign_in: View {
                     .padding(.horizontal, 28.0)
                     .padding(.vertical, 24.0)
                 } else {
-                    BernRow(alignment: .center) {
-                        SwiftUI.Spacer(minLength: 0)
-                        .layoutValue(key: BernRowSpacer.self, value: true)
-                        SwiftUI.VStack(alignment: .center, spacing: 20.0) {
-                            BernImage(name: "assets/mark.png", label: BernText.string("sign_in.0.else.0.0.0.else.0.1.0.label"), width: 44.0, height: 44.0, fit: .contain, aspect: nil, oneSize: true)
-                            SwiftUI.Text(verbatim: BernText.string("sign_in.0.else.0.0.0.else.0.1.1.content"))
-                            .bernFont(style: "title2")
-                            .bold(true)
-                            AppView_sign_in_code()
-                        }
-                        SwiftUI.Spacer(minLength: 0)
-                        .layoutValue(key: BernRowSpacer.self, value: true)
+                    SwiftUI.VStack(alignment: .center, spacing: 20.0) {
+                        BernImage(name: "assets/mark.png", label: BernText.string("sign_in.0.else.0.0.0.else.0.1.0.label"), width: 44.0, height: 44.0, fit: .contain, aspect: nil, oneSize: true)
+                        SwiftUI.Text(verbatim: BernText.string("sign_in.0.else.0.0.0.else.0.1.1.content"))
+                        .bernFont(style: "title2")
+                        .bold(true)
+                        AppView_sign_in_code()
                     }
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, Double(((bernWindow.compact) ? (Int64(20)) : (Int64(32)))))
                     .padding(.vertical, 32.0)
                 }
