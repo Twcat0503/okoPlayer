@@ -2,6 +2,27 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 README、授權與截圖
+
+- README 改寫成 okoPlayer 自己的說明，標明是「NetEase Cloud Music version」。只介紹 Windows 與 macOS，Linux 標示為尚未開發。
+- 中文版改用繁體中文，原本 Enji 的簡體中文說明不再保留。
+- 補上 okoPlayer 的著作權聲明，保留 Enji 的聲明。致謝新增原本的 okoPlayer 與 SudachiDict，並說明櫻花圖示不在 MIT 授權的範圍內。
+- 新增 Windows 版的第三方授權清單，由腳本依實際連結的套件產生。
+- 換上新的截圖，畫面中的帳號、歌曲、封面與歌詞都是虛構的。
+- 文件移除裝置資訊與其他專案的引用，並更新已完成的項目。
+- 新增未來規劃：相容 YouTube Music 版本。
+
+| 檔案 | 用途 |
+|---|---|
+| `README.md`、`README.en.md` | 繁體中文與英文說明 |
+| `LICENSE` | 新增 okoPlayer 的著作權聲明 |
+| `scripts/licenses.py` | 產生 Windows 版的授權清單 |
+| `docs/licenses/windows.txt` | 第三方元件與授權全文，由腳本產生 |
+| `docs/licenses/sudachidict.txt`、`docs/licenses/fluentui-system-icons.txt` | 清單引用的授權聲明 |
+| `docs/screenshots/windows-*.png`、`docs/screenshots/macos-*.png` | README 的截圖 |
+| `docs/okoPlayer.md`、`docs/SETTINGS.md`、`docs/UI_WINDOWS.md`、`docs/UI_FLOATING.md` | 更新完成狀態與兩個平台的差異 |
+| `docs/testing/` | 移除主機名稱與系統組建編號 |
+
 ## 2026-12-27 測試不再碰使用者的檔案
 
 - `cargo test` 以前會寫進使用者真正的資料夾，蓋掉播放佇列、播放記錄與設定。現在測試的檔案一律放在系統暫存資料夾的 `okoplayer-tests\<行程編號>`，登入資料照舊只留在記憶體。
