@@ -410,6 +410,8 @@ pub fn settle(folder: &Path, current: &str) -> Option<Outcome> {
     for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
         let _ = std::fs::remove_file(entry.path());
     }
+    #[cfg(target_os = "macos")]
+    let _ = mac::clear(folder);
     outcome(&pending?, current)
 }
 

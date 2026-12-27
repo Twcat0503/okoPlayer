@@ -2,6 +2,24 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 程式內更新，並移除海外 IP（macOS）
+
+- 設定的「關於」可以檢查更新，並開關「自動檢查更新」。更新視窗顯示版本說明、下載進度與錯誤訊息。
+- 按下重新啟動後，程式照平常的方式結束，由背景的步驟換成新版再打開。換版失敗時還原舊版。
+- 準備好新版卻沒有重新啟動時，留下的檔案在下次啟動時清除。
+- 更新視窗會說明鑰匙圈可能再次詢問。
+- 移除「海外 IP 播放」的設定，欄位與指令的編號跟著共用協定更新。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/core/src/update/mac.rs`、`update.rs` | 準備 `.dmg` 裡的新版、程式結束後換版，並清除沒用到的檔案 |
+| `macos/Sources/Player/UpdateSheet.swift` | 更新視窗 |
+| `macos/Sources/System/UpdateQuit.swift` | 安裝步驟等待時結束程式 |
+| `macos/Sources/Player/SettingsWindow.swift`、`Views/PlaybackSettings.swift` | 更新的設定；移除海外 IP |
+| `macos/Sources/Models/AppState.swift`、`macos/rust/glue/src/lib.rs` | 更新編號；開啟更新檢查 |
+| `macos/Sources/Player/SampleData.swift` | 用假資料顯示更新視窗的各種狀態 |
+| `macos/Resources/*.lproj`、`Licenses.txt` | 新文字、新增 `sha2` 的授權 |
+
 ## 2026-12-27 程式內更新，並移除海外 IP（共用核心與 Windows）
 
 - 設定最下方可以檢查更新。有新版時顯示版本說明，按「下載並安裝」後在背景下載，準備好再由使用者決定何時重新啟動。
@@ -9,7 +27,6 @@ okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 - 只接受 okoPlayer 發布頁的檔案，並核對 GitHub 提供的 SHA-256。新版沒有這個平台的檔案時不提示。
 - Windows 用 `.msi` 安裝的才能直接更新，從 `.zip` 解壓縮的只提供發布頁的連結。
 - 更新中斷或取消時，重新開啟後會說明更新沒有完成。
-- macOS 的安裝步驟還沒有接上。
 - 移除「海外 IP 播放」：設定、指令，以及送給網易雲音樂的來源位址標頭都已刪除。舊設定檔裡的項目會被忽略，下次儲存時消失。
 
 | 檔案 | 用途 |
@@ -19,7 +36,6 @@ okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 | `modules/enji/core/src/update/notes.rs` | 把版本說明的 Markdown 轉成純文字 |
 | `modules/enji/core/src/update/windows.rs` | 等程式結束後執行 `.msi`，再重新開啟 |
 | `modules/enji/core/src/update/quit.rs` | 要求程式照平常的方式結束 |
-| `modules/enji/core/src/update/mac.rs` | macOS 的安裝步驟，目前是空的 |
 | `modules/enji/core/src/net.rs`、`state_sync.rs`、`lib.rs` | 更新的流程與狀態；移除海外 IP |
 | `modules/enji/protocol/src/lib.rs` | 更新的欄位與指令；移除海外 IP |
 | `modules/enji/ui/src/lib.rs` | 設定的更新選項與更新視窗；移除海外 IP |

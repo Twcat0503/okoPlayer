@@ -278,76 +278,6 @@ struct AppView_playback_settings: View {
                                     }
                                     .padding(.horizontal, 16.0)
                                     .padding(.vertical, 10.0)
-                                    SwiftUI.VStack(alignment: .leading) {
-                                        SwiftUI.Divider()
-                                    }
-                                    .padding(.horizontal, 16.0)
-                                    BernRow(alignment: .center, spacing: 12.0) {
-                                        SwiftUI.VStack(alignment: .center) {
-                                            SwiftUI.ZStack(alignment: .center) {
-                                                SwiftUI.Label(BernText.string("playback_settings.0.0.0.4.if0.0.0.4.0.0.0.title"), systemImage: "globe")
-                                                .labelStyle(.iconOnly)
-                                                .font(.system(size: 15.0))
-                                            }
-                                            .modifier(BernSurface(style: BernStyles.stackQuiet))
-                                        }
-                                        .frame(width: 22.0, height: nil, alignment: .top)
-                                        SwiftUI.Group {
-                                            SwiftUI.Text(verbatim: BernText.string("playback_settings.0.0.0.4.if0.0.0.4.1.content"))
-                                            .bernFont()
-                                        }
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        SwiftUI.Toggle(isOn: SwiftUI.Binding(get: { bernEngine.module_enji_realIpEnabled }, set: { newValue in bernEngine.enjiSetRealIpEnabled(newValue, from: bernWindow) })) {
-                                            SwiftUI.Text(verbatim: BernText.string("playback_settings.0.0.0.4.if0.0.0.4.3.label"))
-                                        }
-                                        .labelsHidden()
-                                        .bernAccentTint()
-                                        .toggleStyle(.switch)
-                                        .bernControl("playback_settings.real_ip_enabled", role: "switch", label: BernText.string("playback_settings.0.0.0.4.if0.0.0.4.3.label"), actions: BernControlActions(setBool: { newValue in bernEngine.enjiSetRealIpEnabled(newValue, from: bernWindow) }, value: { bernEngine.module_enji_realIpEnabled ? "true" : "false" }))
-                                    }
-                                    .padding(.horizontal, 16.0)
-                                    .padding(.vertical, 10.0)
-                                    if bernEngine.module_enji_realIpEnabled {
-                                        SwiftUI.VStack(alignment: .leading) {
-                                            SwiftUI.Divider()
-                                        }
-                                        .padding(.horizontal, 16.0)
-                                        BernRow(alignment: .center, spacing: 12.0) {
-                                            SwiftUI.VStack(alignment: .center) {
-                                                SwiftUI.ZStack(alignment: .center) {
-                                                    SwiftUI.Label(BernText.string("playback_settings.0.0.0.4.if0.0.0.5.if0.1.0.0.0.title"), systemImage: "server.rack")
-                                                    .labelStyle(.iconOnly)
-                                                    .font(.system(size: 15.0))
-                                                }
-                                                .modifier(BernSurface(style: BernStyles.stackQuiet))
-                                            }
-                                            .frame(width: 22.0, height: nil, alignment: .top)
-                                            SwiftUI.Group {
-                                                SwiftUI.Text(verbatim: BernText.string("playback_settings.0.0.0.4.if0.0.0.5.if0.1.1.content"))
-                                                .bernFont()
-                                            }
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                            SwiftUI.VStack(alignment: .leading) {
-                                                SwiftUI.TextField(text: SwiftUI.Binding(get: { session_MainDraft.realIp }, set: { session_MainDraft.realIp = $0 }), prompt: SwiftUI.Text(verbatim: BernText.string("playback_settings.0.0.0.4.if0.0.0.5.if0.1.3.0.prompt"))) {
-                                                    SwiftUI.Text(verbatim: BernText.string("playback_settings.0.0.0.4.if0.0.0.5.if0.1.3.0.label"))
-                                                }
-                                                .labelsHidden()
-                                                .onSubmit { bernEngine.enjiSetRealIp(session_MainDraft.realIp, from: bernWindow) }
-                                                .modifier(BernComposerFocus())
-                                                .bernControl("playback_settings.real_ip", role: "text_input", label: BernText.string("playback_settings.0.0.0.4.if0.0.0.5.if0.1.3.0.label"), actions: BernControlActions(edit: { session_MainDraft.realIp = $0 }, submit: { bernEngine.enjiSetRealIp(session_MainDraft.realIp, from: bernWindow) }, value: { session_MainDraft.realIp }))
-                                            }
-                                            .frame(width: 160.0, height: nil, alignment: .topLeading)
-                                            SwiftUI.Button(action: {
-                                                bernEngine.enjiSetRealIp(session_MainDraft.realIp, from: bernWindow)
-                                            }) {
-                                                SwiftUI.Text(verbatim: BernText.string("playback_settings.0.0.0.4.if0.0.0.5.if0.1.4.label"))
-                                            }
-                                            .bernCapsuleControl(height: 32.0, prominent: false)
-                                            .bernControl("playback_settings.apply_real_ip", role: "button", label: BernText.string("playback_settings.0.0.0.4.if0.0.0.5.if0.1.4.label"), enabled: true, actions: BernControlActions(activate: { bernEngine.enjiSetRealIp(session_MainDraft.realIp, from: bernWindow) }))
-                                        }
-                                        .padding(.horizontal, 16.0)
-                                        .padding(.vertical, 10.0)
-                                    }
                                 }
                             }
                             .modifier(BernSurface(style: BernStyles.stackCard))
@@ -393,7 +323,6 @@ struct AppView_playback_settings: View {
                 .bernScrollRestoreContent()
             }
             .bernScrollRestore("settings:playback", axis: .vertical, hasPosition: false)
-            .onChange(of: bernEngine.module_enji_realIp, initial: true) { session_MainDraft.realIp = bernEngine.module_enji_realIp }
         }
     }
 }

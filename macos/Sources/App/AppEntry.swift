@@ -219,6 +219,7 @@ struct BernApplication: App {
         }
         BernStatusArea.shown = true
         SongNotifier.shared.start()
+        UpdateQuit.start()
         FloatingEngine.shared.start()
     }
 

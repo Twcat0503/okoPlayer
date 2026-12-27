@@ -6,6 +6,7 @@ import SwiftUI
 /// Launch with `-okoSample` and optionally `-okoScreen home|playlist|now|lyrics|sidebar|sidebar-collapsed|settings` (the last with
 /// `-okoTab general|playback|downloads|lyrics|appearance|shortcuts|about`) and
 /// `-okoAppearance light|dark`, which only affects this process.
+/// `-okoUpdate available|downloading|ready|error|github` opens the update sheet of Settings.
 /// The engine does not start, so every command does nothing.
 @MainActor
 enum OkoSample {
@@ -13,6 +14,7 @@ enum OkoSample {
 
     static var screen: String { argument("-okoScreen") ?? "home" }
 
+    static var update: String? { argument("-okoUpdate") }
     static var segment: String? { argument("-okoSegment") }
     static var shelf: String? { argument("-okoShelf") }
 

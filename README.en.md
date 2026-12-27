@@ -56,13 +56,13 @@ The account, songs, covers and lyrics shown are invented.
 - Media keys, the system's media controls, global shortcuts, the notification area and the menu bar.
 - Choose an output device; if it is unplugged, playback moves to the system default.
 - Show what you are listening to on Discord, off by default.
+- Updating from within the app: check, download and install a new version.
 - Traditional Chinese, Simplified Chinese and English, in light or dark to match the system.
 
 ### Only on Windows so far
 
 - The oko theme, lit by the cover of the current song.
 - Turning furigana on or off from the playing page. On macOS this is in Settings.
-- Updating from within the app: check, download and install a new version.
 - Choosing a playlist to open by default.
 - A size limit and clearing for cached playlists and streams. On macOS only the picture cache is managed.
 - The command line tool.

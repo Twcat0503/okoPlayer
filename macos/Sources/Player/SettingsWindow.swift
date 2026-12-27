@@ -36,6 +36,15 @@ struct OkoSettingsView: View {
                 AboutSettingsTab()
             }
         }
+        // Inside the modifiers below, so the sheet takes the same tint and environment.
+        .sheet(isPresented: Binding(
+            get: { engine.module_enji_updateModalOpen },
+            set: { open in
+                if !open { engine.enjiDismissUpdateModal(from: settingsWindowContext()) }
+            }
+        )) {
+            UpdateSheet()
+        }
         .tint(.okoAccent)
         .frame(width: OkoLayout.settingsWidth, height: OkoLayout.settingsHeight)
         // The main window applies the appearance only while it is open.
@@ -47,8 +56,13 @@ struct OkoSettingsView: View {
     }
 }
 
+/// The version of this copy, for About and the update sheet.
+var appVersion: String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0"
+}
+
 @MainActor
-private func settingsWindowContext() -> BernWindowContext {
+func settingsWindowContext() -> BernWindowContext {
     BernMenuBarWindow.primary
 }
 
@@ -182,7 +196,6 @@ private struct GeneralSettingsTab: View {
 
 private struct PlaybackSettingsTab: View {
     @Environment(BernEngine.self) private var engine
-    @State private var realIpDraft = ""
 
     private var window: BernWindowContext { settingsWindowContext() }
 
@@ -268,36 +281,12 @@ private struct PlaybackSettingsTab: View {
                         get: { engine.module_enji_reportListening },
                         set: { engine.enjiSetReportListening($0, from: window) }
                     ))
-                    Toggle(tr("playback_settings.0.0.0.4.if0.0.0.4.1.content"), isOn: Binding(
-                        get: { engine.module_enji_realIpEnabled },
-                        set: { engine.enjiSetRealIpEnabled($0, from: window) }
-                    ))
-                    if engine.module_enji_realIpEnabled {
-                        HStack(spacing: OkoLayout.Space.xs) {
-                            TextField(
-                                tr("playback_settings.0.0.0.4.if0.0.0.5.if0.1.1.content"),
-                                text: $realIpDraft,
-                                prompt: Text(verbatim: tr("playback_settings.0.0.0.4.if0.0.0.5.if0.1.3.0.prompt"))
-                            )
-                            .textFieldStyle(.roundedBorder)
-                            .onSubmit {
-                                engine.enjiSetRealIp(realIpDraft, from: window)
-                            }
-                            Button(tr("playback_settings.0.0.0.4.if0.0.0.5.if0.1.4.label")) {
-                                engine.enjiSetRealIp(realIpDraft, from: window)
-                            }
-                        }
-                    }
                 }
             }
         }
         .formStyle(.grouped)
         .onAppear {
-            realIpDraft = engine.module_enji_realIp
             engine.okoLoadOutputs(from: window)
-        }
-        .onChange(of: engine.module_enji_realIp) {
-            realIpDraft = engine.module_enji_realIp
         }
     }
 }
@@ -798,10 +787,6 @@ private struct AboutSettingsTab: View {
     @State private var showLicenses = false
     @State private var showLogs = false
 
-    private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0"
-    }
-
     var body: some View {
         Form {
             Section {
@@ -810,11 +795,21 @@ private struct AboutSettingsTab: View {
                     VStack(alignment: .leading, spacing: OkoLayout.Space.xxxs) {
                         Text(verbatim: "okoPlayer")
                             .font(.title2.bold())
-                        Text(verbatim: BernText.format("oko.about.version", ["version": BernText.arg(version)]))
+                        Text(verbatim: BernText.format("oko.about.version", ["version": BernText.arg(appVersion)]))
                             .foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, OkoLayout.Space.xxs)
+            }
+
+            if engine.module_enji_updateSupported {
+                Section {
+                    updateRow
+                    Toggle(tr("oko.update.auto"), isOn: Binding(
+                        get: { engine.module_enji_updateAuto },
+                        set: { engine.enjiSetUpdateAuto($0, from: settingsWindowContext()) }
+                    ))
+                }
             }
 
             Section {
@@ -853,6 +848,31 @@ private struct AboutSettingsTab: View {
                     .environment(settingsWindowContext().session(App_MainDraft.self))
             }
             .frame(width: 680, height: 520)
+        }
+    }
+
+    /// Where the newer version stands, with the one thing to do about it.
+    @ViewBuilder private var updateRow: some View {
+        if engine.module_enji_updateReady {
+            LabeledContent(BernText.format("oko.update.ready", ["version": BernText.arg(engine.module_enji_updateVersion)])) {
+                Button(tr("oko.update.restart")) {
+                    engine.enjiRestartUpdate(from: settingsWindowContext())
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        } else if engine.module_enji_updateAvailable {
+            LabeledContent(BernText.format("oko.update.available", ["version": BernText.arg(engine.module_enji_updateVersion)])) {
+                Button(tr("oko.update.show")) {
+                    engine.enjiShowUpdate(from: settingsWindowContext())
+                }
+            }
+        } else {
+            LabeledContent(tr("oko.update.check")) {
+                Button(tr(engine.module_enji_updateChecking ? "oko.update.checking" : "oko.update.checkNow")) {
+                    engine.enjiCheckUpdate(from: settingsWindowContext())
+                }
+                .disabled(engine.module_enji_updateChecking)
+            }
         }
     }
 }
