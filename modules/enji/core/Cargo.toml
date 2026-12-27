@@ -74,5 +74,5 @@ objc2-avf-audio = { version = "0.3", default-features = false, features = [
 objc2-core-audio-types = "0.3"
 
 [dev-dependencies]
-# The tests never touch the user's sign-in data.
-enji-kit = { workspace = true, features = ["memory-credentials"] }
+# The tests never touch the user's files or sign-in data.
+enji-kit = { workspace = true, features = ["test-data"] }

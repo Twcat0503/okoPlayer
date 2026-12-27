@@ -20,6 +20,7 @@ use std::{
 /// Where Enji keeps its files: the app's own storage on phones, watches and
 /// TVs, the system's place for application data elsewhere (Application
 /// Support, AppData, ~/.local/share).
+#[cfg(not(any(test, feature = "test-data")))]
 pub fn dir() -> PathBuf {
     #[cfg(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos"))]
     {
@@ -29,6 +30,20 @@ pub fn dir() -> PathBuf {
     {
         dirs::data_dir().unwrap_or_else(std::env::temp_dir).join(crate::profile::current().data_folder)
     }
+}
+
+/// For tests: a folder of this process's own, so that they never touch the
+/// user's files.
+#[cfg(any(test, feature = "test-data"))]
+pub fn dir() -> PathBuf {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dir = std::env::temp_dir().join("okoplayer-tests").join(std::process::id().to_string());
+        // An earlier process may have had the same id.
+        let _ = fs::remove_dir_all(&dir);
+        dir
+    })
+    .clone()
 }
 
 enum WritePayload {
@@ -260,6 +275,14 @@ pub fn save_plays(plays: &std::collections::HashMap<i64, i64>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn tests_keep_their_files_in_the_temporary_folder() {
+        assert!(dir().starts_with(std::env::temp_dir()));
+        for cached in crate::cache::dirs() {
+            assert!(cached.starts_with(dir()), "{cached:?}");
+        }
+    }
 
     #[test]
     fn async_writer_coalesces_writes_and_preserves_causal_order() {

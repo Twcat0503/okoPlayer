@@ -859,15 +859,9 @@ fn stream_cache_dir() -> PathBuf {
     crate::store::dir().join("stream-cache")
 }
 
-/// Where stream files go if the app's folder cannot take them.
-fn spare_stream_cache_dir() -> PathBuf {
-    let app = enji_kit::profile::current().data_folder.to_lowercase();
-    std::env::temp_dir().join(format!("{app}-stream-cache"))
-}
-
 /// Remove orphaned temporary stream files left behind by a previous abnormal exit.
 pub fn cleanup_stream_cache() {
-    for dir in [stream_cache_dir(), spare_stream_cache_dir()] {
+    for dir in [stream_cache_dir(), enji_kit::cache::spare_stream_dir()] {
         let Ok(entries) = fs::read_dir(&dir) else { continue };
         for entry in entries.flatten() {
             let path = entry.path();
@@ -910,7 +904,7 @@ impl Backing {
 fn create_temp_stream_file() -> io::Result<(File, Backing)> {
     let seq = STREAM_TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
     let name = enji_kit::cache::stream_file(seq);
-    let dirs = [stream_cache_dir(), spare_stream_cache_dir()];
+    let dirs = [stream_cache_dir(), enji_kit::cache::spare_stream_dir()];
     let mut last_err = None;
     for dir in dirs {
         if let Err(err) = fs::create_dir_all(&dir) {
@@ -2495,6 +2489,19 @@ mod tests {
         let samples: Vec<f32> = hot.take(2000).collect();
         let peak = samples.iter().fold(0.0f32, |acc, &s| acc.max(s.abs()));
         assert!(peak > 0.85 && peak <= 0.944_061, "unexpected limited peak {peak}");
+    }
+
+    #[test]
+    fn tests_never_reach_the_users_files() {
+        let temp = std::env::temp_dir();
+        for folder in [
+            crate::store::dir(),
+            super::stream_cache_dir(),
+            enji_kit::cache::spare_stream_dir(),
+            crate::downloads::dir(),
+        ] {
+            assert!(folder.starts_with(&temp), "{folder:?}");
+        }
     }
 
     #[test]

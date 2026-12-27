@@ -15,4 +15,6 @@ serde_json.workspace = true
 tokio = { workspace = true, features = ["net", "io-util"] }
 
 [dev-dependencies]
+# The tests never touch the user's files or sign-in data.
+enji-kit = { workspace = true, features = ["test-data"] }
 tokio = { workspace = true, features = ["test-util"] }

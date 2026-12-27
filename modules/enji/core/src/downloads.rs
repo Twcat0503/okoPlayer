@@ -36,7 +36,11 @@ pub fn dir() -> PathBuf {
     {
         store::dir().join("Downloads")
     }
-    #[cfg(not(any(target_os = "ios", target_os = "android", target_os = "tvos", target_os = "watchos")))]
+    #[cfg(all(test, not(any(target_os = "ios", target_os = "android", target_os = "tvos", target_os = "watchos"))))]
+    {
+        store::dir().join("Downloads")
+    }
+    #[cfg(all(not(test), not(any(target_os = "ios", target_os = "android", target_os = "tvos", target_os = "watchos"))))]
     {
         dirs::audio_dir().map(|music| music.join(enji_kit::profile::current().data_folder)).unwrap_or_else(|| store::dir().join("Downloads"))
     }

@@ -26,3 +26,6 @@ security-framework = "3.7.0"
 [features]
 # For tests: the sign-in data stays in memory.
 memory-credentials = []
+# For tests: files go to a temporary folder and the sign-in data stays in
+# memory.
+test-data = ["memory-credentials"]

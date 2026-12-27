@@ -2,6 +2,22 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 測試不再碰使用者的檔案
+
+- `cargo test` 以前會寫進使用者真正的資料夾，蓋掉播放佇列、播放記錄與設定。現在測試的檔案一律放在系統暫存資料夾的 `okoplayer-tests\<行程編號>`，登入資料照舊只留在記憶體。
+- 圖片快取、備用的串流暫存資料夾與下載資料夾，在測試裡也換到同一個位置。
+- 新增會用到 `enji-kit` 的模組時，要在它的 `[dev-dependencies]` 開啟 `test-data`，否則單獨測試該模組仍會寫到真正的資料夾。
+- 修正搜尋的一個測試：和更新本機歌曲的測試同時執行時，偶爾會失敗。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/kit/Cargo.toml`、`src/lib.rs` | 測試專用的 `test-data` 功能 |
+| `modules/enji/kit/src/store.rs` | 測試使用的資料夾 |
+| `modules/enji/kit/src/cache.rs` | 備用串流資料夾與圖片快取的位置 |
+| `modules/enji/core/src/audio.rs`、`downloads.rs` | 改用共用的位置，並檢查測試不會離開暫存資料夾 |
+| `modules/*/core/Cargo.toml`、`shell/core/Cargo.toml` | 測試時開啟 `test-data` |
+| `modules/search/core/src/lib.rs` | 修正不穩定的測試 |
+
 ## 2026-12-27 系統匣圖示
 
 - 櫻花中間的播放三角形往左移，和 macOS 版的新圖示相同。

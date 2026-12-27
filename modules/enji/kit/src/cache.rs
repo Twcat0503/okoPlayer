@@ -68,23 +68,46 @@ pub fn set_limit(next: Limit) {
 /// Cache directories managed by okoPlayer.
 pub fn dirs() -> Vec<PathBuf> {
     let data = store::dir();
-    let folder = crate::profile::current().data_folder;
     let mut list = vec![
         data.join("song-covers"),
         data.join("playlists"),
         data.join("stream-cache"),
-        std::env::temp_dir().join(format!("{}-stream-cache", folder.to_ascii_lowercase())),
+        spare_stream_dir(),
     ];
     #[cfg(target_os = "windows")]
-    if let Some(base) = dirs::cache_dir() {
-        let bundle = match folder {
-            "okoPlayer" => "io.github.twcat0503.okoplayer",
-            "okoPlayer-dev" => "com.okoplayer.dev",
-            other => other,
-        };
-        list.push(base.join(bundle).join("Cache").join("pictures"));
-    }
+    list.extend(pictures_dir());
     list
+}
+
+/// Where stream files go if the app's folder cannot take them.
+pub fn spare_stream_dir() -> PathBuf {
+    #[cfg(any(test, feature = "test-data"))]
+    {
+        // A running app keeps its live stream files in the real one.
+        store::dir().join("spare-stream-cache")
+    }
+    #[cfg(not(any(test, feature = "test-data")))]
+    {
+        let folder = crate::profile::current().data_folder;
+        std::env::temp_dir().join(format!("{}-stream-cache", folder.to_ascii_lowercase()))
+    }
+}
+
+/// Where the Windows app keeps the pictures it has loaded.
+#[cfg(all(target_os = "windows", not(any(test, feature = "test-data"))))]
+fn pictures_dir() -> Option<PathBuf> {
+    let bundle = match crate::profile::current().data_folder {
+        "okoPlayer" => "io.github.twcat0503.okoplayer",
+        "okoPlayer-dev" => "com.okoplayer.dev",
+        other => other,
+    };
+    Some(dirs::cache_dir()?.join(bundle).join("Cache").join("pictures"))
+}
+
+/// A test that clears the cache must not delete the user's pictures.
+#[cfg(all(target_os = "windows", any(test, feature = "test-data")))]
+fn pictures_dir() -> Option<PathBuf> {
+    Some(store::dir().join("pictures"))
 }
 
 /// The name of this run's stream file number `seq`.
