@@ -147,7 +147,7 @@ These are in Traditional Chinese.
 
 okoPlayer's code is under the [MIT License](LICENSE), which keeps the copyright notice of Enji's author, MCDFSteve.
 
-The cherry blossom icon is by [Okowa0814](https://github.com/Okowa0814). It belongs to its author and is **not covered by the MIT License**.
+The cherry blossom icon is by [Okowa0814](https://github.com/Okowa0814) and is used with permission. It belongs to its author and is **not covered by the MIT License**.
 
 The third-party components of the Windows app and their full licences are in [`docs/licenses/windows.txt`](docs/licenses/windows.txt).
 

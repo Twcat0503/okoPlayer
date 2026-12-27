@@ -75,8 +75,9 @@ def main():
     out = [
         "okoPlayer for Windows is built on the open source projects below.",
         "",
-        "The cherry blossom icon is by Okowa0814, author of the original okoPlayer.",
-        "It belongs to its author and is not covered by the MIT licence below.",
+        "The cherry blossom icon is by Okowa0814, author of the original okoPlayer, and is",
+        "used with permission. It belongs to its author and is not covered by the MIT",
+        "licence below.",
         "",
         *section("okoPlayer, and Enji which it is based on", (ROOT / "LICENSE").read_text(encoding="utf-8").strip()),
         *section(

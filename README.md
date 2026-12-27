@@ -145,7 +145,7 @@ okoplayer state enji.playing
 
 okoPlayer 的程式碼採用 [MIT 授權](LICENSE)，保留 Enji 作者 MCDFSteve 的著作權聲明。
 
-櫻花圖示由 [Okowa0814](https://github.com/Okowa0814) 設計，權利屬於原作者，**不在 MIT 授權的範圍內**。
+櫻花圖示由 [Okowa0814](https://github.com/Okowa0814) 設計，經原作者同意使用。圖示的權利屬於原作者，**不在 MIT 授權的範圍內**。
 
 Windows 版使用的第三方元件與授權全文列在 [`docs/licenses/windows.txt`](docs/licenses/windows.txt)。
 

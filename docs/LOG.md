@@ -6,7 +6,7 @@ okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
 - README 改寫成 okoPlayer 自己的說明，標明是「NetEase Cloud Music version」。只介紹 Windows 與 macOS，Linux 標示為尚未開發。
 - 中文版改用繁體中文，原本 Enji 的簡體中文說明不再保留。
-- 補上 okoPlayer 的著作權聲明，保留 Enji 的聲明。致謝新增原本的 okoPlayer 與 SudachiDict，並說明櫻花圖示不在 MIT 授權的範圍內。
+- 補上 okoPlayer 的著作權聲明，保留 Enji 的聲明。致謝新增原本的 okoPlayer 與 SudachiDict，並說明櫻花圖示經原作者同意使用，不在 MIT 授權的範圍內。
 - 新增 Windows 版的第三方授權清單，由腳本依實際連結的套件產生。
 - 換上新的截圖，畫面中的帳號、歌曲、封面與歌詞都是虛構的。
 - 文件移除裝置資訊與其他專案的引用，並更新已完成的項目。
