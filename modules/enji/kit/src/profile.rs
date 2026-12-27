@@ -28,13 +28,15 @@ impl Default for AppProfile {
 const DEFAULT: AppProfile = AppProfile {
     data_folder: "okoPlayer",
     keychain_service: None,
-    update_check: false,
+    update_check: true,
 };
 #[cfg(not(target_os = "windows"))]
 const DEFAULT: AppProfile = AppProfile {
     data_folder: "Enji",
     keychain_service: None,
-    update_check: true,
+    // Enji itself (Linux, Android and so on) must not be offered
+    // okoPlayer's files.
+    update_check: false,
 };
 
 static PROFILE: OnceLock<AppProfile> = OnceLock::new();
@@ -60,7 +62,7 @@ mod tests {
         let expected = AppProfile {
             data_folder: if windows { "okoPlayer" } else { "Enji" },
             keychain_service: None,
-            update_check: !windows,
+            update_check: windows,
         };
         assert_eq!(AppProfile::default(), expected);
         assert_eq!(*current(), expected);

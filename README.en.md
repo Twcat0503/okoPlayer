@@ -62,6 +62,7 @@ The account, songs, covers and lyrics shown are invented.
 
 - The oko theme, lit by the cover of the current song.
 - Turning furigana on or off from the playing page. On macOS this is in Settings.
+- Updating from within the app: check, download and install a new version.
 - Choosing a playlist to open by default.
 - A size limit and clearing for cached playlists and streams. On macOS only the picture cache is managed.
 - The command line tool.

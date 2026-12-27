@@ -379,17 +379,25 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         bern_link_supported,
         github_link_supported,
         external_ai_available,
+        update_supported,
         update_checking,
+        update_auto,
+        update_available,
         update_modal_open,
         update_version,
         update_notes,
         update_url,
+        update_installable,
+        update_downloading,
+        update_progress,
+        update_installing,
+        update_ready,
+        update_quit,
+        update_error,
         speaker_lyrics,
         phone,
         theme,
         appearance,
-        real_ip_enabled,
-        real_ip,
         notice,
         notice_key,
         has_notice,
@@ -681,17 +689,25 @@ fn sync_fields(src: &State, dst: &mut State, check_vecs: bool, dirty: &mut Vec<u
         F::EXTERNAL_AI_AVAILABLE,
         dirty,
     );
+    sync_copy(update_supported, src.update_supported, F::UPDATE_SUPPORTED, dirty);
     sync_copy(update_checking, src.update_checking, F::UPDATE_CHECKING, dirty);
+    sync_copy(update_auto, src.update_auto, F::UPDATE_AUTO, dirty);
+    sync_copy(update_available, src.update_available, F::UPDATE_AVAILABLE, dirty);
     sync_copy(update_modal_open, src.update_modal_open, F::UPDATE_MODAL_OPEN, dirty);
     sync_eq(update_version, &src.update_version, F::UPDATE_VERSION, dirty);
     sync_eq(update_notes, &src.update_notes, F::UPDATE_NOTES, dirty);
     sync_eq(update_url, &src.update_url, F::UPDATE_URL, dirty);
+    sync_copy(update_installable, src.update_installable, F::UPDATE_INSTALLABLE, dirty);
+    sync_copy(update_downloading, src.update_downloading, F::UPDATE_DOWNLOADING, dirty);
+    sync_f64(update_progress, src.update_progress, F::UPDATE_PROGRESS, dirty);
+    sync_copy(update_installing, src.update_installing, F::UPDATE_INSTALLING, dirty);
+    sync_copy(update_ready, src.update_ready, F::UPDATE_READY, dirty);
+    sync_copy(update_quit, src.update_quit, F::UPDATE_QUIT, dirty);
+    sync_shown(update_error, &src.update_error, F::UPDATE_ERROR, dirty);
     sync_copy(speaker_lyrics, src.speaker_lyrics, F::SPEAKER_LYRICS, dirty);
     sync_copy(phone, src.phone, F::PHONE, dirty);
     sync_eq(theme, &src.theme, F::THEME, dirty);
     sync_eq(appearance, &src.appearance, F::APPEARANCE, dirty);
-    sync_copy(real_ip_enabled, src.real_ip_enabled, F::REAL_IP_ENABLED, dirty);
-    sync_eq(real_ip, &src.real_ip, F::REAL_IP, dirty);
     sync_shown(notice, &src.notice, F::NOTICE, dirty);
     sync_copy(notice_key, src.notice_key, F::NOTICE_KEY, dirty);
     sync_copy(has_notice, src.has_notice, F::HAS_NOTICE, dirty);

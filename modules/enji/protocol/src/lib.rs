@@ -1155,8 +1155,14 @@ pub mod enji {
         pub github_link_supported: bool,
         /// Whether this build exposes a local `SKILL.md` for external AI assistants.
         pub external_ai_available: bool,
-        /// Checking GitHub releases for a newer version of Enji.
+        /// This build asks GitHub for newer versions.
+        pub update_supported: bool,
+        /// Checking GitHub releases for a newer version of okoPlayer.
         pub update_checking: bool,
+        /// Look for newer versions without being asked.
+        pub update_auto: bool,
+        /// A newer version is known of, its dialog open or not.
+        pub update_available: bool,
         /// A newer version was found and its modal is open.
         pub update_modal_open: bool,
         #[content]
@@ -1165,6 +1171,20 @@ pub mod enji {
         pub update_notes: String,
         #[content]
         pub update_url: String,
+        /// This copy can download that version and install it itself.
+        pub update_installable: bool,
+        pub update_downloading: bool,
+        /// How much of the download is here, 0 to 1.
+        pub update_progress: f64,
+        /// The download is done and being checked and prepared.
+        pub update_installing: bool,
+        /// Prepared: it waits for the restart.
+        pub update_ready: bool,
+        /// The installer waits for the app to end.
+        pub update_quit: bool,
+        /// Why the last check, download or installation failed, or empty.
+        #[content]
+        pub update_error: String,
         /// On Windows, the sung line on a connected speaker with a screen.
         pub speaker_lyrics: bool,
         /// A phone: its playing page can show the sung line under the
@@ -1174,11 +1194,6 @@ pub mod enji {
         pub theme: Theme,
         /// Follows `theme`.
         pub appearance: Appearance,
-        /// Send a Chinese `realIP` header with NetEase requests for overseas playback.
-        pub real_ip_enabled: bool,
-        /// Optional custom IPv4/IPv6 address for `realIP`; empty uses a random Chinese IP.
-        #[content]
-        pub real_ip: String,
 
         /// A short word that something went well, such as a welcome.
         #[content]
@@ -1481,17 +1496,23 @@ pub mod enji {
         fn set_desktop_lyric_effect(&mut self, effect: DesktopLyricEffect) -> Result<(), CommandError>;
         fn set_bern_credit(&mut self, on: bool) -> Result<(), CommandError>;
         fn open_bern_homepage(&mut self) -> Result<(), CommandError>;
-        /// Check GitHub releases for a newer version of Enji.
+        /// Check GitHub releases for a newer version of okoPlayer.
         fn check_update(&mut self) -> Result<(), CommandError>;
+        fn set_update_auto(&mut self, on: bool) -> Result<(), CommandError>;
+        /// Open the dialog of the newer version again.
+        fn show_update(&mut self) -> Result<(), CommandError>;
         fn dismiss_update_modal(&mut self) -> Result<(), CommandError>;
         fn open_update_release(&mut self) -> Result<(), CommandError>;
+        /// Download the newer version and prepare it; the app keeps running.
+        fn install_update(&mut self) -> Result<(), CommandError>;
+        fn cancel_update(&mut self) -> Result<(), CommandError>;
+        /// Quit for the prepared version to be installed.
+        fn restart_update(&mut self) -> Result<(), CommandError>;
         fn open_github_repo(&mut self) -> Result<(), CommandError>;
         /// Copy a localized prompt pointing external AI assistants to this build's `SKILL.md`.
         fn copy_external_ai_prompt(&mut self) -> Result<(), CommandError>;
         fn set_speaker_lyrics(&mut self, shown: bool) -> Result<(), CommandError>;
         fn set_theme(&mut self, theme: Theme) -> Result<(), CommandError>;
-        fn set_real_ip_enabled(&mut self, enabled: bool) -> Result<(), CommandError>;
-        fn set_real_ip(&mut self, ip: String) -> Result<(), CommandError>;
         /// Copy a song name, artist name, lyric line, or lyric translation to the clipboard.
         fn copy_text(&mut self, kind: CopyKind, text: String) -> Result<(), CommandError>;
         fn dismiss_error(&mut self) -> Result<(), CommandError>;

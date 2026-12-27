@@ -713,11 +713,26 @@ impl enji::Commands for EnjiEngine {
     fn check_update(&mut self) -> Result<(), CommandError> {
         self.submit(Job::CheckUpdate)
     }
+    fn set_update_auto(&mut self, on: bool) -> Result<(), CommandError> {
+        self.submit(Job::SetUpdateAuto(on))
+    }
+    fn show_update(&mut self) -> Result<(), CommandError> {
+        self.submit(Job::ShowUpdate)
+    }
     fn dismiss_update_modal(&mut self) -> Result<(), CommandError> {
         self.submit(Job::DismissUpdateModal)
     }
     fn open_update_release(&mut self) -> Result<(), CommandError> {
         self.submit(Job::OpenUpdateRelease)
+    }
+    fn install_update(&mut self) -> Result<(), CommandError> {
+        self.submit(Job::InstallUpdate)
+    }
+    fn cancel_update(&mut self) -> Result<(), CommandError> {
+        self.submit(Job::CancelUpdate)
+    }
+    fn restart_update(&mut self) -> Result<(), CommandError> {
+        self.submit(Job::RestartUpdate)
     }
     fn open_github_repo(&mut self) -> Result<(), CommandError> {
         self.submit(Job::OpenGithubRepo)
@@ -730,12 +745,6 @@ impl enji::Commands for EnjiEngine {
     }
     fn set_theme(&mut self, theme: Theme) -> Result<(), CommandError> {
         self.submit(Job::SetTheme(theme))
-    }
-    fn set_real_ip_enabled(&mut self, enabled: bool) -> Result<(), CommandError> {
-        self.submit(Job::SetRealIpEnabled(enabled))
-    }
-    fn set_real_ip(&mut self, ip: String) -> Result<(), CommandError> {
-        self.submit(Job::SetRealIp(ip))
     }
     fn copy_text(&mut self, kind: CopyKind, text: String) -> Result<(), CommandError> {
         self.submit(Job::CopyText(kind, text))

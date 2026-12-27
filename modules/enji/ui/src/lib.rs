@@ -79,8 +79,6 @@ pub struct MainDraft {
     pub match_words: String,
     /// An invitation pasted to listen together.
     pub together_link: String,
-    /// Optional custom Chinese IP edited for overseas playback (`realIP`).
-    pub real_ip: String,
     /// Editing the signed-in account's profile.
     pub edit_nickname: String,
     pub edit_signature: String,
@@ -4750,7 +4748,7 @@ pub fn watch_delete_download_dialog(app: enji::Client) -> impl View {
     }
 }
 
-/// A newer Enji release found on GitHub.
+/// A newer release of okoPlayer found on GitHub.
 #[component]
 pub fn update_dialog(app: enji::Client) -> impl View {
     ui! {
@@ -4772,11 +4770,39 @@ pub fn update_dialog(app: enji::Client) -> impl View {
                             }
                         }
                     }
+                    if app.update_error != "" {
+                        Text(content: app.update_error, style: footnote)
+                    }
+                    if app.update_downloading {
+                        Progress(value: app.update_progress, total: 1, label: tr! { "zh-Hans" => "下载进度", "zh-Hant" => "下載進度", "en" => "Download Progress" })
+                    }
+                    if app.update_installing {
+                        Progress(label: tr! { "zh-Hans" => "正在准备…", "zh-Hant" => "正在準備…", "en" => "Preparing…" })
+                    }
+                    if app.update_ready {
+                        Text(content: tr! { "zh-Hans" => "新版本已准备好。okoPlayer 会关闭、安装，然后自动重新打开。", "zh-Hant" => "新版本已經準備好。okoPlayer 會關閉、安裝，然後自動重新開啟。", "en" => "The new version is ready. okoPlayer closes, installs it and opens again by itself." }, style: footnote, emphasis: secondary)
+                    } else {
+                        if app.update_installable {
+                            Text(content: tr! { "zh-Hans" => "下载完成后重新启动即可更新：okoPlayer 会关闭、安装，然后自动重新打开。", "zh-Hant" => "下載完成後重新啟動即可更新：okoPlayer 會關閉、安裝，然後自動重新開啟。", "en" => "After the download, a restart updates: okoPlayer closes, installs and opens again by itself." }, style: footnote, emphasis: secondary)
+                        }
+                    }
                     Row(gap: 10) {
                         Spacer
                         Button(id: dismiss_update, label: tr! { "zh-Hans" => "稍后", "zh-Hant" => "稍後", "en" => "Later" }) => app.dismiss_update_modal()
-                        if app.github_link_supported {
-                            Button(id: open_update_release, label: tr! { "zh-Hans" => "前往 GitHub 下载", "zh-Hant" => "前往 GitHub 下載", "en" => "Download on GitHub" }, icon: "arrow.up.right.square", prominence: prominent) => app.open_update_release()
+                        if app.update_downloading {
+                            Button(id: cancel_update, label: tr! { "zh-Hans" => "取消", "zh-Hant" => "取消", "en" => "Cancel" }) => app.cancel_update()
+                        }
+                        if app.update_ready {
+                            Button(id: restart_update, label: tr! { "zh-Hans" => "重新启动并更新", "zh-Hant" => "重新啟動並更新", "en" => "Restart and Update" }, prominence: prominent) => app.restart_update()
+                        }
+                        if !app.update_downloading && !app.update_installing && !app.update_ready {
+                            if app.update_installable {
+                                Button(id: install_update, label: tr! { "zh-Hans" => "下载并安装", "zh-Hant" => "下載並安裝", "en" => "Download and Install" }, icon: "arrow.down.circle", prominence: prominent) => app.install_update()
+                            } else {
+                                if app.github_link_supported {
+                                    Button(id: open_update_release, label: tr! { "zh-Hans" => "前往 GitHub 下载", "zh-Hant" => "前往 GitHub 下載", "en" => "Download on GitHub" }, icon: "arrow.up.right.square", prominence: prominent) => app.open_update_release()
+                                }
+                            }
                         }
                     }
                 }
@@ -5147,6 +5173,46 @@ pub fn settings_identity(app: enji::Client) -> impl View {
                         }
                     }
                 } => app.copy_external_ai_prompt()
+            }
+            if app.update_supported && !window.watch {
+                Column(padding_x: 16) { Divider }
+                Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                    Column(width: 22, align: center) {
+                        Stack(variant: quiet) {
+                            Label(title: tr! { "zh-Hans" => "检查更新", "zh-Hant" => "檢查更新", "en" => "Check for Updates" }, icon: "arrow.clockwise", display: icon, font_size: 15)
+                        }
+                    }
+                    if app.update_ready {
+                        Text(content: tr! { "zh-Hans" => "v{version} 已准备好", "zh-Hant" => "v{version} 已準備好", "en" => "v{version} is ready"; version: app.update_version })
+                        Spacer
+                        Button(id: settings_restart_update, label: tr! { "zh-Hans" => "重新启动", "zh-Hant" => "重新啟動", "en" => "Restart" }, prominence: prominent, shape: capsule) => app.restart_update()
+                    } else {
+                        if app.update_available {
+                            Text(content: tr! { "zh-Hans" => "有新版本 v{version}", "zh-Hant" => "有新版本 v{version}", "en" => "Version v{version} is available"; version: app.update_version })
+                            Spacer
+                            Button(id: settings_show_update, label: tr! { "zh-Hans" => "更新", "zh-Hant" => "更新", "en" => "Update" }, prominence: prominent, shape: capsule) => app.show_update()
+                        } else {
+                            Text(content: tr! { "zh-Hans" => "检查更新", "zh-Hant" => "檢查更新", "en" => "Check for Updates" })
+                            Spacer
+                            if app.update_checking {
+                                Button(id: settings_checking_update, label: tr! { "zh-Hans" => "正在检查…", "zh-Hant" => "正在檢查…", "en" => "Checking…" }, shape: capsule, enabled: false) => app.check_update()
+                            } else {
+                                Button(id: settings_check_update, label: tr! { "zh-Hans" => "检查", "zh-Hant" => "檢查", "en" => "Check" }, shape: capsule) => app.check_update()
+                            }
+                        }
+                    }
+                }
+                Column(padding_x: 16) { Divider }
+                Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
+                    Column(width: 22, align: center) {
+                        Stack(variant: quiet) {
+                            Label(title: tr! { "zh-Hans" => "自动检查更新", "zh-Hant" => "自動檢查更新", "en" => "Check Automatically" }, icon: "arrow.triangle.2.circlepath", display: icon, font_size: 15)
+                        }
+                    }
+                    Text(content: tr! { "zh-Hans" => "自动检查更新", "zh-Hant" => "自動檢查更新", "en" => "Check Automatically" })
+                    Spacer
+                    Switch(id: update_auto, label: tr! { "zh-Hans" => "自动检查更新", "zh-Hant" => "自動檢查更新", "en" => "Check Automatically" }, label_hidden: true, checked: app.update_auto, style: switch) => app.set_update_auto(app.update_auto)
+                }
             }
         }
     }
@@ -5525,33 +5591,6 @@ pub fn playback_settings(app: enji::Client, #[session] draft: MainDraft) -> impl
                                 Spacer
                                 Switch(id: fm_on_start, label: tr! { "zh-Hans" => "启动时打开私人漫游", "zh-Hant" => "啟動時開啟私人漫遊", "en" => "Start with Roaming" }, label_hidden: true, checked: app.fm_on_start, style: switch) => app.set_fm_on_start(app.fm_on_start)
                             }
-                            Column(padding_x: 16) { Divider }
-                            Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                Column(width: 22, align: center) {
-                                    Stack(variant: quiet) {
-                                        Label(title: tr! { "zh-Hans" => "海外 IP 播放", "zh-Hant" => "海外 IP 播放", "en" => "Overseas IP Playback" }, icon: "globe", display: icon, font_size: 15)
-                                    }
-                                }
-                                Text(content: tr! { "zh-Hans" => "海外 IP 播放", "zh-Hant" => "海外 IP 播放", "en" => "Overseas IP Playback" })
-                                Spacer
-                                Switch(id: real_ip_enabled, label: tr! { "zh-Hans" => "海外 IP 播放", "zh-Hant" => "海外 IP 播放", "en" => "Overseas IP Playback" }, label_hidden: true, checked: app.real_ip_enabled, style: switch) => app.set_real_ip_enabled(app.real_ip_enabled)
-                            }
-                            if app.real_ip_enabled {
-                                Column(padding_x: 16) { Divider }
-                                Row(gap: 12, padding_x: 16, padding_y: 10, align: center) {
-                                    Column(width: 22, align: center) {
-                                        Stack(variant: quiet) {
-                                            Label(title: tr! { "zh-Hans" => "国内 IP", "zh-Hant" => "中國 IP", "en" => "China IP" }, icon: "server.rack", display: icon, font_size: 15)
-                                        }
-                                    }
-                                    Text(content: tr! { "zh-Hans" => "国内 IP", "zh-Hant" => "中國 IP", "en" => "China IP" })
-                                    Spacer
-                                    Column(width: 160) {
-                                        TextInput(id: real_ip, label: tr! { "zh-Hans" => "国内 IP", "zh-Hant" => "中國 IP", "en" => "China IP" }, label_hidden: true, value: draft.real_ip, prompt: tr! { "zh-Hans" => "留空自动随机", "zh-Hant" => "留空會自動隨機選擇", "en" => "Blank for random" }) => app.set_real_ip(draft.real_ip)
-                                    }
-                                    Button(id: apply_real_ip, label: tr! { "zh-Hans" => "应用", "zh-Hant" => "套用", "en" => "Apply" }, shape: capsule) => app.set_real_ip(draft.real_ip)
-                                }
-                            }
                         }
                     }
                 }
@@ -5571,7 +5610,6 @@ pub fn playback_settings(app: enji::Client, #[session] draft: MainDraft) -> impl
                 }
             }
             }
-            Watch(value: app.real_ip) => draft.real_ip.set(app.real_ip)
         }
     }
 }
@@ -6552,7 +6590,6 @@ pub fn watch_settings_list(app: enji::Client, #[session] draft: MainDraft) -> im
             Switch(id: play_counts, label: tr! { "zh-Hans" => "播放次数", "zh-Hant" => "播放次數", "en" => "Play Counts" }, checked: app.show_plays, style: switch) => app.set_show_plays(app.show_plays)
             if app.netease {
                 Switch(id: report_listening, label: tr! { "zh-Hans" => "同步听歌记录", "zh-Hant" => "同步聽歌記錄", "en" => "Sync Listening" }, checked: app.report_listening, style: switch) => app.set_report_listening(app.report_listening)
-                Switch(id: real_ip_enabled, label: tr! { "zh-Hans" => "海外 IP 播放", "zh-Hant" => "海外 IP 播放", "en" => "Overseas IP Playback" }, checked: app.real_ip_enabled, style: switch) => app.set_real_ip_enabled(app.real_ip_enabled)
             }
             Button(id: watch_open_runtime_logs, label: tr! { "zh-Hans" => "运行日志", "zh-Hant" => "執行記錄", "en" => "Runtime Logs" }, icon: "list.bullet.rectangle", width: fill) => draft.watch_logs_open.set(true)
             Picker(id: theme, label: tr! { "zh-Hans" => "主题", "zh-Hant" => "主題", "en" => "Theme" }, selected: app.theme, style: menu) => app.set_theme(app.theme)
@@ -6562,10 +6599,12 @@ pub fn watch_settings_list(app: enji::Client, #[session] draft: MainDraft) -> im
             if app.bern_credit {
                 Text(content: tr! { "zh-Hans" => "使用Bern框架荣誉构建", "zh-Hant" => "以 Bern 框架打造", "en" => "Proudly built with Bern" }, style: caption, emphasis: tertiary)
             }
-            if app.update_checking {
-                Progress(label: tr! { "zh-Hans" => "正在检查更新…", "zh-Hant" => "正在檢查更新…", "en" => "Checking…" })
-            } else {
-                Button(id: watch_check_update, label: tr! { "zh-Hans" => "检查更新", "zh-Hant" => "檢查更新", "en" => "Check for Updates" }, icon: "arrow.clockwise", width: fill) => app.check_update()
+            if app.update_supported {
+                if app.update_checking {
+                    Progress(label: tr! { "zh-Hans" => "正在检查更新…", "zh-Hant" => "正在檢查更新…", "en" => "Checking…" })
+                } else {
+                    Button(id: watch_check_update, label: tr! { "zh-Hans" => "检查更新", "zh-Hant" => "檢查更新", "en" => "Check for Updates" }, icon: "arrow.clockwise", width: fill) => app.check_update()
+                }
             }
         }
         }

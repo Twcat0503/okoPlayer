@@ -28,7 +28,7 @@
 | 首頁 | 與 Mac 版相同：四張大卡片、最近播放、推薦歌單（示意圖是舊設計） | `home-dark`、`home-light`、`home-oko` |
 | 正在播放 | 左邊封面與控制，右邊歌詞或接下來播放 | `now-playing-dark`、`now-playing-light`、`now-playing-oko` |
 | 歌單 | 封面與操作在上，曲目清單顯示專輯、音質、喜歡與長度 | `playlist-light` |
-| 設定 | 音質、海外 IP 播放、Discord、主題、快取 | `settings-dark` |
+| 設定 | 音質、Discord、主題、快取、更新 | `settings-dark` |
 | 窄視窗 | 側邊欄收成選單，播放列只留封面、喜歡、暫停與下一首 | `narrow-dark` |
 
 ## 共用規則
@@ -79,6 +79,8 @@
 Bern 會把程式的選單放進標題列，只有一個選單時，標題列就只剩選單的名稱。`patches/bern-window-title.patch` 讓標題列顯示視窗標題，選單裡的快捷鍵改由程式自己註冊。
 
 在側邊欄再按一次目前的頁面，Bern 不會通知程式，開在頁面上的內容因此關不掉。`patches/bern-sidebar-again.patch` 讓監看目前頁面的 `Watch` 再執行一次。
+
+安裝更新前要先結束程式，但 Bern 沒有讓核心結束程式的方法。`patches/bern-app-quit.patch` 讓核心可以要求結束，和系統匣選單的「結束」走同一條路。
 
 更新 Bern 的版本時，要重新確認這些修正是否還需要、能不能套用。
 

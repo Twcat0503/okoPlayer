@@ -168,8 +168,21 @@ pub enum Job {
     SetMiniWindowLyricEffect(DesktopLyricEffect),
     SetBernCredit(bool),
     OpenBernHomepage,
+    /// The tasks that look after updates, started.
+    #[cfg_attr(test, allow(dead_code))]
+    UpdateStarted(Option<update::Outcome>),
     CheckUpdate,
-    UpdateChecked(Result<update::Release, String>),
+    #[cfg_attr(test, allow(dead_code))]
+    AutoCheckUpdate,
+    UpdateChecked { manual: bool, result: Result<update::Release, String> },
+    SetUpdateAuto(bool),
+    ShowUpdate,
+    InstallUpdate,
+    UpdateProgress(u64, u64),
+    UpdateDownloaded(u64, Result<std::path::PathBuf, update::Failure>),
+    UpdatePrepared(u64, Result<update::Prepared, String>),
+    CancelUpdate,
+    RestartUpdate,
     DismissUpdateModal,
     OpenUpdateRelease,
     OpenGithubRepo,
@@ -192,8 +205,6 @@ pub enum Job {
     CloseReport,
     DownloadFailed { id: i64, message: String },
     SetTheme(Theme),
-    SetRealIpEnabled(bool),
-    SetRealIp(String),
     CopyText(CopyKind, String),
     CopyRuntimeLogs { level: RuntimeLogLevel, keyword: String, limit: i64 },
     CopyRuntimeLogLine(String),
@@ -384,7 +395,6 @@ fn apply_library_to_state(library: &local::Library, state: &mut State) {
 pub fn initial_state() -> State {
     #[cfg_attr(test, allow(unused_mut))]
     let mut state = state_from_settings(&store::settings());
-    enji_kit::set_real_ip(state.real_ip_enabled, &state.real_ip);
     #[cfg(not(test))]
     {
         let accounts_vault = accounts::AccountVault::load();
@@ -685,20 +695,25 @@ fn state_from_settings(saved: &Value) -> State {
         bern_link_supported: false,
         github_link_supported: false,
         external_ai_available: bern::external_ai::available(),
+        update_supported: enji_kit::profile::current().update_check,
         update_checking: false,
+        update_auto: saved["update_auto"].as_bool().unwrap_or(true),
+        update_available: false,
         update_modal_open: false,
         update_version: String::new(),
         update_notes: String::new(),
         update_url: String::new(),
+        update_installable: false,
+        update_downloading: false,
+        update_progress: 0.0,
+        update_installing: false,
+        update_ready: false,
+        update_quit: false,
+        update_error: String::new(),
         speaker_lyrics: saved["speaker_lyrics"].as_bool().unwrap_or(true),
         phone: cfg!(any(target_os = "ios", target_os = "android")),
         appearance: appearance_of(&theme),
         theme,
-        real_ip_enabled: saved["real_ip_enabled"].as_bool().unwrap_or(false),
-        real_ip: saved["real_ip"]
-            .as_str()
-            .and_then(|s| enji_kit::parse_real_ip(s).ok())
-            .unwrap_or_default(),
         notice: String::new(),
         notice_key: 0,
         has_notice: false,
@@ -1006,7 +1021,9 @@ fn lyric_metrics(size: &LyricSize) -> LyricMetrics {
 
 /// The settings of `state` as they are kept.
 fn save_settings(state: &State) {
-    store::save_settings(&settings_value(state));
+    let mut settings = settings_value(state);
+    update::keep_told(&mut settings);
+    store::save_settings(&settings);
 }
 
 fn settings_value(state: &State) -> Value {
@@ -1048,10 +1065,9 @@ fn settings_value(state: &State) -> Value {
         json!(format!("{:?}", state.mini_window_lyric_effect)),
     );
     set("bern_credit", json!(state.bern_credit));
+    set("update_auto", json!(state.update_auto));
     set("speaker_lyrics", json!(state.speaker_lyrics));
     set("theme", json!(format!("{:?}", state.theme)));
-    set("real_ip_enabled", json!(state.real_ip_enabled));
-    set("real_ip", json!(state.real_ip));
     set("netease", json!(state.netease));
     set("online_info", json!(state.online_info));
     set("comments_enabled", json!(state.comments_enabled));
@@ -1378,6 +1394,7 @@ fn format_sleep_countdown(remaining_secs: u64) -> String {
 }
 
 struct Worker {
+    updating: update::Session,
     http: OnceLock<reqwest::Client>,
     jobs: mpsc::UnboundedSender<Job>,
     shared: Shared,
@@ -1700,6 +1717,22 @@ fn when(at: i64) -> String {
     }
 }
 
+/// Say how the last update went, then look for a newer version soon after the
+/// start and once a day from then on.
+#[cfg(not(test))]
+fn watch_for_updates(jobs: mpsc::UnboundedSender<Job>) {
+    let outcome = update::settle(&update::folder(), env!("CARGO_PKG_VERSION"));
+    tokio::spawn(async move {
+        // The interface is up by now to show it.
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let _ = jobs.send(Job::UpdateStarted(outcome));
+        tokio::time::sleep(Duration::from_secs(8)).await;
+        while jobs.send(Job::AutoCheckUpdate).is_ok() {
+            tokio::time::sleep(Duration::from_secs(24 * 60 * 60)).await;
+        }
+    });
+}
+
 pub async fn run(
     mut receive: mpsc::UnboundedReceiver<Job>,
     jobs: mpsc::UnboundedSender<Job>,
@@ -1708,9 +1741,10 @@ pub async fn run(
     waker: Option<Waker>,
 ) {
     audio::cleanup_stream_cache();
+    update::load_told(&store::settings());
     let shared = Shared { state, waker, changed };
     let opens_links = bern::platform::can_open_https(BERN_HOMEPAGE);
-    let github_links = bern::platform::can_open_https(update::GITHUB_REPO_URL);
+    let github_links = bern::platform::can_open_https(update::UPSTREAM_REPO_URL);
     let external_ai_available = bern::external_ai::available();
     let saved_custom_fonts = shared.read(|s| s.custom_fonts.clone());
     let init_fonts = fonts::initialize_custom(&saved_custom_fonts);
@@ -1759,7 +1793,13 @@ pub async fn run(
     };
     let library_loaded = preloaded_library.is_some();
     let initial_library = preloaded_library.unwrap_or_default();
+    // Tests reach neither the network nor the folder of downloads.
+    #[cfg(not(test))]
+    if enji_kit::profile::current().update_check {
+        watch_for_updates(jobs.clone());
+    }
     let mut worker = Worker {
+        updating: update::Session::default(),
         http: OnceLock::new(),
         jobs,
         shared,
@@ -3043,37 +3083,75 @@ impl Worker {
                     self.shared.fail(error.message);
                 }
             }
-            Job::CheckUpdate => {
-                if !enji_kit::profile::current().update_check || self.shared.read(|s| s.update_checking) {
+            Job::UpdateStarted(outcome) => match outcome {
+                Some(update::Outcome::Updated(version)) => self.shared.tell(update::say(
+                    format!("已更新到 v{version}"),
+                    format!("Updated to v{version}"),
+                )),
+                Some(update::Outcome::Unfinished) => self.shared.fail(update::say(
+                    "更新没有完成，请再试一次",
+                    "The update did not finish. Please try again.",
+                )),
+                None => {}
+            },
+            Job::CheckUpdate => self.check_for_update(true),
+            Job::AutoCheckUpdate => self.check_for_update(false),
+            Job::UpdateChecked { manual, result } => self.update_checked(manual, result),
+            Job::SetUpdateAuto(on) => self.shared.update(|s| {
+                s.update_auto = on;
+                save_settings(s);
+            }),
+            Job::ShowUpdate => self.shared.update(|s| s.update_modal_open = s.update_available),
+            Job::InstallUpdate => self.download_update(),
+            Job::UpdateProgress(generation, percent) => {
+                if generation == self.updating.generation {
+                    self.shared.update(|s| {
+                        if s.update_downloading {
+                            s.update_progress = percent as f64 / 100.0;
+                        }
+                    });
+                }
+            }
+            Job::UpdateDownloaded(generation, result) => {
+                if generation == self.updating.generation {
+                    self.prepare_update(result);
+                }
+            }
+            Job::UpdatePrepared(generation, result) => {
+                if generation != self.updating.generation {
                     return;
                 }
-                self.shared.update(|s| s.update_checking = true);
-                let (http, jobs) = (self.http().clone(), self.jobs.clone());
-                tokio::spawn(async move {
-                    let result = update::fetch_latest(&http, env!("CARGO_PKG_VERSION")).await;
-                    let _ = jobs.send(Job::UpdateChecked(result));
+                match result {
+                    Ok(prepared) => {
+                        self.updating.prepared = Some(prepared);
+                        self.shared.update(|s| {
+                            s.update_installing = false;
+                            s.update_ready = true;
+                        });
+                    }
+                    Err(error) => self.update_failed(update::say(
+                        format!("无法开始安装更新：{error}"),
+                        format!("Could not start the update: {error}"),
+                    )),
+                }
+            }
+            Job::CancelUpdate => {
+                if !self.shared.read(|s| s.update_downloading) {
+                    return;
+                }
+                if let Some(task) = self.updating.task.take() {
+                    task.abort();
+                }
+                self.updating.generation += 1;
+                if let Some(asset) = &self.updating.asset {
+                    update::remove_part(&update::folder(), asset);
+                }
+                self.shared.update(|s| {
+                    s.update_downloading = false;
+                    s.update_progress = 0.0;
                 });
             }
-            Job::UpdateChecked(result) => match result {
-                Ok(release) => {
-                    if update::is_newer(&release.version, env!("CARGO_PKG_VERSION")) {
-                        self.shared.update(|s| {
-                            s.update_checking = false;
-                            s.update_version = release.version;
-                            s.update_notes = release.notes;
-                            s.update_url = release.url;
-                            s.update_modal_open = true;
-                        });
-                    } else {
-                        self.shared.update(|s| s.update_checking = false);
-                        self.shared.tell("已是最新版本");
-                    }
-                }
-                Err(message) => {
-                    self.shared.update(|s| s.update_checking = false);
-                    self.shared.fail(message);
-                }
-            },
+            Job::RestartUpdate => self.restart_into_update(),
             Job::DismissUpdateModal => {
                 self.shared.update(|s| s.update_modal_open = false);
             }
@@ -3096,9 +3174,9 @@ impl Worker {
             }
             Job::OpenGithubRepo => {
                 if self.shared.read(|s| s.github_link_supported)
-                    && let Err(error) = bern::platform::open_https(update::GITHUB_REPO_URL)
+                    && let Err(error) = bern::platform::open_https(update::UPSTREAM_REPO_URL)
                 {
-                    let supported = bern::platform::can_open_https(update::GITHUB_REPO_URL);
+                    let supported = bern::platform::can_open_https(update::UPSTREAM_REPO_URL);
                     self.shared.update(|s| s.github_link_supported = supported);
                     self.shared.fail(error.message);
                 }
@@ -3128,30 +3206,6 @@ impl Worker {
                     }
                 }
             }
-            Job::SetRealIpEnabled(enabled) => {
-                let custom_ip = self.shared.read(|s| s.real_ip.clone());
-                self.shared.update(|s| {
-                    s.real_ip_enabled = enabled;
-                    save_settings(s);
-                });
-                enji_kit::set_real_ip(enabled, &custom_ip);
-            }
-            Job::SetRealIp(raw) => match enji_kit::parse_real_ip(&raw) {
-                Ok(normalized) => {
-                    let enabled = self.shared.read(|s| s.real_ip_enabled);
-                    self.shared.update(|s| {
-                        s.real_ip = normalized.clone();
-                        save_settings(s);
-                    });
-                    enji_kit::set_real_ip(enabled, &normalized);
-                    if normalized.is_empty() {
-                        self.shared.tell("已清除自定义国内 IP，将自动随机");
-                    } else {
-                        self.shared.tell(format!("已应用国内 IP：{normalized}"));
-                    }
-                }
-                Err(message) => self.shared.fail(message),
-            },
             Job::CopyText(kind, text) => {
                 let text = text.trim();
                 if !text.is_empty() {
@@ -4249,6 +4303,191 @@ impl Worker {
     }
 
     // MARK: Local music, history and the queue
+
+    fn check_for_update(&mut self, manual: bool) {
+        let wanted = self.shared.read(|s| {
+            s.update_supported && if manual { !s.update_checking } else { s.update_auto }
+        });
+        if !wanted {
+            return;
+        }
+        self.shared.update(|s| {
+            s.update_checking |= manual;
+            s.update_error.clear();
+        });
+        let (http, jobs) = (self.http().clone(), self.jobs.clone());
+        tokio::spawn(async move {
+            let result = update::fetch_latest(&http, env!("CARGO_PKG_VERSION")).await;
+            let _ = jobs.send(Job::UpdateChecked { manual, result });
+        });
+    }
+
+    fn update_checked(&mut self, manual: bool, result: Result<update::Release, String>) {
+        if manual {
+            self.shared.update(|s| s.update_checking = false);
+        }
+        // A version on its way in stays the one offered.
+        if self.shared.read(|s| s.update_downloading || s.update_installing || s.update_ready) {
+            if manual {
+                self.shared.update(|s| s.update_modal_open = true);
+            }
+            return;
+        }
+        let release = match result {
+            Ok(release) => release,
+            Err(message) => {
+                if manual {
+                    let message = update::say(message, "Could not check for updates.");
+                    self.shared.update(|s| s.update_error = message.clone());
+                    self.shared.fail(message);
+                }
+                return;
+            }
+        };
+        match update::offer(&release, env!("CARGO_PKG_VERSION"), manual) {
+            update::Offer::Unsure => {}
+            update::Offer::UpToDate => {
+                self.updating.asset = None;
+                self.shared.update(|s| {
+                    s.update_available = false;
+                    s.update_installable = false;
+                    s.update_modal_open = false;
+                });
+                if manual {
+                    self.shared.tell(update::say("已是最新版本", "You have the latest version."));
+                }
+            }
+            update::Offer::Newer => {
+                self.updating.asset = match release.installer {
+                    update::Installer::Ready(asset) => Some(asset),
+                    _ => None,
+                };
+                let installable = self.updating.asset.is_some() && update::can_install();
+                let version = release.version.clone();
+                self.shared.update(|s| {
+                    s.update_available = true;
+                    s.update_installable = installable;
+                    s.update_version = release.version;
+                    s.update_notes = update::plain_notes(&release.notes);
+                    s.update_url = release.url;
+                    s.update_modal_open |= manual;
+                });
+                if !manual && update::tell_once(&version) {
+                    self.shared.read(save_settings);
+                    self.shared.tell(update::say(
+                        format!("有新版本 v{version}，可以在设置里更新"),
+                        format!("Version v{version} is available. Update it in Settings."),
+                    ));
+                }
+            }
+        }
+    }
+
+    fn download_update(&mut self) {
+        let wanted = self.shared.read(|s| {
+            s.update_available
+                && s.update_installable
+                && !(s.update_downloading || s.update_installing || s.update_ready)
+        });
+        let Some(asset) = self.updating.asset.clone().filter(|_| wanted) else {
+            return;
+        };
+        self.updating.generation += 1;
+        let generation = self.updating.generation;
+        self.shared.update(|s| {
+            s.update_downloading = true;
+            s.update_progress = 0.0;
+            s.update_error.clear();
+        });
+        let jobs = self.jobs.clone();
+        self.updating.task = Some(tokio::spawn(async move {
+            let told = jobs.clone();
+            let result = update::download(asset, update::folder(), move |percent| {
+                let _ = told.send(Job::UpdateProgress(generation, percent));
+            })
+            .await;
+            let _ = jobs.send(Job::UpdateDownloaded(generation, result));
+        }));
+    }
+
+    fn prepare_update(&mut self, result: Result<std::path::PathBuf, update::Failure>) {
+        self.updating.task = None;
+        let path = match result {
+            Ok(path) => path,
+            Err(update::Failure::Incomplete) => {
+                return self.update_failed(update::say(
+                    "下载更新失败，请稍后重试",
+                    "The update could not be downloaded. Please try again later.",
+                ));
+            }
+            Err(update::Failure::Mismatch) => {
+                return self.update_failed(update::say(
+                    "下载的更新文件与发布的不一致，已删除",
+                    "The download did not match the release and was deleted.",
+                ));
+            }
+        };
+        let Some(asset) = self.updating.asset.clone() else {
+            return;
+        };
+        self.shared.update(|s| {
+            s.update_downloading = false;
+            s.update_progress = 1.0;
+            s.update_installing = true;
+        });
+        let version = self.shared.read(|s| s.update_version.clone());
+        let (jobs, generation) = (self.jobs.clone(), self.updating.generation);
+        tokio::task::spawn_blocking(move || {
+            let result = update::prepare(&path, &version).and_then(|prepared| {
+                // Checked again now that it cannot change.
+                if update::verified(&path, &asset) {
+                    Ok(prepared)
+                } else {
+                    Err("the file changed".to_string())
+                }
+            });
+            let _ = jobs.send(Job::UpdatePrepared(generation, result));
+        });
+    }
+
+    fn update_failed(&mut self, message: String) {
+        self.shared.update(|s| {
+            s.update_downloading = false;
+            s.update_installing = false;
+            s.update_ready = false;
+            s.update_progress = 0.0;
+            s.update_error = message.clone();
+        });
+        self.shared.fail(message);
+    }
+
+    fn restart_into_update(&mut self) {
+        if !self.shared.read(|s| s.update_ready && !s.update_quit) {
+            return;
+        }
+        let Some(prepared) = &self.updating.prepared else {
+            return;
+        };
+        match update::begin_restart(prepared) {
+            Ok(quit) => {
+                self.shared.update(|s| {
+                    s.update_quit = true;
+                    s.update_modal_open = false;
+                    s.update_error.clear();
+                });
+                quit();
+            }
+            // Still prepared: it can be tried again.
+            Err(error) => {
+                let message = update::say(
+                    format!("无法开始安装更新：{error}"),
+                    format!("Could not start the update: {error}"),
+                );
+                self.shared.update(|s| s.update_error = message.clone());
+                self.shared.fail(message);
+            }
+        }
+    }
 
     fn http(&self) -> &reqwest::Client {
         self.http.get_or_init(|| {
@@ -8947,11 +9186,7 @@ async fn report_years(http: &reqwest::Client) -> Vec<i64> {
     let this_year = chrono::Datelike::year(&chrono::Local::now());
     let mut years = Vec::new();
     for year in (FIRST_REPORT..=this_year).rev().map(i64::from) {
-        let mut req = http.get(report_address(year));
-        if let Some(ip) = enji_kit::real_ip_header() {
-            req = req.header("X-Real-IP", &ip).header("X-Forwarded-For", &ip);
-        }
-        let page = req.send().await;
+        let page = http.get(report_address(year)).send().await;
         let up = match page {
             Ok(page) => page.text().await.is_ok_and(|text| text.contains("<title>")),
             Err(_) => false,
@@ -9100,15 +9335,12 @@ fn medal_picture(url: &str) -> String {
 async fn send_listens(http: &reqwest::Client, cookie: &str, logs: Vec<Value>) -> bool {
     let csrf = cookie.split(';').find_map(|part| part.trim().strip_prefix("__csrf=")).unwrap_or("");
     let form = ncm_api_rs::crypto::weapi(&json!({ "logs": Value::Array(logs).to_string(), "csrf_token": csrf }));
-    let mut req = http
+    let req = http
         .post(format!("{LOG_URL}?csrf_token={csrf}"))
         .header("Cookie", cookie)
         .header("Referer", format!("{LOG_PAGE}/"))
         .header("Origin", LOG_PAGE)
         .header("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36");
-    if let Some(ip) = enji_kit::real_ip_header() {
-        req = req.header("X-Real-IP", &ip).header("X-Forwarded-For", &ip);
-    }
     let answer = req
         .form(&form)
         .send()
@@ -9630,25 +9862,17 @@ mod tests {
     }
 
     #[test]
-    fn real_ip_settings_default_and_roundtrip() {
-        let defaults = super::state_from_settings(&json!({}));
-        assert!(!defaults.real_ip_enabled);
-        assert!(defaults.real_ip.is_empty());
-
-        let mut state = defaults;
-        state.real_ip_enabled = true;
-        state.real_ip = "116.25.146.177".into();
-        let restored = super::state_from_settings(&super::settings_value(&state));
-        assert!(restored.real_ip_enabled);
-        assert_eq!(restored.real_ip, "116.25.146.177");
-
-        // Invalid persisted IP is ignored cleanly and falls back to empty (random CN IP).
-        let broken = super::state_from_settings(&json!({
+    fn a_settings_file_with_the_removed_ip_keys_loads_and_loses_them() {
+        let old = json!({
+            "report_listening": false,
             "real_ip_enabled": true,
-            "real_ip": "not-an-ip",
-        }));
-        assert!(broken.real_ip_enabled);
-        assert!(broken.real_ip.is_empty());
+            concat!("real", "_ip"): "116.25.146.177",
+        });
+        let state = super::state_from_settings(&old);
+        assert!(!state.report_listening);
+        let saved = super::settings_value(&state);
+        assert!(saved.get(concat!("real", "_ip_enabled")).is_none());
+        assert!(saved.get(concat!("real", "_ip")).is_none());
     }
 }
 
@@ -10254,6 +10478,7 @@ mod seek_sync_tests {
         };
 
         let worker = Worker {
+            updating: Default::default(),
             http: OnceLock::new(),
             jobs,
             shared,

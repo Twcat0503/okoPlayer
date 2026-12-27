@@ -2,6 +2,31 @@
 
 okoPlayer 對 Enji 0.7.5（288c5ac）的修改，最新的放最上面。
 
+## 2026-12-27 程式內更新，並移除海外 IP（共用核心與 Windows）
+
+- 設定最下方可以檢查更新。有新版時顯示版本說明，按「下載並安裝」後在背景下載，準備好再由使用者決定何時重新啟動。
+- 啟動後與每 24 小時自動檢查一次，每個版本只提示一次。可以在設定關閉「自動檢查更新」。
+- 只接受 okoPlayer 發布頁的檔案，並核對 GitHub 提供的 SHA-256。新版沒有這個平台的檔案時不提示。
+- Windows 用 `.msi` 安裝的才能直接更新，從 `.zip` 解壓縮的只提供發布頁的連結。
+- 更新中斷或取消時，重新開啟後會說明更新沒有完成。
+- macOS 的安裝步驟還沒有接上。
+- 移除「海外 IP 播放」：設定、指令，以及送給網易雲音樂的來源位址標頭都已刪除。舊設定檔裡的項目會被忽略，下次儲存時消失。
+
+| 檔案 | 用途 |
+|---|---|
+| `modules/enji/core/src/update.rs` | 查詢發布頁、挑選平台的檔案、比較版本、記住已提示的版本 |
+| `modules/enji/core/src/update/download.rs` | 下載並核對 SHA-256，限制轉址的主機 |
+| `modules/enji/core/src/update/notes.rs` | 把版本說明的 Markdown 轉成純文字 |
+| `modules/enji/core/src/update/windows.rs` | 等程式結束後執行 `.msi`，再重新開啟 |
+| `modules/enji/core/src/update/quit.rs` | 要求程式照平常的方式結束 |
+| `modules/enji/core/src/update/mac.rs` | macOS 的安裝步驟，目前是空的 |
+| `modules/enji/core/src/net.rs`、`state_sync.rs`、`lib.rs` | 更新的流程與狀態；移除海外 IP |
+| `modules/enji/protocol/src/lib.rs` | 更新的欄位與指令；移除海外 IP |
+| `modules/enji/ui/src/lib.rs` | 設定的更新選項與更新視窗；移除海外 IP |
+| `modules/enji/kit/src/lib.rs`、`profile.rs`、`texts.rs` | 移除海外 IP；Windows 開啟更新檢查；繁體中文訊息 |
+| `patches/bern-app-quit.patch` | 讓核心可以要求結束程式 |
+| `locales/zh-Hant.json`、`docs/licenses/windows.txt` | 新文字的譯文、新增 `sha2` 的授權 |
+
 ## 2026-12-27 迷你視窗的位置與備用介面（Windows）
 
 - 系統沒有 Windows App Runtime 2 時，程式會改用 Windows 內建的 XAML 介面。這時迷你視窗、播放佇列與歌詞樣式卡片現在也站在霧上。

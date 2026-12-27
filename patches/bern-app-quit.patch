@@ -1,0 +1,18 @@
+diff --git a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
+index 99a8078..9458d58 100644
+--- a/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
++++ b/crates/bern-backend-winui3/templates/cpp/bern_ui_windows.inl
+@@ -9246,6 +9246,13 @@ inline void TogglePanel(std::string const& panelId) {
+ }
+ 
+ inline LRESULT CALLBACK Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
++    // The application asks itself to quit, as its updater does: the same
++    // way out as the menu's, which saves everything and removes the icon.
++    static UINT const quitAsked = RegisterWindowMessageW(L"io.github.twcat0503.okoplayer.quit");
++    if (quitAsked && message == quitAsked) {
++        WindowManager::RequestQuit();
++        return 0;
++    }
+     if (message == kCallback) {
+         switch (LOWORD(lparam)) {
+         case NIN_SELECT:
